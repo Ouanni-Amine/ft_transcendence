@@ -7,6 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-link: var(--link);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -22,7 +24,15 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-fg: var(--success-fg);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-fg: var(--warning-fg);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-fg: var(--danger-fg);
+  --color-brand-subtle: var(--brand-subtle);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
@@ -41,6 +51,19 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-geist-sans);
+  --text-dense: 0.8125rem;
+  --text-dense--line-height: 1.25rem;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
+  --spacing-sidebar: 15rem;
+  --spacing-sidebar-collapsed: 3.5rem;
+  --spacing-header: 3rem;
+  --spacing-control: 2rem;
+  --spacing-control-sm: 1.75rem;
+  --container-content: 80rem;
+  --duration-fast: var(--dur-fast);
+  --ease-snap: var(--ease-snap);
+  --shadow-popover: var(--shadow-popover);
   --radius-sm: calc(var(--radius) * 0.75);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
@@ -50,6 +73,8 @@
 :root {
   --background: #ffffff;
   --foreground: #09090b;
+  --foreground-secondary: #52525b;
+  --link: var(--primary);
   --card: #fafafa;
   --card-foreground: #09090b;
   --popover: #fafafa;
@@ -65,7 +90,15 @@
   --destructive: #ef4444;
   --success: #22c55e;
   --warning: #f59e0b;
+  --brand-subtle: color-mix(in srgb, var(--primary) 14%, transparent);
+  --success-subtle: color-mix(in srgb, var(--success) 12%, transparent);
+  --success-fg: color-mix(in srgb, var(--success) 78%, var(--foreground));
+  --warning-subtle: color-mix(in srgb, var(--warning) 14%, transparent);
+  --warning-fg: color-mix(in srgb, var(--warning) 78%, var(--foreground));
+  --danger-subtle: color-mix(in srgb, var(--destructive) 12%, transparent);
+  --danger-fg: color-mix(in srgb, var(--destructive) 78%, var(--foreground));
   --border: #e4e4e7;
+  --border-strong: color-mix(in srgb, var(--border) 70%, var(--foreground));
   --input: #e4e4e7;
   --ring: #6366f1;
   --chart-1: #6366f1;
@@ -74,6 +107,9 @@
   --chart-4: #a1a1aa;
   --chart-5: #52525b;
   --radius: 0.5rem;
+  --dur-fast: 150ms;
+  --ease-snap: cubic-bezier(0.2, 0, 0, 1);
+  --shadow-popover: 0 12px 24px rgb(9 9 11 / 12%);
   --sidebar: #fafafa;
   --sidebar-foreground: #09090b;
   --sidebar-primary: #6366f1;
@@ -87,6 +123,8 @@
 .dark {
   --background: #09090b;
   --foreground: #fafafa;
+  --foreground-secondary: #a1a1aa;
+  --link: var(--primary);
   --card: #0f0f12;
   --card-foreground: #fafafa;
   --popover: #0f0f12;
@@ -102,7 +140,15 @@
   --destructive: #ef4444;
   --success: #22c55e;
   --warning: #f59e0b;
+  --brand-subtle: color-mix(in srgb, var(--primary) 18%, transparent);
+  --success-subtle: color-mix(in srgb, var(--success) 16%, transparent);
+  --success-fg: color-mix(in srgb, var(--success) 82%, var(--foreground));
+  --warning-subtle: color-mix(in srgb, var(--warning) 16%, transparent);
+  --warning-fg: color-mix(in srgb, var(--warning) 82%, var(--foreground));
+  --danger-subtle: color-mix(in srgb, var(--destructive) 16%, transparent);
+  --danger-fg: color-mix(in srgb, var(--destructive) 82%, var(--foreground));
   --border: #27272a;
+  --border-strong: color-mix(in srgb, var(--border) 60%, var(--foreground));
   --input: #27272a;
   --ring: #6366f1;
   --chart-1: #6366f1;
