@@ -1,22 +1,27 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
 import {
+  Activity,
   BarChart3,
   Bell,
   Building2,
   Check,
   ChevronDown,
+  ChevronRight,
   Eye,
   FileText,
+  FileUp,
   Inbox,
   LayoutDashboard,
   LineChart,
   Lock,
   LogOut,
   Plus,
+  Search,
   Settings,
   Settings2,
   Shield,
@@ -37,7 +42,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import type { AppShellProps, ShellOrganization } from "./types";
+import type { AppShellProps, FormStatus, ShellOrganization } from "./types";
 
 type AppSidebarProps = Pick<
   AppShellProps,
@@ -45,6 +50,7 @@ type AppSidebarProps = Pick<
   | "organizations"
   | "activeOrganization"
   | "activeForm"
+  | "recentForms"
   | "unreadNotificationsCount"
   | "pendingFriendRequestsCount"
   | "onSwitchOrganization"
@@ -53,7 +59,7 @@ type AppSidebarProps = Pick<
   collapsed: boolean;
   mobileOpen: boolean;
   onMobileOpenChange: (open: boolean) => void;
-  onOpenSearch: () => void;
+  onOpenSearch?: () => void;
 };
 
 function initials(name: string) {
@@ -70,10 +76,25 @@ function roleName(role: ShellOrganization["role"]) {
   return role === "ADMIN" ? "Admin" : "Editor";
 }
 
+function StatusDot({ status }: { status: FormStatus }) {
+  if (status === "PUBLISHED") {
+    return <span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />;
+  }
+  if (status === "CLOSED") {
+    return <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />;
+  }
+  return (
+    <span
+      aria-hidden
+      className="size-2 shrink-0 rounded-full border border-muted-foreground"
+    />
+  );
+}
+
 function CountBadge({ value = 0 }: { value?: number }) {
   if (value <= 0) return null;
   return (
-    <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-secondary px-1 font-mono text-micro font-medium tabular-nums text-muted-foreground">
+    <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-brand-subtle px-1 font-mono text-micro font-medium tabular-nums text-link">
       {value > 9 ? "9+" : value}
     </span>
   );
@@ -104,7 +125,7 @@ function NavItem({
       data-active={active}
       onClick={onNavigate}
       className={cn(
-        "group relative flex h-control-sm items-center gap-2 rounded-md px-2 text-dense text-foreground-secondary transition-colors duration-fast ease-snap",
+        "group relative flex h-[30px] items-center gap-2.5 rounded-md px-2 text-dense text-foreground-secondary transition-colors duration-fast ease-snap",
         "hover:bg-sidebar-accent/70 hover:text-foreground",
         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
         "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground",
@@ -114,7 +135,7 @@ function NavItem({
       <Icon
         strokeWidth={1.75}
         className={cn(
-          "size-3.5 shrink-0 text-muted-foreground transition-colors duration-fast ease-snap",
+          "size-[15px] shrink-0 text-muted-foreground transition-colors duration-fast ease-snap",
           "group-hover:text-foreground group-data-[active=true]:text-primary"
         )}
       />
@@ -124,21 +145,37 @@ function NavItem({
   );
 }
 
-function SectionHeader({
+function SectionLabel({
   label,
   collapsed,
+  actionHref,
+  actionTitle,
+  onNavigate,
 }: {
   label: string;
   collapsed: boolean;
+  actionHref?: string;
+  actionTitle?: string;
+  onNavigate?: () => void;
 }) {
   if (collapsed) {
-    return <div className="my-2 h-px w-full bg-border/40" />;
+    return <div className="my-2.5 h-px w-full bg-border/50" />;
   }
   return (
-    <div className="mt-4 mb-1 flex items-center px-2">
-      <span className="text-micro font-medium text-muted-foreground/75">
+    <div className="mt-5 mb-1 flex items-center justify-between px-2">
+      <span className="text-micro font-medium text-muted-foreground/80">
         {label}
       </span>
+      {actionHref && (
+        <Link
+          href={actionHref}
+          onClick={onNavigate}
+          title={actionTitle}
+          className="rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+        >
+          <Plus className="size-3" strokeWidth={1.75} />
+        </Link>
+      )}
     </div>
   );
 }
@@ -153,7 +190,18 @@ function SidebarContents({
   onNavigate: () => void;
 }) {
   const pathname = usePathname();
-  const { activeOrganization, organizations, activeForm, user } = props;
+  const {
+    activeOrganization,
+    organizations,
+    activeForm,
+    recentForms = [],
+    user,
+  } = props;
+
+  // Track which form is expanded in the "Your forms" tree
+  const [expandedFormId, setExpandedFormId] = useState<string | null>(
+    activeForm?.id ?? recentForms[0]?.id ?? null
+  );
 
   const mainLinks = [
     {
@@ -166,10 +214,7 @@ function SidebarContents({
       label: "Forms",
       href: "/forms",
       icon: FileText,
-      active:
-        pathname === "/forms" ||
-        pathname === "/forms/new" ||
-        pathname === "/forms/import",
+      active: pathname === "/forms" || pathname === "/forms/new",
     },
     {
       label: "Analytics",
@@ -186,19 +231,36 @@ function SidebarContents({
     },
   ];
 
-  const formLinks = activeForm
-    ? [
-        { label: "Builder", href: `/forms/${activeForm.id}/edit`, icon: SlidersHorizontal },
-        { label: "Preview", href: `/forms/${activeForm.id}/preview`, icon: Eye },
-        { label: "Responses", href: `/forms/${activeForm.id}/responses`, icon: Inbox },
-        { label: "Analytics", href: `/forms/${activeForm.id}/analytics`, icon: LineChart },
-        { label: "Settings", href: `/forms/${activeForm.id}/settings`, icon: Settings2 },
-      ]
-    : [];
+  const workspaceLinks = [
+    {
+      label: "Members",
+      href: `/organizations/${activeOrganization.id}/members`,
+      icon: Users,
+      active: pathname === `/organizations/${activeOrganization.id}/members`,
+    },
+    {
+      label: "Import form",
+      href: "/forms/import",
+      icon: FileUp,
+      active: pathname === "/forms/import",
+    },
+    {
+      label: "Friends",
+      href: "/friends",
+      icon: UserCheck,
+      active: pathname === "/friends",
+      count: props.pendingFriendRequestsCount,
+    },
+  ];
+
+  const formsList =
+    activeForm && !recentForms.some((f) => f.id === activeForm.id)
+      ? [activeForm, ...recentForms]
+      : recentForms;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background px-2.5 py-2.5 text-sidebar-foreground">
-      {/* Top Row: Linear-style Workspace Switcher + Quick Search & Create Icons */}
+      {/* Top Workspace Header */}
       <div
         className={cn(
           "mb-3 flex h-control items-center justify-between gap-1",
@@ -216,7 +278,7 @@ function SidebarContents({
                   : undefined
               }
               className={cn(
-                "group flex h-control-sm min-w-0 items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
+                "group flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
                 "hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                 collapsed && "justify-center px-1"
               )}
@@ -230,7 +292,7 @@ function SidebarContents({
                     {activeOrganization.name}
                   </span>
                   <ChevronDown
-                    className="size-3 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+                    className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
                     strokeWidth={1.75}
                   />
                 </>
@@ -292,9 +354,19 @@ function SidebarContents({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* Top-right quick actions (Search + New Form), matching Linear's top-left bar */}
         {!collapsed && (
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-1">
+            {props.onOpenSearch && (
+              <button
+                type="button"
+                onClick={props.onOpenSearch}
+                aria-label="Open search (⌘K)"
+                title="Search (⌘K)"
+                className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <Search className="size-3.5" strokeWidth={1.75} />
+              </button>
+            )}
             <Link
               href="/forms/new"
               onClick={onNavigate}
@@ -308,8 +380,8 @@ function SidebarContents({
         )}
       </div>
 
-      {/* Scrollable Navigation Body */}
-      <nav aria-label="Primary navigation" className="min-h-0 flex-1 overflow-y-auto">
+      {/* Main Navigation */}
+      <nav aria-label="Primary navigation" className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         <ul className="space-y-0.5">
           {mainLinks.map((item) => (
             <li key={item.href}>
@@ -318,152 +390,221 @@ function SidebarContents({
           ))}
         </ul>
 
-        {/* Contextual Form Group */}
-        {activeForm && (
-          <section aria-label="Form navigation">
-            <SectionHeader
-              label={`Form · ${activeForm.title}`}
+        {/* Workspace Section */}
+        <SectionLabel label="Workspace" collapsed={collapsed} />
+        <ul className="space-y-0.5">
+          {workspaceLinks.map((item) => (
+            <li key={item.href}>
+              <NavItem {...item} collapsed={collapsed} onNavigate={onNavigate} />
+            </li>
+          ))}
+        </ul>
+
+        {/* Your Forms Section (Linear-style collapsible tree) */}
+        {!collapsed && (
+          <section aria-label="Your forms">
+            <SectionLabel
+              label="Your forms"
               collapsed={collapsed}
+              actionHref="/forms/new"
+              actionTitle="Create form"
+              onNavigate={onNavigate}
             />
-            <ul className="space-y-0.5">
-              {formLinks.map((item) => {
-                const active =
-                  pathname === item.href ||
-                  (item.label === "Responses" && pathname.startsWith(`${item.href}/`));
-                return (
-                  <li key={item.href}>
-                    <NavItem
-                      {...item}
-                      active={active}
-                      collapsed={collapsed}
-                      onNavigate={onNavigate}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
+            {formsList.length === 0 ? (
+              <Link
+                href="/forms/new"
+                onClick={onNavigate}
+                className="flex h-[30px] items-center gap-2 rounded-md px-2 text-dense text-muted-foreground transition-colors hover:bg-sidebar-accent/70 hover:text-foreground"
+              >
+                <Plus className="size-3.5" strokeWidth={1.75} />
+                <span>Create first form</span>
+              </Link>
+            ) : (
+              <ul className="space-y-0.5">
+                {formsList.map((form) => {
+                  const isExpanded =
+                    expandedFormId === form.id || activeForm?.id === form.id;
+                  const subLinks = [
+                    { label: "Builder", href: `/forms/${form.id}/edit`, icon: SlidersHorizontal },
+                    { label: "Preview", href: `/forms/${form.id}/preview`, icon: Eye },
+                    { label: "Responses", href: `/forms/${form.id}/responses`, icon: Inbox },
+                    { label: "Analytics", href: `/forms/${form.id}/analytics`, icon: LineChart },
+                    { label: "Settings", href: `/forms/${form.id}/settings`, icon: Settings2 },
+                  ];
+
+                  return (
+                    <li key={form.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedFormId(isExpanded ? null : form.id)
+                        }
+                        className="group flex h-[30px] w-full items-center gap-2 rounded-md px-2 text-left text-dense text-foreground-secondary transition-colors duration-fast hover:bg-sidebar-accent/70 hover:text-foreground"
+                      >
+                        <StatusDot status={form.status} />
+                        <span className="min-w-0 flex-1 truncate font-medium text-foreground/90">
+                          {form.title}
+                        </span>
+                        <ChevronRight
+                          className={cn(
+                            "size-3 shrink-0 text-muted-foreground/70 transition-transform duration-fast",
+                            isExpanded && "rotate-90"
+                          )}
+                          strokeWidth={1.75}
+                        />
+                      </button>
+
+                      {isExpanded && (
+                        <ul className="mt-0.5 ml-2.5 space-y-0.5 border-l border-border/60 pl-2">
+                          {subLinks.map((sub) => {
+                            const active =
+                              pathname === sub.href ||
+                              (sub.label === "Responses" &&
+                                pathname.startsWith(`${sub.href}/`));
+                            const SubIcon = sub.icon;
+                            return (
+                              <li key={sub.href}>
+                                <Link
+                                  href={sub.href}
+                                  onClick={onNavigate}
+                                  data-active={active}
+                                  className={cn(
+                                    "group flex h-7 items-center gap-2 rounded-md px-2 text-dense text-muted-foreground transition-colors duration-fast",
+                                    "hover:bg-sidebar-accent/70 hover:text-foreground",
+                                    "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground"
+                                  )}
+                                >
+                                  <SubIcon
+                                    className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground group-data-[active=true]:text-primary"
+                                    strokeWidth={1.75}
+                                  />
+                                  <span className="truncate">{sub.label}</span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </section>
         )}
-
-        {/* Account / Secondary Group */}
-        <SectionHeader label="Workspace" collapsed={collapsed} />
-        <ul className="space-y-0.5">
-          <li>
-            <NavItem
-              href="/friends"
-              label="Friends"
-              icon={UserCheck}
-              active={pathname === "/friends"}
-              count={props.pendingFriendRequestsCount}
-              collapsed={collapsed}
-              onNavigate={onNavigate}
-            />
-          </li>
-          <li>
-            <NavItem
-              href="/settings/profile"
-              label="Settings"
-              icon={Settings}
-              active={pathname.startsWith("/settings/")}
-              collapsed={collapsed}
-              onNavigate={onNavigate}
-            />
-          </li>
-        </ul>
       </nav>
 
-      {/* Bottom User Card (Clean, no harsh border-t) */}
-      <div className="mt-auto pt-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              title={
-                collapsed
-                  ? `${user.name} (${roleName(activeOrganization.role)})`
-                  : undefined
-              }
-              className={cn(
-                "group flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
-                "hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                collapsed && "justify-center px-0"
-              )}
-            >
-              <Avatar className="size-5 shrink-0">
-                {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
-                <AvatarFallback className="bg-secondary font-mono text-[10px] font-medium text-foreground-secondary">
-                  {initials(user.name)}
-                </AvatarFallback>
-              </Avatar>
-              <span
-                className={
+      {/* Bottom Footer: System Status, Settings & User Profile */}
+      <div className="mt-auto space-y-0.5 pt-2">
+        <NavItem
+          href="/status"
+          label="System status"
+          icon={Activity}
+          active={pathname === "/status"}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
+        <NavItem
+          href="/settings/profile"
+          label="Settings"
+          icon={Settings}
+          active={pathname.startsWith("/settings/")}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
+
+        <div className="pt-1.5">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                title={
                   collapsed
-                    ? "sr-only"
-                    : "min-w-0 flex-1 truncate text-dense text-foreground-secondary transition-colors group-hover:text-foreground"
+                    ? `${user.name} (${roleName(activeOrganization.role)})`
+                    : undefined
                 }
+                className={cn(
+                  "group flex h-9 w-full items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
+                  "hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  collapsed && "justify-center px-0"
+                )}
               >
-                {user.name}
-              </span>
-              {!collapsed && (
+                <Avatar className="size-5 shrink-0">
+                  {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
+                  <AvatarFallback className="bg-secondary font-mono text-[10px] font-medium text-foreground-secondary">
+                    {initials(user.name)}
+                  </AvatarFallback>
+                </Avatar>
                 <span
-                  title={`Role in ${activeOrganization.name}: ${roleName(activeOrganization.role)}`}
-                  className="font-mono text-micro text-muted-foreground/75"
+                  className={
+                    collapsed
+                      ? "sr-only"
+                      : "min-w-0 flex-1 truncate text-dense font-medium text-foreground-secondary transition-colors group-hover:text-foreground"
+                  }
                 >
-                  {roleName(activeOrganization.role)}
+                  {user.name}
                 </span>
-              )}
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            side="top"
-            sideOffset={6}
-            className="w-56 rounded-lg border-border bg-popover p-1 shadow-popover"
-          >
-            <DropdownMenuLabel className="px-2 py-1.5">
-              <span className="block truncate text-dense font-medium text-foreground">
-                {user.name}
-              </span>
-              <span className="block truncate text-micro font-normal text-muted-foreground">
-                {user.email}
-              </span>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator className="my-1 bg-border/60" />
-            <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-              <Link href="/settings/profile" onClick={onNavigate}>
-                <User className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
-                Profile
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-              <Link href="/settings/security" onClick={onNavigate}>
-                <Shield className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
-                Security
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-              <Link href="/settings/privacy" onClick={onNavigate}>
-                <Lock className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
-                Privacy
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-              <Link href="/settings/notifications" onClick={onNavigate}>
-                <Bell className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
-                Notifications
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator className="my-1 bg-border/60" />
-            <DropdownMenuItem
-              variant="destructive"
-              className="h-control-sm rounded-md px-2 text-dense text-danger-fg focus:bg-danger-subtle focus:text-danger-fg"
-              onSelect={() => void props.onLogout?.()}
+                {!collapsed && (
+                  <span
+                    title={`Role in ${activeOrganization.name}: ${roleName(activeOrganization.role)}`}
+                    className="rounded-sm border border-border/70 bg-secondary/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+                  >
+                    {roleName(activeOrganization.role)}
+                  </span>
+                )}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              side="top"
+              sideOffset={6}
+              className="w-56 rounded-lg border-border bg-popover p-1 shadow-popover"
             >
-              <LogOut className="size-3.5" strokeWidth={1.75} />
-              Log out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <DropdownMenuLabel className="px-2 py-1.5">
+                <span className="block truncate text-dense font-medium text-foreground">
+                  {user.name}
+                </span>
+                <span className="block truncate text-micro font-normal text-muted-foreground">
+                  {user.email}
+                </span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator className="my-1 bg-border/60" />
+              <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
+                <Link href="/settings/profile" onClick={onNavigate}>
+                  <User className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                  Profile
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
+                <Link href="/settings/security" onClick={onNavigate}>
+                  <Shield className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                  Security
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
+                <Link href="/settings/privacy" onClick={onNavigate}>
+                  <Lock className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                  Privacy
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
+                <Link href="/settings/notifications" onClick={onNavigate}>
+                  <Bell className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                  Notifications
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="my-1 bg-border/60" />
+              <DropdownMenuItem
+                variant="destructive"
+                className="h-control-sm rounded-md px-2 text-dense text-danger-fg focus:bg-danger-subtle focus:text-danger-fg"
+                onSelect={() => void props.onLogout?.()}
+              >
+                <LogOut className="size-3.5" strokeWidth={1.75} />
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
     </div>
   );
