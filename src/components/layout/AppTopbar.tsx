@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Moon, PanelLeft, Search, Sun } from "lucide-react";
+import { ChevronRight, Moon, PanelLeft, Sun } from "lucide-react";
 import { FormStatusBadge } from "./FormStatusBadge";
 import type { AppShellProps } from "./types";
 
 type AppTopbarProps = Pick<AppShellProps, "activeOrganization" | "activeForm"> & {
   onToggleNavigation: () => void;
-  onOpenSearch: () => void;
 };
 
 interface Crumb {
@@ -28,7 +27,6 @@ export function AppTopbar({
   activeOrganization,
   activeForm,
   onToggleNavigation,
-  onOpenSearch,
 }: AppTopbarProps) {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
@@ -76,7 +74,6 @@ export function AppTopbar({
 
   return (
     <header className="flex h-10 shrink-0 items-center justify-between gap-4 border-b border-border/60 bg-background px-3 md:px-4">
-      {/* Left: Compact Panel Toggle + Breadcrumbs */}
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <button
           type="button"

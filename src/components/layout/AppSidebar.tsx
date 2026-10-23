@@ -62,14 +62,15 @@ type AppSidebarProps = Pick<
   onOpenSearch?: () => void;
 };
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
+function initials(name: string)
+{
+  return name.
+        split("\s+")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join("")
+        .toUpperCase()
 }
 
 function roleName(role: ShellOrganization["role"]) {
@@ -78,15 +79,15 @@ function roleName(role: ShellOrganization["role"]) {
 
 function StatusDot({ status }: { status: FormStatus }) {
   if (status === "PUBLISHED") {
-    return <span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />;
+    return <span aria-hidden className="size-2 rounded-full bg-success" />;
   }
   if (status === "CLOSED") {
-    return <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />;
+    return <span aria-hidden className="size-2 rounded-full bg-warning" />;
   }
   return (
     <span
       aria-hidden
-      className="size-2 shrink-0 rounded-full border border-muted-foreground"
+      className="size-2 rounded-full border border-muted-foreground"
     />
   );
 }
@@ -94,7 +95,7 @@ function StatusDot({ status }: { status: FormStatus }) {
 function CountBadge({ value = 0 }: { value?: number }) {
   if (value <= 0) return null;
   return (
-    <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-brand-subtle px-1 font-mono text-micro font-medium tabular-nums text-link">
+    <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-brand-subtle px-1 font-mono text-micro font-medium text-link">
       {value > 9 ? "9+" : value}
     </span>
   );
@@ -139,7 +140,7 @@ function NavItem({
           "group-hover:text-foreground group-data-[active=true]:text-primary"
         )}
       />
-      <span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
+      <span className={collapsed ? "hidden" : "truncate"}>{label}</span>
       {!collapsed && <CountBadge value={count} />}
     </Link>
   );
@@ -149,7 +150,6 @@ function SectionLabel({
   label,
   collapsed,
   actionHref,
-  actionTitle,
   onNavigate,
 }: {
   label: string;
@@ -170,7 +170,6 @@ function SectionLabel({
         <Link
           href={actionHref}
           onClick={onNavigate}
-          title={actionTitle}
           className="rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
         >
           <Plus className="size-3" strokeWidth={1.75} />
@@ -271,15 +270,8 @@ function SidebarContents({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              aria-label="Switch organization"
-              title={
-                collapsed
-                  ? `${activeOrganization.name} (${roleName(activeOrganization.role)})`
-                  : undefined
-              }
               className={cn(
-                "group flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
-                "hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                "group hover:bg-sidebar-accent flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
                 collapsed && "justify-center px-1"
               )}
             >
@@ -356,23 +348,11 @@ function SidebarContents({
 
         {!collapsed && (
           <div className="flex shrink-0 items-center gap-1">
-            {props.onOpenSearch && (
-              <button
-                type="button"
-                onClick={props.onOpenSearch}
-                aria-label="Open search (⌘K)"
-                title="Search (⌘K)"
-                className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                <Search className="size-3.5" strokeWidth={1.75} />
-              </button>
-            )}
             <Link
               href="/forms/new"
               onClick={onNavigate}
               aria-label="Create new form"
-              title="New form"
-              className="flex size-7 items-center justify-center rounded-md border border-border/70 bg-secondary/60 text-foreground-secondary transition-colors duration-fast hover:border-border-strong hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="flex size-7 items-center justify-center rounded-md border border-border/70 bg-secondary/60 text-foreground-secondary transition-colors duration-fast hover:border-border-strong hover:bg-sidebar-accent hover:text-foreground"
             >
               <SquarePen className="size-3.5" strokeWidth={1.75} />
             </Link>
@@ -380,7 +360,6 @@ function SidebarContents({
         )}
       </div>
 
-      {/* Main Navigation */}
       <nav aria-label="Primary navigation" className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         <ul className="space-y-0.5">
           {mainLinks.map((item) => (
@@ -390,7 +369,6 @@ function SidebarContents({
           ))}
         </ul>
 
-        {/* Workspace Section */}
         <SectionLabel label="Workspace" collapsed={collapsed} />
         <ul className="space-y-0.5">
           {workspaceLinks.map((item) => (
@@ -400,14 +378,12 @@ function SidebarContents({
           ))}
         </ul>
 
-        {/* Your Forms Section (Linear-style collapsible tree) */}
         {!collapsed && (
           <section aria-label="Your forms">
             <SectionLabel
               label="Your forms"
               collapsed={collapsed}
               actionHref="/forms/new"
-              actionTitle="Create form"
               onNavigate={onNavigate}
             />
             {formsList.length === 0 ? (
@@ -459,8 +435,7 @@ function SidebarContents({
                           {subLinks.map((sub) => {
                             const active =
                               pathname === sub.href ||
-                              (sub.label === "Responses" &&
-                                pathname.startsWith(`${sub.href}/`));
+                              (sub.label === "Responses" && pathname.startsWith(`${sub.href}/`));
                             const SubIcon = sub.icon;
                             return (
                               <li key={sub.href}>
@@ -494,7 +469,6 @@ function SidebarContents({
         )}
       </nav>
 
-      {/* Bottom Footer: System Status, Settings & User Profile */}
       <div className="mt-auto space-y-0.5 pt-2">
         <NavItem
           href="/status"
@@ -518,14 +492,8 @@ function SidebarContents({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                title={
-                  collapsed
-                    ? `${user.name} (${roleName(activeOrganization.role)})`
-                    : undefined
-                }
                 className={cn(
-                  "group flex h-9 w-full items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
-                  "hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  "group hover:bg-sidebar-accent flex h-9 w-full items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
                   collapsed && "justify-center px-0"
                 )}
               >
@@ -538,7 +506,7 @@ function SidebarContents({
                 <span
                   className={
                     collapsed
-                      ? "sr-only"
+                      ? "hidden"
                       : "min-w-0 flex-1 truncate text-dense font-medium text-foreground-secondary transition-colors group-hover:text-foreground"
                   }
                 >
@@ -546,7 +514,6 @@ function SidebarContents({
                 </span>
                 {!collapsed && (
                   <span
-                    title={`Role in ${activeOrganization.name}: ${roleName(activeOrganization.role)}`}
                     className="rounded-sm border border-border/70 bg-secondary/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
                   >
                     {roleName(activeOrganization.role)}
@@ -618,7 +585,7 @@ export function AppSidebar(props: AppSidebarProps) {
       <aside
         data-collapsed={props.collapsed}
         className={cn(
-          "hidden h-svh shrink-0 flex-col bg-background transition-[width] duration-fast ease-snap md:flex",
+          "hidden h-svh flex-col bg-background transition-[width] duration-fast ease-snap md:flex",
           props.collapsed ? "w-sidebar-collapsed" : "w-sidebar"
         )}
       >
@@ -635,7 +602,7 @@ export function AppSidebar(props: AppSidebarProps) {
           showCloseButton={false}
           className="w-sidebar max-w-[calc(100%-3rem)] border-r border-border bg-background p-0 text-sidebar-foreground"
         >
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SheetTitle className="hidden">Navigation</SheetTitle>
           <SidebarContents
             props={props}
             collapsed={false}
