@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import Features from "@/components/landing/Features";
 
 export default function Home() {
   return (
@@ -86,6 +87,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <Features />
     </div>
   );
 }

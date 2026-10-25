@@ -8,7 +8,7 @@ const navItems = [
 function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur-md">
-      <div className="container mx-auto md:px-0 px-2 flex h-18 items-center justify-between">
+      <div className="max-w-content mx-auto md:px-0 px-2 flex h-18 items-center justify-between">
         <Link
           href="/"
           className="text-sm font-semibold tracking-tight text-foreground"
