@@ -36,10 +36,7 @@ function Header() {
             >
               Log in
             </Link>
-            
-            {/* Linear-style subtle vertical separator */}
             <span aria-hidden className="hidden h-3.5 w-px bg-border/80 sm:block" />
-
             <Link
               href="/register"
               className="inline-flex h-7 items-center justify-center rounded-full bg-foreground px-3.5 text-dense font-medium text-background transition-colors duration-fast ease-snap hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"

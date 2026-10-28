@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import Features from "@/components/landing/Features";
+import Details from "@/components/landing/Details";
+import Faq from "@/components/landing/Faq";
 
 export default function Home() {
   return (
@@ -14,7 +16,7 @@ export default function Home() {
           <div className="absolute left-1/2 top-[-14rem] h-[38rem] w-[70rem] -translate-x-1/2 -rotate-12 bg-[radial-gradient(ellipse_50%_40%_at_50%_20%,rgba(255,255,255,0.07),transparent_70%)]" />
           <div className="absolute right-[-10%] top-[-10%] h-[36rem] w-[28rem] -rotate-35 bg-gradient-to-b from-primary/12 via-foreground/[0.03] to-transparent blur-2xl" />
           <div className="absolute left-[-10%] top-[5%] h-[30rem] w-[24rem] rotate-35 bg-gradient-to-b from-primary/10 via-transparent to-transparent blur-2xl" />
-          <div
+          {/* <div
             className="absolute inset-0 bg-[linear-gradient(to_right,var(--color-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-border)_1px,transparent_1px)] bg-[size:48px_48px] opacity-35"
             style={{
               maskImage:
@@ -22,7 +24,7 @@ export default function Home() {
               WebkitMaskImage:
                 "radial-gradient(ellipse 65% 45% at 50% 18%, #000 25%, transparent 80%)",
             }}
-          />
+          /> */}
         </div>
         <div
           aria-hidden="true"
@@ -88,6 +90,58 @@ export default function Home() {
         </div>
       </section>
       <Features />
+      <Details />
+      <Faq />
+      <section className="relative isolate w-full overflow-hidden bg-background py-28 md:py-36 lg:py-44">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <svg
+          viewBox="0 0 800 400"
+          fill="none"
+          className="absolute bottom-0 left-1/2 h-[22rem] w-[50rem] -translate-x-1/2 text-border/40 [mask-image:radial-gradient(ellipse_60%_70%_at_50%_100%,#000_30%,transparent_80%)]"
+        >
+          <circle cx="400" cy="400" r="180" stroke="currentColor" strokeWidth="1" />
+          <circle cx="400" cy="400" r="280" stroke="currentColor" strokeWidth="1" strokeDasharray="4 4" />
+          <circle cx="400" cy="400" r="380" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 hidden w-full max-w-content -translate-x-1/2 border-x border-border/25 md:block"
+      >
+      </div>
+
+      <div className="relative z-10 mx-auto flex max-w-content flex-col items-center px-4 text-center md:px-6">
+        
+        <h2 className="max-w-3xl bg-gradient-to-b from-foreground via-foreground/95 to-muted-foreground/65 bg-clip-text text-transparent text-4xl font-medium leading-[1.06] tracking-tighter sm:text-5xl md:text-6xl lg:text-[64px]">
+          Built for the future.
+          <br />
+          Available today.
+        </h2>
+
+        <div className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
+          <Link
+            href="/register"
+            className="group inline-flex h-10 items-center justify-center gap-2 rounded-full bg-foreground px-6 text-dense font-medium text-background shadow-[0_1px_20px_rgba(255,255,255,0.12)] transition-all duration-fast ease-snap hover:scale-[1.02] hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <span>Get started</span>
+            <ArrowRight
+              className="size-3.5 transition-transform duration-fast ease-snap group-hover:translate-x-0.5"
+              strokeWidth={2}
+            />
+          </Link>
+
+          <Link
+            href="/login"
+            className="inline-flex h-10 items-center justify-center rounded-full border border-border/80 bg-secondary/50 px-6 text-dense font-medium text-foreground-secondary backdrop-blur-md transition-colors duration-fast ease-snap hover:border-border-strong hover:bg-secondary/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Sign in
+          </Link>
+        </div>
+      </div>
+    </section>
     </div>
   );
 }
