@@ -1,33 +1,39 @@
 "use client";
 
-import { FormItem } from "@/server/actions/form.actions";
+import type { FormItem } from "@/server/actions/form.actions";
 import { Button } from "../ui/button";
 import {
-  Dice1,
-  Dot,
-  EllipseIcon,
   Ellipsis,
-  Option,
   Pen,
   Plus,
   Search,
   Trash,
   X,
 } from "lucide-react";
-import { JSX, useEffect, useState } from "react";
+import { JSX, useState } from "react";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
-import { cn } from "cn";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 import type { FormStatus } from "@/generated/prisma/enums";
+import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 const statusArr = ["ALL", "DRAFT", "PUBLISHED", "CLOSED"];
-type FormsStatusWithAll = FormStatus | "ALL";
+export type FormsStatusWithAll = FormStatus | "ALL";
 
 const FormStatusBadge = ({ st }: { st: FormStatus }) => {
   switch (st) {
@@ -57,7 +63,7 @@ const FormStatusBadge = ({ st }: { st: FormStatus }) => {
 
 const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
   return (
-    <div className="flex justify-between items-center p-4">
+    <div className="flex justify-between items-center p-4 shadow-sm rounded-lg border">
       <div className="flex flex-col">
         <span className="text-md font-semibold"> {form.title} </span>
         <span className=" text-muted-foreground ">
@@ -111,21 +117,113 @@ const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
   );
 };
 
+// Returns e.g. [1, "...", 4, 5, 6, "...", 10]
+function getPages(page: number, totalPages: number): (number | "...")[] {
+  const pages: (number | "...")[] = [];
+
+  for (let i = 1; i <= totalPages; i++) {
+    const isFirst = i === 1;
+    const isLast = i === totalPages;
+    const isNearCurrent = Math.abs(i - page) <= 1; // current page ±1
+
+    if (isFirst || isLast || isNearCurrent) {
+      pages.push(i);
+    } else if (pages[pages.length - 1] !== "...") {
+      pages.push("..."); // only one "..." per gap
+    }
+  }
+
+  return pages;
+}
+
+const PaginationSection = ({
+  addPagination,
+  page,
+  total,
+}: {
+  page: number;
+  total: number; // number of pages
+  addPagination: (key: string, value: string) => void;
+}): JSX.Element | null => {
+  // Nothing to paginate when everything fits on one page
+  if (total <= 1) return null;
+
+     const goTo = (target: number) => {
+    if (target < 1 || target > total) return;
+    addPagination("page", String(target));
+  };
+  return (
+    <Pagination>
+      <PaginationContent>
+        {/* Previous: once, before the numbers */}
+        <PaginationItem>
+          <PaginationPrevious
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              goTo(page - 1);
+            }}
+          />
+        </PaginationItem>
+
+       {getPages(page, total).map((item, index) =>
+  item === "..." ? (
+    <PaginationItem key={`dots-${index}`}>
+      <PaginationEllipsis />
+    </PaginationItem>
+  ) : (
+    <PaginationItem key={item}>
+      <PaginationLink
+        href="#"
+        isActive={item === page}
+        onClick={(e) => {
+          e.preventDefault();
+          goTo(item);
+        }}
+      >
+        {item}
+      </PaginationLink>
+    </PaginationItem>
+
+    
+  )
+)}
+
+        {/* Next: once, after the numbers */}
+        <PaginationItem>
+          <PaginationNext
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              goTo(page + 1);
+            }}
+          />
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  );
+};
+
 const FormsList = ({ forms }: { forms: FormItem[] }) => {
-  const [avtiveFilter, setActiveFilter] = useState<FormsStatusWithAll>("ALL");
-  const [searchValue, setSearchValue] = useState<string>("");
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [filteredForms, setFilteredForms] = useState<FormItem[]>(forms);
+  // Read filters straight from the URL on every render (no copy in state)
+  const activeFilter = searchParams.get("status") ?? "ALL";
+  const searchQuery = searchParams.get("q");
+  const page = Number(searchParams.get("page") ?? "1");
+  const [searchVal, setSearchVal] = useState(searchQuery);
 
-  useEffect(() => {
-    let tmp: FormItem[];
-    if (avtiveFilter == "ALL")
-      tmp = forms.filter((form) =>
-        form.title.toLowerCase().includes(searchValue.toLowerCase()),
-      );
-    else tmp = forms.filter((form) => form.status == avtiveFilter);
-    setFilteredForms(tmp);
-  }, [searchValue, avtiveFilter]);
+  const updateUrl = (key: string, value: string) => {
+    const params = new URLSearchParams(searchParams);
+    if (value === "" || value === "ALL") params.delete(key);
+    else params.set(key, value);
+
+    // A new filter or search starts again from page 1
+    if (key !== "page") params.delete("page");
+
+    router.push("/forms?" + params.toString());
+  };
 
   return (
     <div className="flex flex-col gap-4 w-full">
@@ -151,9 +249,10 @@ const FormsList = ({ forms }: { forms: FormItem[] }) => {
           {statusArr.map((status) => {
             return (
               <Button
-                variant={avtiveFilter == status ? "secondary" : "ghost"}
+                key={status}
+                variant={activeFilter == status ? "secondary" : "ghost"}
                 onClick={() => {
-                  setActiveFilter(status as FormsStatusWithAll);
+                  updateUrl("status", status);
                 }}
               >
                 {status.toLocaleLowerCase()}
@@ -167,27 +266,33 @@ const FormsList = ({ forms }: { forms: FormItem[] }) => {
           <Input
             className="aboslute top-0 left-0 pl-8"
             placeholder="search..."
-            value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
+            value={searchVal || ""}
+            onChange={(e) => {
+              setSearchVal(e.target.value);
+              if (e.target.value.trim().length == 0) updateUrl("q", "");
+            }}
+            onKeyDown={(e) => {
+              if (e.key == "Enter") updateUrl("q", searchVal || "");
+            }}
           ></Input>
         </div>
       </div>
 
-      <div className="flex flex-col">
-        {filteredForms.map((form, index) => {
+      <div className="flex flex-col gap-2">
+        {forms.map((form) => {
           return (
-            <div
-              className={cn(
-                "border",
-                index == 0 ? "rounded-t-lg" : "border border-t-0",
-                index == forms.length - 1 ? "rounded-b-lg" : "",
-              )}
-            >
+            <div key={form.id}>
               <FormCard form={form} />
             </div>
           );
         })}
       </div>
+
+      <PaginationSection
+        addPagination={updateUrl}
+        page={page}
+        total={forms[0]?.totalPages ?? 0}
+      />
     </div>
   );
 };
