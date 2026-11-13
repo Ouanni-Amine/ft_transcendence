@@ -38,6 +38,23 @@ async function main() {
     create: { userId: USER_ID, organizationId: ORG_ID, role: "ADMIN" },
   });
 
+  // 2b. Other users, all editors in the same organization
+  const otherUsers = [
+    { id: "2", name: "Sara Bennani", email: "sara@transcendence.test" },
+    { id: "3", name: "Youssef Alami", email: "youssef@transcendence.test" },
+    { id: "4", name: "Imane Tazi", email: "imane@transcendence.test" },
+    { id: "5", name: "Omar Idrissi", email: "omar@transcendence.test" },
+  ];
+
+  for (const user of otherUsers) {
+    await prisma.user.upsert({ where: { id: user.id }, update: {}, create: user });
+    await prisma.orgMember.upsert({
+      where: { userId_organizationId: { userId: user.id, organizationId: ORG_ID } },
+      update: {},
+      create: { userId: user.id, organizationId: ORG_ID, role: "EDITOR" },
+    });
+  }
+
   // 3. The forms (with their questions and some empty submissions)
   const forms = [
     {
@@ -119,6 +136,49 @@ async function main() {
 
     console.log(`✔ ${form.title}`);
   }
+
+  // 4. Generated forms, so the list has 100 forms in total
+  const topics = ["Hackathon", "Team Lunch", "Club Membership", "Course Evaluation", "Volunteer", "Job Application", "Newsletter", "Customer Support", "Room Booking", "Conference"];
+  const kinds = ["Registration", "Survey", "Feedback", "Sign-up", "Request"];
+  const statuses = ["DRAFT", "PUBLISHED", "CLOSED"] as const;
+  const creators = [USER_ID, ...otherUsers.map((u) => u.id)];
+
+  const GENERATED_COUNT = 100 - forms.length;
+
+  for (let i = 1; i <= GENERATED_COUNT; i++) {
+    // Use the index to pick values, so every run gives the same data
+    const title = `${topics[i % topics.length]} ${kinds[i % kinds.length]} #${i}`;
+    const status = statuses[i % statuses.length];
+    const daysAgo = i; // form 1 = updated 1 day ago, form 96 = 96 days ago
+    const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+
+    await prisma.form.upsert({
+      where: { slug: `demo-form-${i}` },
+      update: {},
+      create: {
+        title,
+        slug: `demo-form-${i}`,
+        status,
+        publishedAt: status === "DRAFT" ? null : date,
+        createdAt: date,
+        updatedAt: date,
+        organizationId: ORG_ID,
+        createdById: creators[i % creators.length],
+        questions: {
+          create: [
+            { type: "TEXT", label: "Your name", required: true, position: 0 },
+            { type: "EMAIL", label: "Email address", required: false, position: 1 },
+          ],
+        },
+        // Drafts have no responses; others get between 0 and 19
+        submissions: {
+          create: Array.from({ length: status === "DRAFT" ? 0 : (i * 7) % 20 }, () => ({})),
+        },
+      },
+    });
+  }
+
+  console.log(`✔ ${GENERATED_COUNT} generated forms`);
 }
 
 main()
