@@ -7,6 +7,15 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import type { FormStatus, QuestionType } from "../src/generated/prisma/enums";
+
+type SeedForm = {
+  title: string;
+  slug: string;
+  status: FormStatus;
+  submissions: number;
+  questions: { type: QuestionType; label: string; required: boolean; options?: string[] }[];
+};
 
 // We create our own client here: src/lib/prisma.ts uses "server-only",
 // which only works inside Next.js.
@@ -56,7 +65,7 @@ async function main() {
   }
 
   // 3. The forms (with their questions and some empty submissions)
-  const forms = [
+  const forms: SeedForm[] = [
     {
       title: "Event Registration",
       slug: "event-registration",
