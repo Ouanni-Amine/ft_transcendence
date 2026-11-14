@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
 import {
   Activity,
-  BarChart3,
   Bell,
   Building2,
   Check,
@@ -21,7 +20,6 @@ import {
   Lock,
   LogOut,
   Plus,
-  Search,
   Settings,
   Settings2,
   Shield,
@@ -214,12 +212,6 @@ function SidebarContents({
       href: "/forms",
       icon: FileText,
       active: pathname === "/forms" || pathname === "/forms/new",
-    },
-    {
-      label: "Analytics",
-      href: "/analytics",
-      icon: BarChart3,
-      active: pathname === "/analytics",
     },
     {
       label: "Notifications",
