@@ -203,19 +203,19 @@ function SidebarContents({
   const mainLinks = [
     {
       label: "Dashboard",
-      href: "/dashboard",
+      href: `/organizations/${activeOrganization.id}/dashboard`,
       icon: LayoutDashboard,
       active: pathname === "/dashboard",
     },
     {
       label: "Forms",
-      href: "/forms",
+      href: `/organizations/${activeOrganization.id}/forms`,
       icon: FileText,
       active: pathname === "/forms" || pathname === "/forms/new",
     },
     {
       label: "Notifications",
-      href: "/notifications",
+      href: `/organizations/${activeOrganization.id}/notifications`,
       icon: Bell,
       active: pathname === "/notifications",
       count: props.unreadNotificationsCount,
@@ -231,13 +231,13 @@ function SidebarContents({
     },
     {
       label: "Import form",
-      href: "/forms/import",
+      href: `/organizations/${activeOrganization.id}/forms/import`,
       icon: FileUp,
       active: pathname === "/forms/import",
     },
     {
       label: "Friends",
-      href: "/friends",
+      href: `/organizations/${activeOrganization.id}/friends`,
       icon: UserCheck,
       active: pathname === "/friends",
       count: props.pendingFriendRequestsCount,

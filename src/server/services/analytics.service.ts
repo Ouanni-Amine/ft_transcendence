@@ -73,8 +73,7 @@ export async function getSubmissionsSummary(input: DashboardAnalyticsInput): Pro
 
     const percentChange = previousResponses === 0 ? null : Math.round(((currentResponses - previousResponses) / previousResponses) * 100);
 
-    const averageResponsesPerDay = Number((currentResponses / filters.dayCount).toFixed(1)
-);
+    const averageResponsesPerDay = Number((currentResponses / filters.dayCount).toFixed(1));
 
     return {currentResponses, previousResponses, percentChange, averageResponsesPerDay};
 }
