@@ -1,6 +1,7 @@
 "use client";
 
-import { Form } from "@/generated/prisma/client";
+import type { Form } from "@/generated/prisma/client";
+import { QuestionType } from "@/generated/prisma/browser";
 import { ArrowDown, ArrowLeft, ArrowUp, Pen, Trash } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/native-select";
 import { Switch } from "../ui/switch";
 import { cn } from "@/lib/utils";
+import { FormWithQuestions } from "@/server/actions/form.actions";
 
 const d = [
   "TEXT",
@@ -27,40 +29,100 @@ const d = [
   "FILE",
 ];
 
+const QUESTION_TYPE = Object.values(QuestionType);
+const CHOICE_TYPE : QuestionType[] = ["SELECT", "RADIO", "CHECKBOX"];
+
+
+type EditableQuestion = {
+  label: string;
+  id: string;
+  type : QuestionType;
+  required: boolean;
+  options: string[];
+}
+
 export function NativeSelectDemo() {
   return (
     <NativeSelect>
       {d.map((e) => {
         return (
-          <NativeSelectOption key={e} value={e}>{e.toLowerCase()}</NativeSelectOption>
+          <NativeSelectOption key={e} value={e}>
+            {e.toLowerCase()}
+          </NativeSelectOption>
         );
       })}
     </NativeSelect>
   );
 }
 
-// Text you can click and edit in place (like Notion or Google Forms).
-// It looks like normal text; hovering shows a soft background and a pen,
-// clicking focuses it, Enter / Escape / clicking away finishes.
+const QuestionCard = ({
+  order,
+  question,
+}: {
+  order: number;
+  question: EditableQuestion;
+}) => {
+
+  const hasOptions = CHOICE_TYPE.includes(question.type);
+
+
+  return (
+    <div className="border rounded p-4">
+      <div className="flex items-center gap-2">
+        {order}.
+        <Input placeholder="Description" />
+        
+        <NativeSelect
+        value={question.type}
+        >
+          {QUESTION_TYPE.map(qt => (
+            <NativeSelectOption key={qt} value={qt}>
+              {qt.toLowerCase()}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+
+
+      </div>
+      <hr className="mt-4 mb-4" />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-1">
+          <Switch />
+          <span className="font-semibold">Required</span>
+        </div>
+        <div className="flex gap-1.5 items-center">
+          <Button variant="ghost">
+            <ArrowUp className="size-4" />{" "}
+          </Button>
+          <Button variant="ghost">
+            <ArrowDown className="size-4" />{" "}
+          </Button>
+          <Button variant={"ghost"}>
+            <Trash className="size-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
 const EditableText = ({
   value,
   onChange,
   placeholder,
   className,
   isTextarea = false,
-  label,
 }: {
   value: string;
   onChange: (val: string) => void;
   placeholder?: string;
   className?: string;
   isTextarea?: boolean;
-  label: string; // read by screen readers, e.g. "Form title"
 }) => {
-  // Same look for the input and the textarea
   const fieldClasses = cn(
     "w-full resize-none rounded-md bg-transparent px-2 py-1 pr-8 outline-none transition-colors",
-    "field-sizing-content", // grows with the text (no rows/cols math needed)
+    "field-sizing-content",
     "placeholder:text-muted-foreground/60",
     "hover:bg-muted/60 focus:bg-muted/60 focus:ring-2 focus:ring-ring/30",
     className,
@@ -91,7 +153,6 @@ const EditableText = ({
         />
       )}
 
-      {/* Hint that the text is editable: shown on hover, hidden while typing */}
       <Pen
         aria-hidden
         className="pointer-events-none absolute top-2 right-2.5 size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-0"
@@ -100,43 +161,29 @@ const EditableText = ({
   );
 };
 
-const QuestionCard = ({ order }: { order: number }) => {
-  return (
-    <div className="border rounded p-4">
-      <div className="flex items-center gap-2">
-        {order}.
-        <Input placeholder="Description" />
-        <NativeSelectDemo />
-      </div>
-      <hr className="mt-4 mb-4" />
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <Switch />
-          <span className="font-semibold">Required</span>
-        </div>
-        <div className="flex gap-1.5 items-center">
-          <Button variant="ghost">
-            {" "}
-            <ArrowUp className="size-4" />{" "}
-          </Button>
-          <Button variant="ghost">
-            {" "}
-            <ArrowDown className="size-4" />{" "}
-          </Button>
-          <Button variant={"ghost"}>
-            <Trash className="size-4" />
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-};
 
-const EditForm = ({ form }: { form: Form }) => {
-  // The organization id from the URL /organizations/[organizationId]/forms/...
+const EditForm = ({ form }: { form: FormWithQuestions }) => {
   const { organizationId } = useParams<{ organizationId: string }>();
   const [title, setTitle] = useState(form.title);
   const [description, setDescription] = useState(form.description ?? "");
+
+  const [questions, setQuestions] = useState<EditableQuestion[]>(form.questions.map(q => ({
+    label : q.label,
+    required: q.required,
+    id: q.id,
+    options: [],
+    type: q.type,
+  })))
+
+  const demo_questions:EditableQuestion[] =  [
+    {
+      type: "TEXT",
+      id : `tmp-${Date.now()}`,
+      required: true,
+      options: [],
+      label: "Your name",
+    }
+  ]
 
   return (
     <div className="space-y-4 w-full ">
@@ -157,14 +204,12 @@ const EditForm = ({ form }: { form: Form }) => {
 
       <div className="flex flex-col gap-1">
         <EditableText
-          label="Form title"
           value={title}
           onChange={setTitle}
           placeholder="Untitled form"
           className="text-2xl font-semibold"
         />
         <EditableText
-          label="Form description"
           value={description}
           onChange={setDescription}
           placeholder="Add a description (optional)"
@@ -173,7 +218,12 @@ const EditForm = ({ form }: { form: Form }) => {
         />
       </div>
 
-      <QuestionCard order={1} />
+      {
+        questions.map((q) => (
+          <QuestionCard order={1} question={q}/>
+        ))
+      }
+
     </div>
   );
 };

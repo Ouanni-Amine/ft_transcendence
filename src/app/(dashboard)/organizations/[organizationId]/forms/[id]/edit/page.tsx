@@ -10,7 +10,6 @@ export default async function EditFormPage({params} : {
   const {id} = await params;
   if (!id) return <FormNotFound/>
   const form = await getFormById(id as string);
-  console.log(id, " ", form)
   if (!form) return <FormNotFound/>
   return <EditForm form={form} />
 }

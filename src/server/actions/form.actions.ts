@@ -1,7 +1,7 @@
 "use server";
 
 import type { FormsStatusWithAll } from "@/components/forms/FormList";
-import type { Form, FormStatus } from "@/generated/prisma/client";
+import type { Form, FormStatus, Prisma, Question } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 
@@ -126,11 +126,18 @@ export const createNewForm = async ({
   }
 };
 
-export const getFormById = async (formId:string) : Promise<Form|null> => {
+export type FormWithQuestions = Prisma.FormGetPayload<{
+  include : {questions:true}
+}>
+
+export const getFormById = async (formId:string) : Promise<FormWithQuestions|null> => {
     try {
         const form = await prisma.form.findUnique({
             where : {
                 id : formId
+            },
+            include : {
+              questions: true,
             }
         })
         return form;
