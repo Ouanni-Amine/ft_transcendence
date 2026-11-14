@@ -12,9 +12,17 @@ import type { FormStatus, QuestionType } from "../src/generated/prisma/enums";
 type SeedForm = {
   title: string;
   slug: string;
+  description?: string;
   status: FormStatus;
   submissions: number;
-  questions: { type: QuestionType; label: string; required: boolean; options?: string[] }[];
+  questions: {
+    type: QuestionType;
+    label: string;
+    required: boolean;
+    placeholder?: string;
+    helpText?: string;
+    options?: string[];
+  }[];
 };
 
 // We create our own client here: src/lib/prisma.ts uses "server-only",
@@ -109,6 +117,27 @@ async function main() {
         { type: "DATE" as const, label: "Preferred date", required: false },
       ],
     },
+    {
+      // A realistic form that uses every question type, for testing the editor
+      title: "Tech Conference 2027 Registration",
+      slug: "tech-conference-2027",
+      description: "Register for our annual tech conference in Casablanca, 12–13 March 2027. It only takes 3 minutes.",
+      status: "DRAFT" as const,
+      submissions: 0,
+      questions: [
+        { type: "TEXT", label: "Full name", required: true, placeholder: "e.g. Sara Bennani" },
+        { type: "EMAIL", label: "Email address", required: true, placeholder: "you@example.com", helpText: "We'll send your ticket to this address." },
+        { type: "TEXT", label: "Company or school", required: false },
+        { type: "RADIO", label: "Which ticket do you want?", required: true, options: ["Student (free)", "Standard", "VIP (includes dinner)"] },
+        { type: "CHECKBOX", label: "Which tracks interest you?", required: true, helpText: "Pick as many as you like.", options: ["Web development", "AI & machine learning", "Cloud & DevOps", "Cybersecurity", "Product design"] },
+        { type: "SELECT", label: "How many years of experience do you have?", required: false, options: ["Less than 1 year", "1–3 years", "3–5 years", "More than 5 years"] },
+        { type: "NUMBER", label: "How many workshops will you attend?", required: false, placeholder: "0–4", helpText: "Each workshop has 30 seats." },
+        { type: "DATE", label: "Which day will you arrive?", required: false },
+        { type: "SELECT", label: "T-shirt size", required: false, options: ["XS", "S", "M", "L", "XL", "XXL"] },
+        { type: "TEXTAREA", label: "Any dietary restrictions or accessibility needs?", required: false, placeholder: "Tell us anything that helps us host you well." },
+        { type: "FILE", label: "Upload your student card (students only)", required: false, helpText: "PDF or image, max 5 MB." },
+      ],
+    },
   ];
 
   for (const form of forms) {
@@ -117,6 +146,7 @@ async function main() {
       update: {},
       create: {
         title: form.title,
+        description: form.description,
         slug: form.slug,
         status: form.status,
         publishedAt: form.status === "DRAFT" ? null : new Date(),
@@ -129,6 +159,8 @@ async function main() {
             type: question.type,
             label: question.label,
             required: question.required,
+            placeholder: question.placeholder,
+            helpText: question.helpText,
             position: index,
             options: {
               create: (question.options ?? []).map((label, i) => ({ label, position: i })),
