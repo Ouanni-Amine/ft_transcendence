@@ -55,6 +55,7 @@ const OptionsCard = ({
             className="w-fit"
             value={o}
             onChange={(e) => onChange(e.target.value, index)}
+            placeholder="Option..."
           ></Input>
           <Button variant={'outline'}  disabled={options.length === 1} onClick={() => onDelete(index)} ><Trash className="size-4" /></Button>
         </div>
