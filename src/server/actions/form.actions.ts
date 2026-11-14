@@ -1,18 +1,37 @@
+"use server";
+
 import type { FormsStatusWithAll } from "@/components/forms/FormList";
-import type { Form } from "@/generated/prisma/client";
+import type { Form, FormStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { revalidatePath } from "next/cache";
+
+function getRandomInt(min: number, max: number): number {
+  const minCeiled = Math.ceil(min);
+  const maxFloored = Math.floor(max);
+  return Math.floor(Math.random() * (maxFloored - minCeiled + 1)) + minCeiled;
+}
 
 export type FormItem = Pick<Form, "id" | "title" | "slug" | "status"> & {
   responses: number;
   createdBy: string;
   updatedAt: string;
   totalPages: number; // number of pages for the current filters
+  totalForms: number;
 };
 
 const PAGE_SIZE = 10;
 
-export const getFormsByOrg = async ({orgId, status = "ALL", q = "", page = 1} : {orgId:string, page: number, status:FormsStatusWithAll, q:string}): Promise<FormItem[]> => {
-  // Same filters for the list and the count, so the page numbers match the list
+export const getFormsByOrg = async ({
+  orgId,
+  status = "ALL",
+  q = "",
+  page = 1,
+}: {
+  orgId: string;
+  page: number;
+  status: FormsStatusWithAll;
+  q: string;
+}): Promise<FormItem[]> => {
   const where = {
     organizationId: orgId,
     status: status === "ALL" ? undefined : status,
@@ -23,7 +42,7 @@ export const getFormsByOrg = async ({orgId, status = "ALL", q = "", page = 1} : 
     where,
     skip: (page - 1) * PAGE_SIZE, // page 1 → skip 0, page 2 → skip 10
     take: PAGE_SIZE,
-    orderBy: { updatedAt: "desc" },
+    orderBy: { createdAt: "desc" },
     include: {
       createdBy: { select: { name: true } },
       _count: { select: { submissions: true } },
@@ -42,5 +61,80 @@ export const getFormsByOrg = async ({orgId, status = "ALL", q = "", page = 1} : 
     createdBy: form.createdBy?.name ?? "Unknown",
     updatedAt: form.updatedAt.toDateString(),
     totalPages,
+    totalForms,
   }));
 };
+
+export const deleteForm = async (formId: string): Promise<boolean> => {
+  try {
+    const f = await prisma.form.delete({
+      where: {
+        id: formId,
+      },
+    });
+    if (!f) return false;
+    revalidatePath("/forms");
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+export const updateFormStatus = async (
+  formId: string,
+  newStatus: FormStatus,
+) => {
+  try {
+    const f = await prisma.form.update({
+      where: {
+        id: formId,
+      },
+      data: {
+        status: newStatus,
+      },
+    });
+    if (!f) return false;
+    revalidatePath("/forms");
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+export const createNewForm = async ({
+  orgId,
+  userId,
+}: {
+  orgId: string;
+  userId: string;
+}): Promise<{status: boolean, form: Form | null}> => {
+  try {
+    const form = await prisma.form.create({
+      data: {
+        organizationId: orgId,
+        createdById: userId,
+        slug: String(getRandomInt(100000000, 999999999999999)),
+        title: "Form 1",
+        description: "Form description"
+      },
+    });
+
+    if (form) return { status: true, form };
+    return { status: false, form: null };
+  } catch (error) {
+    return { status: false, form: null };
+  }
+};
+
+export const getFormById = async (formId:string) : Promise<Form|null> => {
+    try {
+        const form = await prisma.form.findUnique({
+            where : {
+                id : formId
+            }
+        })
+        return form;
+    } catch (error) {
+        return null;
+    }
+}

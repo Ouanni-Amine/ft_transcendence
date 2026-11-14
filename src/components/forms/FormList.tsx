@@ -1,22 +1,32 @@
 "use client";
 
-import type { FormItem } from "@/server/actions/form.actions";
+import {
+    createNewForm,
+  deleteForm,
+  updateFormStatus,
+  type FormItem,
+} from "@/server/actions/form.actions";
 import { Button } from "../ui/button";
 import {
+  ArrowUp,
+  Copy,
   Ellipsis,
+  Eye,
+  Loader,
   Pen,
   Plus,
   Search,
   Trash,
   X,
 } from "lucide-react";
-import { JSX, useState } from "react";
+import { Dispatch, JSX, SetStateAction, useState, useTransition } from "react";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
+  DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import {
   Pagination,
@@ -29,9 +39,11 @@ import {
 } from "@/components/ui/pagination";
 
 import type { FormStatus } from "@/generated/prisma/enums";
-import { useRouter } from "next/navigation";
-import { useSearchParams } from "next/navigation";
-
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { cn } from "cn";
+import { toast } from "sonner";
+import { Spinner } from "../ui/spinner";
+import { Form } from "@/generated/prisma/client";
 const statusArr = ["ALL", "DRAFT", "PUBLISHED", "CLOSED"];
 export type FormsStatusWithAll = FormStatus | "ALL";
 
@@ -62,8 +74,56 @@ const FormStatusBadge = ({ st }: { st: FormStatus }) => {
 };
 
 const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
+  const [isPending, setIsPending] = useState(false);
+
+  const handleDelete = (id: string) => {
+    // true once the user clicked Undo OR the delete already started,
+    // so the delete can never run twice
+    let handled = false;
+
+    setIsPending(true); // fade the row while the user can still undo
+
+    const deleteForReal = async () => {
+      if (handled) return;
+      handled = true;
+
+      const ok = await deleteForm(id);
+      if (ok) {
+        // Keep the row faded: it disappears when the fresh list arrives
+        toast.success("Form deleted permanently");
+      } else {
+        setIsPending(false); // show it again
+        toast.error("Could not delete the form");
+      }
+    };
+
+    toast("Form will be deleted", {
+      duration: 5000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          handled = true;
+          setIsPending(false);
+        },
+      },
+      // The toast can close in two ways, and both must delete the form:
+      onAutoClose: deleteForReal, // the 5 seconds ran out
+      onDismiss: deleteForReal, // the user closed it (✕ button or swipe)
+    });
+  };
+
+  const handleUpdateStatus = async (newStatus: FormStatus) => {
+    setIsPending(true);
+    const val = await updateFormStatus(form.id, newStatus);
+    setIsPending(false);
+  };
   return (
-    <div className="flex justify-between items-center p-4 shadow-sm rounded-lg border">
+    <div
+      className={cn(
+        "flex justify-between items-center p-4 rounded-lg border",
+        isPending ? "pointer-events-none opacity-20" : "opacity-100",
+      )}
+    >
       <div className="flex flex-col">
         <span className="text-md font-semibold"> {form.title} </span>
         <span className=" text-muted-foreground ">
@@ -84,32 +144,48 @@ const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="">
-            <Button className="w-full justify-start" variant="ghost">
+            <DropdownMenuItem className="w-full justify-start">
               <Pen /> Edit
-            </Button>
+            </DropdownMenuItem>
             {form.status == "PUBLISHED" && (
-              <Button className="w-full justify-start" variant="ghost">
+              <DropdownMenuItem
+                className="w-full justify-start"
+                onClick={() => handleUpdateStatus("CLOSED")}
+              >
                 <X /> Close form
-              </Button>
+              </DropdownMenuItem>
             )}
             {form.status == "DRAFT" && (
-              <Button className="w-full justify-start" variant="ghost">
-                <X /> Publish form
-              </Button>
+              <DropdownMenuItem
+                className="w-full justify-start"
+                onClick={() => handleUpdateStatus("PUBLISHED")}
+              >
+                <ArrowUp /> Publish form
+              </DropdownMenuItem>
             )}
 
             {form.status == "CLOSED" && (
-              <Button className="w-full justify-start" variant="ghost">
-                <X /> Republish
-              </Button>
+              <DropdownMenuItem
+                className="w-full justify-start"
+                onClick={() => handleUpdateStatus("PUBLISHED")}
+              >
+                <Loader /> Republish
+              </DropdownMenuItem>
             )}
+            <DropdownMenuItem className="w-full justify-start">
+              <Copy /> Copy Link
+            </DropdownMenuItem>
 
-            <Button
+            <DropdownMenuItem className="w-full justify-start">
+              <Eye /> Preview
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
               className="w-full justify-start text-destructive"
-              variant="ghost"
+              onClick={() => handleDelete(form.id)}
             >
               <Trash /> Delete
-            </Button>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -148,7 +224,7 @@ const PaginationSection = ({
   // Nothing to paginate when everything fits on one page
   if (total <= 1) return null;
 
-     const goTo = (target: number) => {
+  const goTo = (target: number) => {
     if (target < 1 || target > total) return;
     addPagination("page", String(target));
   };
@@ -166,28 +242,26 @@ const PaginationSection = ({
           />
         </PaginationItem>
 
-       {getPages(page, total).map((item, index) =>
-  item === "..." ? (
-    <PaginationItem key={`dots-${index}`}>
-      <PaginationEllipsis />
-    </PaginationItem>
-  ) : (
-    <PaginationItem key={item}>
-      <PaginationLink
-        href="#"
-        isActive={item === page}
-        onClick={(e) => {
-          e.preventDefault();
-          goTo(item);
-        }}
-      >
-        {item}
-      </PaginationLink>
-    </PaginationItem>
-
-    
-  )
-)}
+        {getPages(page, total).map((item, index) =>
+          item === "..." ? (
+            <PaginationItem key={`dots-${index}`}>
+              <PaginationEllipsis />
+            </PaginationItem>
+          ) : (
+            <PaginationItem key={item}>
+              <PaginationLink
+                href="#"
+                isActive={item === page}
+                onClick={(e) => {
+                  e.preventDefault();
+                  goTo(item);
+                }}
+              >
+                {item}
+              </PaginationLink>
+            </PaginationItem>
+          ),
+        )}
 
         {/* Next: once, after the numbers */}
         <PaginationItem>
@@ -206,6 +280,8 @@ const PaginationSection = ({
 
 const FormsList = ({ forms }: { forms: FormItem[] }) => {
   const router = useRouter();
+  // Current URL path, e.g. "/organizations/1/forms" (no hardcoded "/forms")
+  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   // Read filters straight from the URL on every render (no copy in state)
@@ -213,6 +289,7 @@ const FormsList = ({ forms }: { forms: FormItem[] }) => {
   const searchQuery = searchParams.get("q");
   const page = Number(searchParams.get("page") ?? "1");
   const [searchVal, setSearchVal] = useState(searchQuery);
+const [loading, setLoading] = useState(false);
 
   const updateUrl = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams);
@@ -222,8 +299,20 @@ const FormsList = ({ forms }: { forms: FormItem[] }) => {
     // A new filter or search starts again from page 1
     if (key !== "page") params.delete("page");
 
-    router.push("/forms?" + params.toString());
+    router.push(pathname + "?" + params.toString());
   };
+
+  const handleNewForm = async () => {
+    setLoading(true);
+    const res: {status: boolean, form: Form| null} = await createNewForm({orgId: "1", userId: "1"});
+    if (!res.status) {
+        toast("Failed to create the form");
+    } else {
+        toast("Form created succssfuly");
+        router.push(pathname + "/" + res.form?.id + "/edit")
+    }
+    setLoading(false);
+  }
 
   return (
     <div className="flex flex-col gap-4 w-full">
@@ -231,14 +320,15 @@ const FormsList = ({ forms }: { forms: FormItem[] }) => {
         <div className="flex flex-col">
           <span className="text-xl font-semibold">Forms</span>
           <span className="text-sm font-light">
-            <span>{forms.length}</span>
-            <span> forms in your organisation</span>
+            <span>{forms[0]?.totalForms ?? 0}</span>
+            <span> forms found</span>
           </span>
         </div>
 
         <div>
-          <Button className="space-x-1">
-            <Plus />
+          <Button className={cn("space-x-1")} disabled={loading}  onClick={handleNewForm}>
+            {!loading && <Plus />}
+            {loading && <Spinner/>}
             New form
           </Button>
         </div>
