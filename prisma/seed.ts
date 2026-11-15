@@ -1,8 +1,8 @@
 // Seed the database with demo data.
 // Run with: npx prisma db seed
 //
-// Safe to run many times: it uses upsert, so existing rows are kept
-// and nothing is duplicated.
+// Safe to run many times: users and the org use upsert, and a form
+// is only created if no form with the same title exists in the org.
 
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -11,7 +11,6 @@ import type { FormStatus, QuestionType } from "../src/generated/prisma/enums";
 
 type SeedForm = {
   title: string;
-  slug: string;
   description?: string;
   status: FormStatus;
   submissions: number;
@@ -76,7 +75,6 @@ async function main() {
   const forms: SeedForm[] = [
     {
       title: "Event Registration",
-      slug: "event-registration",
       status: "PUBLISHED" as const,
       submissions: 12,
       questions: [
@@ -87,7 +85,6 @@ async function main() {
     },
     {
       title: "Product Feedback Survey",
-      slug: "product-feedback",
       status: "DRAFT" as const,
       submissions: 0,
       questions: [
@@ -97,7 +94,6 @@ async function main() {
     },
     {
       title: "Engineering Bug Report",
-      slug: "bug-report",
       status: "CLOSED" as const,
       submissions: 5,
       questions: [
@@ -108,7 +104,6 @@ async function main() {
     },
     {
       title: "Workshop Sign-up",
-      slug: "workshop-signup",
       status: "PUBLISHED" as const,
       submissions: 3,
       questions: [
@@ -120,7 +115,6 @@ async function main() {
     {
       // A realistic form that uses every question type, for testing the editor
       title: "Tech Conference 2027 Registration",
-      slug: "tech-conference-2027",
       description: "Register for our annual tech conference in Casablanca, 12–13 March 2027. It only takes 3 minutes.",
       status: "DRAFT" as const,
       submissions: 0,
@@ -141,13 +135,14 @@ async function main() {
   ];
 
   for (const form of forms) {
-    await prisma.form.upsert({
-      where: { slug: form.slug },
-      update: {},
-      create: {
+    // Skip it if it already exists (forms have no unique field to upsert on)
+    const exists = await prisma.form.findFirst({ where: { organizationId: ORG_ID, title: form.title } });
+    if (exists) continue;
+
+    await prisma.form.create({
+      data: {
         title: form.title,
         description: form.description,
-        slug: form.slug,
         status: form.status,
         publishedAt: form.status === "DRAFT" ? null : new Date(),
         organizationId: ORG_ID,
@@ -193,12 +188,12 @@ async function main() {
     const daysAgo = i; // form 1 = updated 1 day ago, form 96 = 96 days ago
     const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
 
-    await prisma.form.upsert({
-      where: { slug: `demo-form-${i}` },
-      update: {},
-      create: {
+    const exists = await prisma.form.findFirst({ where: { organizationId: ORG_ID, title } });
+    if (exists) continue;
+
+    await prisma.form.create({
+      data: {
         title,
-        slug: `demo-form-${i}`,
         status,
         publishedAt: status === "DRAFT" ? null : date,
         createdAt: date,
