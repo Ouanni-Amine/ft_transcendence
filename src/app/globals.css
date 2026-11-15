@@ -97,7 +97,7 @@
   --warning-fg: color-mix(in srgb, var(--warning) 78%, var(--foreground));
   --danger-subtle: color-mix(in srgb, var(--destructive) 12%, transparent);
   --danger-fg: color-mix(in srgb, var(--destructive) 78%, var(--foreground));
-  --border: #e4e4e7;
+  --border: #bebebe;
   --border-strong: color-mix(in srgb, var(--border) 70%, var(--foreground));
   --input: #e4e4e7;
   --ring: #6366f1;
