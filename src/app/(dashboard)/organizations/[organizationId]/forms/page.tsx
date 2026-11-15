@@ -11,5 +11,5 @@ export default async function FormsPage({
   const { organizationId } = await params;
   const { status, q, page } = await searchParams;
   const forms: FormItem[] = await getFormsByOrg({page : Number(page) || 1, orgId: organizationId, status: (status || "ALL") as FormsStatusWithAll, q: q || ""});
-  return <FormsList forms={forms}></FormsList>;
+  return <FormsList forms={forms} orgId={organizationId} ></FormsList>;
 }

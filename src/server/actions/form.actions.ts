@@ -1,7 +1,13 @@
 "use server";
 
 import type { FormsStatusWithAll } from "@/components/forms/FormList";
-import type { Form, FormStatus } from "@/generated/prisma/client";
+import type {
+  Form,
+  FormStatus,
+  Prisma,
+  Question,
+  QuestionType,
+} from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 
@@ -107,7 +113,7 @@ export const createNewForm = async ({
 }: {
   orgId: string;
   userId: string;
-}): Promise<{status: boolean, form: Form | null}> => {
+}): Promise<{ status: boolean; form: Form | null }> => {
   try {
     const form = await prisma.form.create({
       data: {
@@ -115,7 +121,7 @@ export const createNewForm = async ({
         createdById: userId,
         slug: String(getRandomInt(100000000, 999999999999999)),
         title: "Form 1",
-        description: "Form description"
+        description: "Form description",
       },
     });
 
@@ -126,15 +132,108 @@ export const createNewForm = async ({
   }
 };
 
-export const getFormById = async (formId:string) : Promise<Form|null> => {
-    try {
-        const form = await prisma.form.findUnique({
+export type FormWithQuestions = Prisma.FormGetPayload<{
+  include: {
+    questions: {
+      include: { options: true };
+    };
+  };
+}>;
+
+export const getFormById = async (
+  formId: string,
+): Promise<FormWithQuestions | null> => {
+  try {
+    const form = await prisma.form.findUnique({
+      where: {
+        id: formId,
+  
+      },
+      include: {
+        questions: {
+          where : {
+            deletedAt: null
+          },
+          include: {
+            options: {
+              orderBy: { position: "asc" },
+            },
+          },
+          orderBy: { position: "asc" },
+        },
+      },
+    });
+    return form;
+  } catch (error) {
+    return null;
+  }
+};
+
+type SaveQuestion = {
+  id: string;
+  label: string;
+  type: QuestionType;
+  required: boolean;
+  options: string[];
+};
+
+export const saveForm = async ({
+  formId,
+  data,
+}: {
+  formId: string;
+  data: { title: string; description: string; questions: SaveQuestion[] };
+}) => {
+  const isNew = (id: string) => id.startsWith("quest-");
+  const keptId = data.questions.filter((q) => !isNew(q.id)).map((q) => q.id);
+
+  try {
+    const [form] = await prisma.$transaction([
+      prisma.form.update({
+        where: { id: formId },
+        data: {
+          title: data.title,
+          description: data.description,
+        },
+      }),
+      prisma.question.updateMany({
+        where: {
+          formId: formId,
+          deletedAt: null,
+          id: { notIn: keptId },
+        },
+        data: {
+          deletedAt: new Date(),
+        },
+      }),
+      ...data.questions.map((q, index) => {
+        const fields = {
+          label: q.label,
+          type: q.type,
+          required: q.required,
+          position: index,
+        };
+        const options = q.options.map((o, index) => ({label: o, position: index}));
+        return isNew(q.id) ? prisma.question.create({
+          data :{
+            ...fields, formId: formId, options : {create: options}
+          }
+        }) : prisma.question.update(
+          {
             where : {
-                id : formId
+              id: q.id, formId: formId
+            }, data : {
+              ...fields, options : {
+                deleteMany : {}, create : options
+              }
             }
-        })
-        return form;
-    } catch (error) {
-        return null;
-    }
-}
+          }
+        )
+      }),
+    ]);
+    revalidatePath(`/organizations/${form.organizationId}/forms`);
+    return await getFormById(formId);
+  } catch (error) {
+    return null;
+  }
+};

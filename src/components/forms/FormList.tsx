@@ -1,7 +1,7 @@
 "use client";
 
 import {
-    createNewForm,
+  createNewForm,
   deleteForm,
   updateFormStatus,
   type FormItem,
@@ -73,7 +73,14 @@ const FormStatusBadge = ({ st }: { st: FormStatus }) => {
   }
 };
 
-const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
+const FormCard = ({
+  form,
+  orgId,
+}: {
+  form: FormItem;
+  orgId: string;
+}): JSX.Element => {
+  const router = useRouter();
   const [isPending, setIsPending] = useState(false);
 
   const handleDelete = (id: string) => {
@@ -144,7 +151,12 @@ const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="">
-            <DropdownMenuItem className="w-full justify-start">
+            <DropdownMenuItem
+              className="w-full justify-start"
+              onClick={() =>
+                router.push(`/organizations/${orgId}/forms/${form.id}/edit`)
+              }
+            >
               <Pen /> Edit
             </DropdownMenuItem>
             {form.status == "PUBLISHED" && (
@@ -278,7 +290,7 @@ const PaginationSection = ({
   );
 };
 
-const FormsList = ({ forms }: { forms: FormItem[] }) => {
+const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
   const router = useRouter();
   // Current URL path, e.g. "/organizations/1/forms" (no hardcoded "/forms")
   const pathname = usePathname();
@@ -289,7 +301,7 @@ const FormsList = ({ forms }: { forms: FormItem[] }) => {
   const searchQuery = searchParams.get("q");
   const page = Number(searchParams.get("page") ?? "1");
   const [searchVal, setSearchVal] = useState(searchQuery);
-const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const updateUrl = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams);
@@ -304,15 +316,18 @@ const [loading, setLoading] = useState(false);
 
   const handleNewForm = async () => {
     setLoading(true);
-    const res: {status: boolean, form: Form| null} = await createNewForm({orgId: "1", userId: "1"});
+    const res: { status: boolean; form: Form | null } = await createNewForm({
+      orgId: "1",
+      userId: "1",
+    });
     if (!res.status) {
-        toast("Failed to create the form");
+      toast("Failed to create the form");
     } else {
-        toast("Form created succssfuly");
-        router.push(pathname + "/" + res.form?.id + "/edit")
+      toast("Form created succssfuly");
+      router.push(pathname + "/" + res.form?.id + "/edit");
     }
     setLoading(false);
-  }
+  };
 
   return (
     <div className="flex flex-col gap-4 w-full">
@@ -326,9 +341,13 @@ const [loading, setLoading] = useState(false);
         </div>
 
         <div>
-          <Button className={cn("space-x-1")} disabled={loading}  onClick={handleNewForm}>
+          <Button
+            className={cn("space-x-1")}
+            disabled={loading}
+            onClick={handleNewForm}
+          >
             {!loading && <Plus />}
-            {loading && <Spinner/>}
+            {loading && <Spinner />}
             New form
           </Button>
         </div>
@@ -372,7 +391,7 @@ const [loading, setLoading] = useState(false);
         {forms.map((form) => {
           return (
             <div key={form.id}>
-              <FormCard form={form} />
+              <FormCard form={form} orgId={orgId} />
             </div>
           );
         })}
