@@ -1,234 +1,31 @@
 "use client";
 
 import { QuestionType } from "@/generated/prisma/browser";
-import { ArrowDown, ArrowLeft, ArrowUp, Pen, Plus, Trash } from "lucide-react";
+import { ArrowLeft, ArrowRight, Import, Plus } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Button } from "../ui/button";
-import { useState } from "react";
-import { Input } from "../ui/input";
+import { useEffect, useState } from "react";
 
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
-import { Switch } from "../ui/switch";
 import { cn } from "@/lib/utils";
 import { FormWithQuestions, saveForm } from "@/server/actions/form.actions";
 import { toast } from "sonner";
 import { Spinner } from "../ui/spinner";
+import { EditableText } from "./edit-form/EditableText";
+import { QuestionCard } from "./edit-form/QuestionCard";
+import { useForm } from "@/contexts/FormActionsContext";
+import QuestionTypeSelector from "./edit-form/QuestionTypeSelector";
 
-const QUESTION_TYPE = Object.values(QuestionType);
-const CHOICE_TYPE: QuestionType[] = ["SELECT", "RADIO", "CHECKBOX"];
+export const QUESTION_TYPE = Object.values(QuestionType);
+export const CHOICE_TYPE: QuestionType[] = ["SELECT", "RADIO", "CHECKBOX"];
 
-type EditableQuestion = {
+export type EditableQuestion = {
   label: string;
   id: string;
   type: QuestionType;
   required: boolean;
   options: string[];
-};
-
-const OptionsCard = ({
-  type,
-  options,
-  onChange,
-  onDelete
-}: {
-  type: QuestionType;
-  options: string[];
-  onChange: (value: string, index: number) => void;
-  onDelete: (index: number) => void;
-}) => {
-  return (
-    <div className="flex flex-col gap-2">
-      {options.map((o, index) => (
-        <div key={index} className="flex items-center gap-2">
-          {type === "SELECT" ? (
-            <span className="w-4 text-sm text-muted-foreground">
-              {String.fromCharCode(65 + index)}
-            </span>
-          ) : (
-            <span className="size-4 rounded-sm border" />
-          )}
-          <Input
-            className="w-fit"
-            value={o}
-            onChange={(e) => onChange(e.target.value, index)}
-            placeholder="Option..."
-          ></Input>
-          <Button variant={'outline'}  disabled={options.length === 1} onClick={() => onDelete(index)} ><Trash className="size-4" /></Button>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-const QuestionCard = ({
-  order,
-  question,
-  onDelete,
-  onChangeOrder,
-  isLast,
-  isFirst,
-  onAdd,
-  onEditOption,
-  setType,
-  setLabel,
-  setRequired,
-  deleteOption,
-}: {
-  order: number;
-  question: EditableQuestion;
-  onDelete: (id: string) => void;
-  onChangeOrder: (move: "UP" | "DOWN", order: number) => void;
-  isLast: boolean;
-  isFirst: boolean;
-  onAdd: () => void;
-  onEditOption: (id: string, val: string, index: number) => void;
-  setType: (id: string, value: QuestionType) => void;
-  setLabel: (id: string, value: string) => void;
-  setRequired: (id: string, value: boolean) => void;
-  deleteOption : (id:string, index: number) => void;
-}) => {
-  const hasOptions = CHOICE_TYPE.includes(question.type);
-
-  const setOptions = (val: string, index: number) => {
-    onEditOption(question.id, val, index);
-  };
-
-  const handleDelete = (index: number) => {
-    deleteOption(question.id, index);
-  } 
-
-  return (
-    <div className="border rounded p-4">
-      <div className="flex items-center gap-2">
-        {order + 1}.
-        <Input
-          placeholder="Quetion"
-          value={question.label}
-          onChange={(e) => setLabel(question.id, e.target.value)}
-        />
-        <NativeSelect
-          value={question.type}
-          onChange={(e) => setType(question.id, e.target.value as QuestionType)}
-        >
-          {QUESTION_TYPE.map((qt) => (
-            <NativeSelectOption key={qt} value={qt}>
-              {qt.toLowerCase()}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
-      <hr className="mt-4 mb-4" />
-      {hasOptions ? (
-        <div className="flex flex-col gap-2">
-          <OptionsCard
-            options={question.options}
-            type={question.type}
-            onChange={setOptions}
-            onDelete={handleDelete}
-          />
-          <Button
-            className="flex gap-2 w-fit"
-            variant={"outline"}
-            onClick={onAdd}
-          >
-            <Plus className="size-4" />
-            Add option
-          </Button>
-          <hr className="mt-4 mb-4" />
-        </div>
-      ) : null}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <Switch
-            checked={question.required}
-            onCheckedChange={(value) => setRequired(question.id, value)}
-          />
-          <span className="font-semibold">Required</span>
-        </div>
-        <div className="flex gap-1.5 items-center">
-          {
-            <Button
-              variant="ghost"
-              disabled={isFirst}
-              onClick={() => onChangeOrder("UP", order)}
-            >
-              <ArrowUp className="size-4" />{" "}
-            </Button>
-          }
-          {
-            <Button
-              variant="ghost"
-              disabled={isLast}
-              onClick={() => onChangeOrder("DOWN", order)}
-            >
-              <ArrowDown className="size-4" />{" "}
-            </Button>
-          }
-          <Button variant={"ghost"} onClick={() => onDelete(question.id)}>
-            <Trash className="size-4" />
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const EditableText = ({
-  value,
-  onChange,
-  placeholder,
-  className,
-  isTextarea = false,
-}: {
-  value: string;
-  onChange: (val: string) => void;
-  placeholder?: string;
-  className?: string;
-  isTextarea?: boolean;
-}) => {
-  const fieldClasses = cn(
-    "w-full resize-none rounded-md bg-transparent px-2 py-1 pr-8 outline-none transition-colors",
-    "field-sizing-content",
-    "placeholder:text-muted-foreground/60",
-    "hover:bg-muted/60 focus:bg-muted/60 focus:ring-2 focus:ring-ring/30",
-    className,
-  );
-
-  return (
-    <div className="group relative -mx-2">
-      {isTextarea ? (
-        <textarea
-          rows={1}
-          value={value}
-          placeholder={placeholder}
-          className={fieldClasses}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") e.currentTarget.blur();
-          }}
-        />
-      ) : (
-        <input
-          value={value}
-          placeholder={placeholder}
-          className={fieldClasses}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
-          }}
-        />
-      )}
-
-      <Pen
-        aria-hidden
-        className="pointer-events-none absolute top-2 right-2.5 size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-0"
-      />
-    </div>
-  );
+  placeholder: string;
 };
 
 const EditForm = ({ form }: { form: FormWithQuestions }) => {
@@ -243,10 +40,13 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
       id: q.id,
       options: q.options.map((o) => o.label),
       type: q.type,
+      placeholder: q.placeholder ?? "",
     })),
   );
 
-  
+  const [openQuestionSelector, setOpenQuestionSelector] = useState(false);
+
+  const { setActions } = useForm();
 
   const handleSave = async () => {
     setSaving(true);
@@ -254,23 +54,31 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
       formId: form.id,
       data: { title: title, description: description, questions: questions },
     });
-    if (freshForm){ toast.success("Saved"); setQuestions(
-      freshForm.questions.map((q) => ({
-        label: q.label,
-        required: q.required,
-        id: q.id,
-        options: q.options.map((o) => o.label),
-        type: q.type,
-      })),
-    );}
-    else {
+    if (freshForm) {
+      toast.success("Saved");
+      setQuestions(
+        freshForm.questions.map((q) => ({
+          label: q.label,
+          required: q.required,
+          id: q.id,
+          options: q.options.map((o) => o.label),
+          type: q.type,
+          placeholder: q.placeholder ?? "",
+        })),
+      );
+    } else {
       toast.error("Not saved");
-
     }
     setSaving(false);
-
-   
   };
+
+  useEffect(() => {
+    setActions({ saving, onSave: handleSave, onPublish: () => {} });
+  }, [title, description, saving, questions]);
+
+  useEffect(() => {
+    return () => setActions(null);
+  }, []);
 
   const deleteQuestion = (id: string) => {
     setQuestions((prev) => prev.filter((q) => q.id != id));
@@ -307,25 +115,26 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
   };
 
   const handleDeleteOption = (id: string, index: number) => {
-     setQuestions(
+    setQuestions(
       questions.map((q) =>
         q.id === id
           ? {
               ...q,
-              options: q.options.filter((_, i) => i!=index),
+              options: q.options.filter((_, i) => i != index),
             }
           : q,
       ),
     );
-  }
+  };
 
-  const createQuestion = (): EditableQuestion => {
+  const createQuestion = (type?: QuestionType): EditableQuestion => {
     return {
       id: `quest-${Date.now().toString()}`,
       label: "",
-      type: "TEXT",
+      type: type ?? "TEXT",
       required: true,
-      options: [],
+      options: CHOICE_TYPE.includes(type as QuestionType) ? [""] : [],
+      placeholder: "",
     };
   };
 
@@ -351,6 +160,12 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
     );
   };
 
+  const setQuestionPlaceholder = (id: string, value: string) => {
+    setQuestions(
+      questions.map((q) => (q.id === id ? { ...q, placeholder: value } : q)),
+    );
+  };
+
   const addQuetion = () => {
     setQuestions((prev) => [...prev, createQuestion()]);
   };
@@ -361,31 +176,17 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
     );
   };
 
+  const handleSelect = (type: QuestionType) => {
+    setQuestions((prev) => [...prev, createQuestion(type)]);
+  };
+
   return (
-    <div className="space-y-4 w-full ">
-      <div className="flex flex-row justify-between items-center">
-        <Link
-          href={`/organizations/${organizationId}/forms`}
-          className="flex items-center justify-start gap-1 text-muted-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Forms
-        </Link>
-
-        <div className="flex gap-2 items-center justify-end">
-          <Button
-            variant={"outline"}
-            className="flex gap-2"
-            onClick={handleSave}
-            disabled={saving}
-          >
-            {saving && <Spinner />}
-            Save
-          </Button>
-          <Button>Publish</Button>
-        </div>
-      </div>
-
+    <div className="space-y-5 w-full mt-20 mb-20">
+      <QuestionTypeSelector
+        isOpen={openQuestionSelector}
+        setOpen={setOpenQuestionSelector}
+        onSelect={handleSelect}
+      />
       <div
         className={cn(
           "flex flex-col gap-1",
@@ -395,15 +196,7 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
         <EditableText
           value={title}
           onChange={setTitle}
-          placeholder="Untitled form"
-          className="text-2xl font-semibold"
-        />
-        <EditableText
-          value={description}
-          onChange={setDescription}
-          placeholder="Add a description (optional)"
-          isTextarea
-          className="text-sm text-muted-foreground"
+          className="text-2xl font-bold"
         />
       </div>
 
@@ -421,13 +214,45 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
           setType={setQuestionType}
           setLabel={editQuestionLabel}
           setRequired={setQuestionRequired}
+          setPlaceholder={setQuestionPlaceholder}
           deleteOption={handleDeleteOption}
+          setOpen={setOpenQuestionSelector}
         />
       ))}
 
-      <Button variant={"outline"} onClick={addQuetion}>
-        Add question
-      </Button>
+      {questions.length === 0 && (
+        <div className="flex flex-col gap-1 -translate-x-3">
+          <Button
+            onClick={() => setOpenQuestionSelector(true)}
+            variant={"secondary"}
+            className="flex justify-start text-muted-foreground w-fit gap-3 border border-muted-foreground "
+          >
+            <Plus className="size-4" />
+            Add your first question
+          </Button>
+          <Button
+            variant={"secondary"}
+            className="flex justify-start text-muted-foreground w-fit gap-3"
+          >
+            <Import className="size-4" /> Import JSON
+          </Button>
+          <Button
+            variant={"secondary"}
+            className="flex justify-start text-muted-foreground w-fit gap-3"
+          >
+            <ArrowLeft className="size-4" /> Go back to forms
+          </Button>
+        </div>
+      )}
+
+      {questions.length > 0 && (
+        <Button
+          onClick={() => setOpenQuestionSelector(true)}
+          className="shadow h-10 shadow-foreground/5"
+        >
+          Add question <Plus className="size-4" />
+        </Button>
+      )}
     </div>
   );
 };

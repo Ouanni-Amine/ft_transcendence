@@ -323,7 +323,6 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
     if (!res.status) {
       toast("Failed to create the form");
     } else {
-      toast("Form created succssfuly");
       router.push(pathname + "/" + res.form?.id + "/edit");
     }
     setLoading(false);
@@ -333,7 +332,7 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
     <div className="flex flex-col gap-4 w-full">
       <div className="flex flex-row justify-between items-center">
         <div className="flex flex-col">
-          <span className="text-xl font-semibold">Forms</span>
+          <span className="text-xl font-bold">Forms</span>
           <span className="text-sm font-light">
             <span>{forms[0]?.totalForms ?? 0}</span>
             <span> forms found</span>

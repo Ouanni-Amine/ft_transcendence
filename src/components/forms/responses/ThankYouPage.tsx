@@ -9,7 +9,6 @@ export const ThankYou = ({ formId }: { formId?: string }) => {
         <p className="text-muted-foreground">Your response was recorded.</p>
       </div>
 
-      {/* Only show the button when we know which form to go back to */}
       {formId && (
         <Button asChild variant="outline" className="mt-2 h-10">
           <Link href={`/f/${formId}`}>Submit another response</Link>

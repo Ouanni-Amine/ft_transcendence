@@ -120,8 +120,7 @@ export const createNewForm = async ({
       data: {
         organizationId: orgId,
         createdById: userId,
-        title: "Form 1",
-        description: "Form description",
+        title: "",
       },
     });
 
@@ -174,6 +173,7 @@ type SaveQuestion = {
   type: QuestionType;
   required: boolean;
   options: string[];
+  placeholder: string;
 };
 
 export const saveForm = async ({
@@ -210,6 +210,7 @@ export const saveForm = async ({
           label: q.label,
           type: q.type,
           required: q.required,
+          placeholder: q.placeholder.trim() || null, // empty → no placeholder
           position: index,
         };
         const options = q.options.map((o, index) => ({

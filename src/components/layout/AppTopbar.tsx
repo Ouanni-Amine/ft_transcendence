@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Moon, PanelLeft, Sun } from "lucide-react";
+import { ChevronRight, Menu, Moon, PanelLeft, Sun } from "lucide-react";
 import { FormStatusBadge } from "./FormStatusBadge";
 import type { AppShellProps } from "./types";
+import TopBarFormActions from "../forms/edit-form/TopBarFormActions";
 
 type AppTopbarProps = Pick<AppShellProps, "activeOrganization" | "activeForm"> & {
   onToggleNavigation: () => void;
@@ -73,7 +74,7 @@ export function AppTopbar({
   }
 
   return (
-    <header className="flex h-10 shrink-0 items-center justify-between gap-4 border-b border-border/60 bg-background px-3 md:px-4">
+    <header className="flex h-10 shrink-0 items-center justify-between gap-4 bg-background p-4">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <button
           type="button"
@@ -81,10 +82,11 @@ export function AppTopbar({
           onClick={onToggleNavigation}
           className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          <PanelLeft className="size-3.5" strokeWidth={1.75} />
+          <PanelLeft className="size-3.5 hidden md:block" strokeWidth={1.75} />
+          <Menu  className="size-3.5 md:hidden" strokeWidth={1.75} />
         </button>
 
-        <nav aria-label="Breadcrumb" className="min-w-0 flex-1 overflow-hidden">
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1 overflow-hidden hidden md:block">
           <ol className="flex min-w-0 items-center gap-1.5 text-dense text-muted-foreground">
             {crumbs.map((crumb, index) => {
               const isLast = index === crumbs.length - 1;
@@ -131,7 +133,10 @@ export function AppTopbar({
 
       {/* Right: Subtle Command Palette Trigger + Theme Toggle */}
       <div className="flex shrink-0 items-center gap-1">
-        <button
+          
+         <TopBarFormActions /> 
+
+        {/* <button
           type="button"
           aria-label="Toggle theme"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
@@ -147,7 +152,9 @@ export function AppTopbar({
             className="absolute size-3.5 scale-0 rotate-90 transition-transform duration-fast dark:scale-100 dark:rotate-0"
             strokeWidth={1.75}
           />
-        </button>
+        </button> */}
+
+      
       </div>
     </header>
   );
