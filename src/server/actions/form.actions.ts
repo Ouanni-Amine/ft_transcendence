@@ -1,7 +1,9 @@
 "use server";
 
 import type { FormsStatusWithAll } from "@/components/forms/FormList";
+import { isEmpty, isValidEmail } from "@/lib/utils"
 import type {
+  Answer,
   Form,
   FormStatus,
   Prisma,
@@ -17,7 +19,7 @@ function getRandomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (maxFloored - minCeiled + 1)) + minCeiled;
 }
 
-export type FormItem = Pick<Form, "id" | "title" | "slug" | "status"> & {
+export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
   createdBy: string;
   updatedAt: string;
@@ -61,7 +63,6 @@ export const getFormsByOrg = async ({
   return forms.map((form) => ({
     id: form.id,
     title: form.title,
-    slug: form.slug,
     status: form.status,
     responses: form._count.submissions,
     createdBy: form.createdBy?.name ?? "Unknown",
@@ -119,7 +120,6 @@ export const createNewForm = async ({
       data: {
         organizationId: orgId,
         createdById: userId,
-        slug: String(getRandomInt(100000000, 999999999999999)),
         title: "Form 1",
         description: "Form description",
       },
@@ -147,12 +147,11 @@ export const getFormById = async (
     const form = await prisma.form.findUnique({
       where: {
         id: formId,
-  
       },
       include: {
         questions: {
-          where : {
-            deletedAt: null
+          where: {
+            deletedAt: null,
           },
           include: {
             options: {
@@ -213,27 +212,119 @@ export const saveForm = async ({
           required: q.required,
           position: index,
         };
-        const options = q.options.map((o, index) => ({label: o, position: index}));
-        return isNew(q.id) ? prisma.question.create({
-          data :{
-            ...fields, formId: formId, options : {create: options}
-          }
-        }) : prisma.question.update(
-          {
-            where : {
-              id: q.id, formId: formId
-            }, data : {
-              ...fields, options : {
-                deleteMany : {}, create : options
-              }
-            }
-          }
-        )
+        const options = q.options.map((o, index) => ({
+          label: o,
+          position: index,
+        }));
+        return isNew(q.id)
+          ? prisma.question.create({
+              data: {
+                ...fields,
+                formId: formId,
+                options: { create: options },
+              },
+            })
+          : prisma.question.update({
+              where: {
+                id: q.id,
+                formId: formId,
+              },
+              data: {
+                ...fields,
+                options: {
+                  deleteMany: {},
+                  create: options,
+                },
+              },
+            });
       }),
     ]);
     revalidatePath(`/organizations/${form.organizationId}/forms`);
     return await getFormById(formId);
   } catch (error) {
     return null;
+  }
+};
+
+export type FormWithQuestionsAndOptions = Prisma.FormGetPayload<{
+  include: {
+    questions: {
+      include: {
+        options: true;
+      };
+    };
+  };
+}>;
+
+export type QuestionWithOptions = Prisma.QuestionGetPayload<{
+  include: {
+    options: true;
+  };
+}>;
+
+export const saveSubmission = async (
+  formId: string,
+  answers_: Record<string, string | string[]>,
+) => {
+  try {
+    const form = await prisma.form.findUnique({
+      where: {
+        id: formId,
+      },
+      include: {
+        questions: {
+          where: { deletedAt: null },
+        },
+      },
+    });
+    if (!form || form.status !== "PUBLISHED")
+      return {
+        ok: false,
+        error: "This form doesn't exist or is closed",
+      };
+
+    const missing = form.questions.filter(
+      (q) => q.required && isEmpty(answers_[q.id]),
+    );
+    if (missing.length > 0)
+      return { ok: false, error: "Some required questions are not answered" };
+
+    const badEmail = form.questions.find(
+      (q) =>
+        q.type == "EMAIL" &&
+        !isEmpty(answers_[q.id]) &&
+        !isValidEmail(answers_[q.id] as string),
+    );
+    if (badEmail) return { ok: false, error: "Please enter a valid email" };
+
+    const badNumber = form.questions.find(
+      (q) =>
+        q.type == "NUMBER" &&
+        !isEmpty(answers_[q.id]) &&
+        isNaN(Number(answers_[q.id])),
+    );
+    if (badNumber) return { ok: false, error: "Please enter a valid number" };
+
+    const rows = form.questions
+      .filter((q) => !isEmpty(answers_[q.id]))
+      .map((q) => {
+        const value = answers_[q.id];
+        if (q.type == "CHECKBOX") return { questionId: q.id, valueJson: value };
+        if (q.type == "NUMBER")
+          return { questionId: q.id, valueNumber: Number(value) };
+        return { questionId: q.id, value: value as string };
+      });
+
+    await prisma.submission.create({
+      data: {
+        formId,
+        answers: { create: rows },
+      },
+    });
+
+    return { ok: true };
+  } catch (error) {
+    console.log(error)
+    return { ok: false, error: "Could not save your response" };
   }
 };
