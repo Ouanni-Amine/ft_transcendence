@@ -99,7 +99,6 @@ async function main() {
       questions: [
         { type: "TEXT" as const, label: "Bug title", required: true },
         { type: "TEXTAREA" as const, label: "Steps to reproduce", required: true },
-        { type: "FILE" as const, label: "Screenshot", required: false },
       ],
     },
     {
@@ -129,7 +128,6 @@ async function main() {
         { type: "DATE", label: "Which day will you arrive?", required: false },
         { type: "SELECT", label: "T-shirt size", required: false, options: ["XS", "S", "M", "L", "XL", "XXL"] },
         { type: "TEXTAREA", label: "Any dietary restrictions or accessibility needs?", required: false, placeholder: "Tell us anything that helps us host you well." },
-        { type: "FILE", label: "Upload your student card (students only)", required: false, helpText: "PDF or image, max 5 MB." },
       ],
     },
   ];

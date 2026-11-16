@@ -6,7 +6,6 @@ import {
 } from "@/schemas/analytics.schema";
 import {
   DashboardAnalyticsInput,
-  getFileSummary,
   getFormActivity,
   getFormsSummary,
   getSubmissionsSummary,
@@ -39,7 +38,6 @@ export default async function DashboardPage({
   const responses = await getSubmissionsSummary(analyticsInput);
   const forms = await getFormActivity(analyticsInput);
   const formsSummary = await getFormsSummary(forms);
-  const filesReceived = await getFileSummary(analyticsInput);
 
   return (
     <div className="flex flex-col space-y-8 pb-10">
@@ -64,9 +62,6 @@ export default async function DashboardPage({
         averagePerDay={responses.averageResponsesPerDay}
         activeForms={formsSummary.activeFormsCount}
         totalForms={formsSummary.totalFormsCount}
-        filesReceived={filesReceived.fileCount}
-        // Added .toFixed(1) and a space to keep the MB format clean
-        fileSizeLabel={`${(filesReceived.totalSizeBytes / 1000000).toFixed(1)} MB`}
       />
     </div>
   );

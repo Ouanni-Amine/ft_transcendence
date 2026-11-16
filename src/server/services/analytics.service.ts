@@ -34,11 +34,6 @@ export type FormsSummary = {
   topForms: FormActivity[];
 };
 
-export type FileSummary = {
-  fileCount: number;
-  totalSizeBytes: number;
-};
-
 export type LatestSubmission = {
   id: string;
   formId: string;
@@ -143,42 +138,6 @@ export function getFormsSummary(
     activeFormsCount: activeForms.length,
     totalFormsCount: forms.length,
     topForms,
-  };
-}
-
-export async function getFileSummary(
-  input: DashboardAnalyticsInput
-): Promise<FileSummary> {
-    const { organizationId, filters } = input;
-
-    const formWhere = filters.formId
-    ? { id: filters.formId, organizationId }
-    : { organizationId };
-
-    const result = await prisma.fileAsset.aggregate({
-      where: {
-        form: formWhere,
-        answerId: {
-          not: null 
-        },
-        createdAt: {
-          gte: filters.from,
-          lt: filters.to,
-        }
-      },
-
-      _count: {
-        _all: true,
-      },
-
-      _sum: {
-        sizeBytes: true,
-      }
-    })
-
-  return {
-    fileCount: result._count._all,
-    totalSizeBytes: result._sum.sizeBytes ?? 0,
   };
 }
 

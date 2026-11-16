@@ -37,7 +37,6 @@ enum QuestionType {
   SELECT
   RADIO
   CHECKBOX
-  FILE
 }
 
 enum FriendshipStatus {
@@ -69,8 +68,6 @@ enum NotificationType {
   INVITATION_REJECTED
   MEMBER_ROLE_CHANGED
   MEMBER_REMOVED
-  FILE_UPLOADED
-  FILE_DELETED
 }
 
 // ---------------------------------------------------------------------------
@@ -222,7 +219,6 @@ model Form {
   createdBy    User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
   questions    Question[]
   submissions  Submission[]
-  files        FileAsset[]
 
   @@index([organizationId, status])
 }
@@ -287,27 +283,9 @@ model Answer {
 
   submission Submission  @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   question   Question    @relation(fields: [questionId], references: [id], onDelete: NoAction)
-  files      FileAsset[]
 
   @@unique([submissionId, questionId])
   @@index([questionId])
-}
-
-model FileAsset {
-  id           String   @id @default(cuid())
-  formId       String
-  answerId     String?
-  storageKey   String   @unique
-  originalName String
-  mimeType     String
-  sizeBytes    Int
-  createdAt    DateTime @default(now())
-
-  form   Form    @relation(fields: [formId], references: [id], onDelete: Cascade)
-  answer Answer? @relation(fields: [answerId], references: [id], onDelete: Cascade)
-
-  @@index([answerId])
-  @@index([createdAt])
 }
 
 // ---------------------------------------------------------------------------

@@ -14,7 +14,7 @@ const faqs: FaqItem[] = [
   {
     question: "What kinds of questions can I add?",
     answer:
-      "Short text, long text, email, number, date, single choice, multiple choice, dropdown, and file upload.",
+      "Short text, long text, email, number, date, single choice, multiple choice, and dropdown.",
   },
   {
     question: "Who can see the responses?",
