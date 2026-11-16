@@ -235,13 +235,6 @@ function SidebarContents({
       icon: FileUp,
       active: pathname === "/forms/import",
     },
-    {
-      label: "Friends",
-      href: `/organizations/${activeOrganization.id}/friends`,
-      icon: UserCheck,
-      active: pathname === "/friends",
-      count: props.pendingFriendRequestsCount,
-    },
   ];
 
   const formsList =

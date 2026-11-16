@@ -73,6 +73,7 @@ export const getFormsByOrg = async ({
 };
 
 export const deleteForm = async (formId: string): Promise<boolean> => {
+  
   try {
     const f = await prisma.form.delete({
       where: {

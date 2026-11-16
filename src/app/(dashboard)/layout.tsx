@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 
 const fallbackOrganization = {
-  id: "demo-organization",
+  id: "seed-analytics-org",
   name: "Transcendence Studio",
   slug: "transcendence-studio",
   role: "ADMIN" as const,
