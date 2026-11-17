@@ -1,29 +1,23 @@
 "use server";
 
 import type { FormsStatusWithAll } from "@/components/forms/FormList";
-import { isEmpty, isValidEmail } from "@/lib/utils"
+import { isEmpty, isValidEmail, validateQuestion } from "@/lib/utils"
 import type {
-  Answer,
   Form,
   FormStatus,
   Prisma,
-  Question,
-  QuestionType,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { EditableQuestion } from "@/types/forms.types";
 
-function getRandomInt(min: number, max: number): number {
-  const minCeiled = Math.ceil(min);
-  const maxFloored = Math.floor(max);
-  return Math.floor(Math.random() * (maxFloored - minCeiled + 1)) + minCeiled;
-}
+
 
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
   createdBy: string;
   updatedAt: string;
-  totalPages: number; // number of pages for the current filters
+  totalPages: number;
   totalForms: number;
 };
 
@@ -79,8 +73,7 @@ export const deleteForm = async (formId: string): Promise<boolean> => {
         id: formId,
       },
     });
-    if (!f) return false;
-    revalidatePath("/forms");
+    revalidatePath(`/organizations/${f.organizationId}/forms`);
     return true;
   } catch (error) {
     return false;
@@ -92,16 +85,22 @@ export const updateFormStatus = async (
   newStatus: FormStatus,
 ) => {
   try {
+    if (newStatus == "PUBLISHED") {const countOfQuestions = await prisma.question.count({
+      where : {
+        formId : formId, deletedAt : null,
+      }
+    });
+    if (countOfQuestions === 0 ) return false;}
     const f = await prisma.form.update({
       where: {
         id: formId,
       },
       data: {
         status: newStatus,
+        publishedAt: newStatus === "PUBLISHED" ? new Date() : undefined,
       },
     });
-    if (!f) return false;
-    revalidatePath("/forms");
+    revalidatePath(`/organizations/${f.organizationId}/forms`);
     return true;
   } catch (error) {
     return false;
@@ -167,24 +166,21 @@ export const getFormById = async (
   }
 };
 
-type SaveQuestion = {
-  id: string;
-  label: string;
-  type: QuestionType;
-  required: boolean;
-  options: string[];
-  placeholder: string;
-};
 
 export const saveForm = async ({
   formId,
   data,
 }: {
   formId: string;
-  data: { title: string; description: string; questions: SaveQuestion[] };
+  data: { title: string; questions: EditableQuestion[] };
 }) => {
   const isNew = (id: string) => id.startsWith("quest-");
   const keptId = data.questions.filter((q) => !isNew(q.id)).map((q) => q.id);
+
+  const errors = validateQuestion(data.questions);
+  if (Object.keys(errors).length > 0) {
+    return null;
+  }
 
   try {
     const [form] = await prisma.$transaction([
@@ -192,7 +188,6 @@ export const saveForm = async ({
         where: { id: formId },
         data: {
           title: data.title,
-          description: data.description,
         },
       }),
       prisma.question.updateMany({

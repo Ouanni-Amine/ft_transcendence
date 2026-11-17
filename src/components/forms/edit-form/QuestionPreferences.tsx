@@ -5,15 +5,13 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import {
+} from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
-import { ArrowDown, ArrowUp, Asterisk, Copy } from "lucide-react";
+import { ArrowDown, ArrowUp, Asterisk, Trash } from "lucide-react";
 import { ReactNode } from "react";
-import { QUESTION_TYPE } from "../EditForm";
-import { QuestionType } from "@/generated/prisma/enums";
 
 export function QuestionPreferences({
   trigger,
@@ -23,18 +21,16 @@ export function QuestionPreferences({
   order,
   orderChange,
   setRequired,
-  setType,
-  type
+  onDelete,
 }: {
   trigger: ReactNode;
   required: boolean;
   isFirst?: boolean;
   isLast?: boolean;
-  order : number;
+  order: number;
   setRequired: (value: boolean) => void;
-  orderChange : (move: "UP" | "DOWN", order: number) => void;
-  setType : (newVal : QuestionType) => void;
-  type : string;
+  orderChange: (move: "UP" | "DOWN", order: number) => void;
+  onDelete: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -48,11 +44,16 @@ export function QuestionPreferences({
           >
             <Asterisk className="size-4" />
             Required
-            <Switch size="sm" checked={required} onCheckedChange={v => setRequired(v)} className="ml-auto" />
+            <Switch
+              size="sm"
+              checked={required}
+              onCheckedChange={(v) => setRequired(v)}
+              className="ml-auto"
+            />
           </DropdownMenuItem>
-      
+
           <DropdownMenuItem
-          onClick={() => orderChange("UP", order)}
+            onClick={() => orderChange("UP", order)}
             disabled={isFirst}
             className="gap-3 text-muted-foreground"
           >
@@ -60,26 +61,20 @@ export function QuestionPreferences({
             Move up
           </DropdownMenuItem>
           <DropdownMenuItem
-          onClick={() => orderChange("DOWN", order)}
+            onClick={() => orderChange("DOWN", order)}
             disabled={isLast}
             className="gap-3 text-muted-foreground"
           >
             <ArrowDown className="size-4" />
             Move down
           </DropdownMenuItem>
-      <DropdownMenuItem>
-          <NativeSelect
-          value={type}
-          onChange={(e) => setType(e.target.value as QuestionType)}
-        >
-          {QUESTION_TYPE.map((qt) => (
-            <NativeSelectOption key={qt} value={qt}>
-              {qt.toLowerCase()}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-   
-      </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={onDelete}
+            className="gap-3 text-muted-foreground"
+          >
+            <Trash className="size-4" />
+            Delete
+          </DropdownMenuItem>
 
         </DropdownMenuGroup>
       </DropdownMenuContent>

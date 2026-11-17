@@ -8,25 +8,46 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Check } from "lucide-react";
+import Link from "next/link";
 
 export const TopBarFormActions = () => {
   const { actions } = useForm();
 
   if (!actions) return null;
 
-  // Same Save button on mobile and desktop
   const saveButton = (
     <Button
-      size="sm"
       onClick={() => actions.onSave()}
       disabled={actions.saving}
       className="font-semibold"
     >
-      {actions.saving ? <Spinner /> : <Check />}
+      {actions.saving ? <Spinner /> : <></>}
       {actions.saving ? "Saving" : "Save"}
     </Button>
   );
+
+  const publishButton =
+    actions.status == "PUBLISHED" ? (
+      <Button
+        variant={"ghost"}
+        onClick={() => actions.onUnpublish()}
+        disabled={actions.publishing}
+        className="font-semibold"
+      >
+        {actions.publishing ? <Spinner /> : ""}
+        {actions.publishing ? "Unpublishing" : "Unpublish"}
+      </Button>
+    ) : (
+      <Button
+        variant={"ghost"}
+        onClick={() => actions.onPublish()}
+        disabled={actions.publishing}
+        className="font-semibold"
+      >
+        {actions.publishing ? <Spinner /> : ""}
+        {actions.publishing ? "Publishing" : "Publish"}
+      </Button>
+    );
 
   return (
     <div className="flex items-center gap-1">
@@ -35,17 +56,32 @@ export const TopBarFormActions = () => {
         {saveButton}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="ghost" className="font-semibold">
+            <Button variant="ghost" className="font-semibold">
               More
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                Publish
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                Preview
+              {actions.status == "PUBLISHED" ? (
+                <DropdownMenuItem
+                  onClick={actions.onUnpublish}
+                  disabled={actions.publishing}
+                >
+                  Unpublish
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  onClick={actions.onPublish}
+                  disabled={actions.publishing}
+                >
+                  Publish
+                </DropdownMenuItem>
+              )}
+
+              <DropdownMenuItem asChild>
+                <Link href={`/f/${actions.formId}?preview=1`} target="_blank">
+                  Preview
+                </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
@@ -53,13 +89,17 @@ export const TopBarFormActions = () => {
       </div>
 
       {/* Desktop: all buttons in a row */}
-      <div className="hidden items-center gap-1 md:flex">
-        <Button size="sm" variant="ghost" className="font-semibold">
-          Preview
+      <div className="hidden items-center gap-0 md:flex">
+        <span className="font-medium">
+          
+               {actions.isDirty ? "Unsaved changes" : "Saved"}
+          </span>
+        <Button variant="ghost" className="font-semibold" asChild>
+          <Link href={`/f/${actions.formId}?preview=1`} target="_blank">
+            Preview
+          </Link>
         </Button>
-        <Button size="sm" variant="ghost" className="font-semibold">
-          Publish
-        </Button>
+        {publishButton}
         {saveButton}
       </div>
     </div>

@@ -1,11 +1,17 @@
 "use client";
 
+import { FormStatus } from "@/generated/prisma/enums";
 import { createContext, ReactNode, useContext, useState } from "react";
 
 type FormActions = {
   onSave: () => void;
   onPublish: () => void;
+  onUnpublish: () => void;
   saving: boolean;
+  publishing : boolean;
+  formId:string;
+  status: FormStatus;
+  isDirty: boolean;
 };
 
 const FormContext = createContext<{

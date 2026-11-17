@@ -11,7 +11,6 @@ import type { FormStatus, QuestionType } from "../src/generated/prisma/enums";
 
 type SeedForm = {
   title: string;
-  description?: string;
   status: FormStatus;
   submissions: number;
   questions: {
@@ -114,7 +113,6 @@ async function main() {
     {
       // A realistic form that uses every question type, for testing the editor
       title: "Tech Conference 2027 Registration",
-      description: "Register for our annual tech conference in Casablanca, 12–13 March 2027. It only takes 3 minutes.",
       status: "DRAFT" as const,
       submissions: 0,
       questions: [
@@ -140,7 +138,6 @@ async function main() {
     await prisma.form.create({
       data: {
         title: form.title,
-        description: form.description,
         status: form.status,
         publishedAt: form.status === "DRAFT" ? null : new Date(),
         organizationId: ORG_ID,

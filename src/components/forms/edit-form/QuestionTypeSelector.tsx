@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { QuestionType } from "@/generated/prisma/enums";
+import { QUESTION_TYPE } from "@/types/forms.types";
 import {
   AlignLeft,
   Calendar,
@@ -18,7 +19,6 @@ import {
   SquareChevronDown,
   Type,
 } from "lucide-react";
-import { QUESTION_TYPE } from "../EditForm";
 
 const TYPE_INFO: Record<QuestionType, { label: string; icon: LucideIcon }> = {
   TEXT: { label: "Short answer", icon: Type },

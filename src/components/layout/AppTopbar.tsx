@@ -8,7 +8,10 @@ import { FormStatusBadge } from "./FormStatusBadge";
 import type { AppShellProps } from "./types";
 import TopBarFormActions from "../forms/edit-form/TopBarFormActions";
 
-type AppTopbarProps = Pick<AppShellProps, "activeOrganization" | "activeForm"> & {
+type AppTopbarProps = Pick<
+  AppShellProps,
+  "activeOrganization" | "activeForm"
+> & {
   onToggleNavigation: () => void;
 };
 
@@ -45,7 +48,9 @@ export function AppTopbar({
       if (segments[2]) {
         crumbs.push({
           label: humanize(segments[2] === "edit" ? "Builder" : segments[2]),
-          href: segments[3] ? `/forms/${segments[1]}/${segments[2]}` : undefined,
+          href: segments[3]
+            ? `/forms/${segments[1]}/${segments[2]}`
+            : undefined,
         });
       }
       if (segments[2] === "responses" && segments[3]) {
@@ -83,10 +88,13 @@ export function AppTopbar({
           className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <PanelLeft className="size-3.5 hidden md:block" strokeWidth={1.75} />
-          <Menu  className="size-3.5 md:hidden" strokeWidth={1.75} />
+          <Menu className="size-3.5 md:hidden" strokeWidth={1.75} />
         </button>
 
-        <nav aria-label="Breadcrumb" className="min-w-0 flex-1 overflow-hidden hidden md:block">
+        <nav
+          aria-label="Breadcrumb"
+          className="min-w-0 flex-1 overflow-hidden hidden md:block"
+        >
           <ol className="flex min-w-0 items-center gap-1.5 text-dense text-muted-foreground">
             {crumbs.map((crumb, index) => {
               const isLast = index === crumbs.length - 1;
@@ -130,31 +138,8 @@ export function AppTopbar({
           </ol>
         </nav>
       </div>
-
-      {/* Right: Subtle Command Palette Trigger + Theme Toggle */}
       <div className="flex shrink-0 items-center gap-1">
-          
-         <TopBarFormActions /> 
-
-        {/* <button
-          type="button"
-          aria-label="Toggle theme"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          className="relative flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          <Sun
-            aria-hidden
-            className="size-3.5 scale-100 rotate-0 transition-transform duration-fast dark:scale-0 dark:-rotate-90"
-            strokeWidth={1.75}
-          />
-          <Moon
-            aria-hidden
-            className="absolute size-3.5 scale-0 rotate-90 transition-transform duration-fast dark:scale-100 dark:rotate-0"
-            strokeWidth={1.75}
-          />
-        </button> */}
-
-      
+        <TopBarFormActions />
       </div>
     </header>
   );

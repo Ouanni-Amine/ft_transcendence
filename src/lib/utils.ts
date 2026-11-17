@@ -1,4 +1,6 @@
 export { cn } from "cn";
+import { QuestionType } from "@/generated/prisma/enums";
+import { CHOICE_TYPE, EditableQuestion } from "@/types/forms.types";
 import { z } from "zod";
 
 export const isEmpty = (value: string | string[] | undefined) =>
@@ -7,3 +9,36 @@ export const isEmpty = (value: string | string[] | undefined) =>
 
 export const isValidEmail = (value: string) =>
   z.email().safeParse(value.trim()).success;
+
+
+
+export const validateQuestion = (questions:EditableQuestion[]) => {
+  const hasEmptyElement = (arr:string[]) => {
+    for(const a of arr) {
+      if (a.trim().length == 0) return true
+    }
+    return false
+  }
+
+  const result : Record<string, string> = {};
+  for (const question of questions) {
+    if (question.label.trim().length == 0) {
+      result[question.id] = "No label";
+    }
+    if (CHOICE_TYPE.includes(question.type) && (question.options.length == 0 || hasEmptyElement(question.options))) {
+      result[question.id] = "Need attention"
+    }
+  }
+  return result;
+}
+
+ export const createQuestion = (type?: QuestionType): EditableQuestion => {
+    return {
+      id: `quest-${Date.now().toString()}`,
+      label: "",
+      type: type ?? "TEXT",
+      required: true,
+      options: CHOICE_TYPE.includes(type as QuestionType) ? [""] : [],
+      placeholder: "",
+    };
+  };

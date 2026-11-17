@@ -1,27 +1,17 @@
-import React, { JSX, ReactNode } from 'react'
-import { Input } from '../ui/input'
-
+import React, { JSX, ReactNode } from "react";
+import { Input } from "../ui/input";
 
 type InputCustomProps = {
-  iconUsed?: React.ReactNode
-} & React.ComponentProps<"input">
+  iconUsed?: React.ReactNode;
+} & React.ComponentProps<"input">;
 
-
-export const InputCustom = ({
-    iconUsed,
-    ...props
-} : InputCustomProps ) => {
+export const InputCustom = ({ iconUsed, ...props }: InputCustomProps) => {
   return (
-   <div className="relative flex items-center w-full max-w-sm">
-          
-           {iconUsed}
+    <div className="relative flex items-center w-full max-w-sm">
+      {iconUsed}
+      <Input {...props} />
+    </div>
+  );
+};
 
-            <Input
-              autoFocus
-             { ...props}
-            />
-          </div>
-  )
-}
-
-export default Input
+export default Input;

@@ -1,18 +1,12 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { QuestionType } from "@/generated/prisma/enums";
 import {
   ChevronDown,
-  ChevronLeft,
-  Circle,
-  CircleCheck,
-  DollarSign,
   Trash,
 } from "lucide-react";
 import { FiledClassName } from "../responses/InputField";
 import { cn } from "cn";
 import { InputCustom } from "@/components/ui-custom/InputCustom";
-import { JSX } from "react/jsx-runtime";
 
 const getPrefix = (type: QuestionType) => {
   if (type == "SELECT")
@@ -35,11 +29,13 @@ export const OptionsCard = ({
   options,
   onChange,
   onDelete,
+  option,
 }: {
   type: QuestionType;
   options: string[];
   onChange: (value: string, index: number) => void;
   onDelete: (index: number) => void;
+  option: string|null;
 }) => {
   return (
     <div className="flex flex-col gap-2">
@@ -48,9 +44,9 @@ export const OptionsCard = ({
           <div className="relative flex items-center w-full max-w-sm">
             <InputCustom
               iconUsed={getPrefix(type)}
-              autoFocus
               className={cn(FiledClassName, "pl-9")}
               value={o}
+              autoFocus={option ? true : false}
               onChange={(e) => onChange(e.target.value, index)}
               placeholder="Option..."
             />

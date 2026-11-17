@@ -1,10 +1,4 @@
 import { QuestionType } from "@/generated/prisma/enums";
-import { CHOICE_TYPE, EditableQuestion, QUESTION_TYPE } from "../EditForm";
-import { Input } from "@/components/ui/input";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import { OptionsCard } from "./OptionCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,29 +9,55 @@ import {
   Calendar,
   GripVertical,
   Hash,
+  Info,
   Mail,
   Plus,
   Trash,
   Type,
 } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
 import { EditableTextField } from "./EditableText";
 import { QuestionPreferences } from "./QuestionPreferences";
 import { FiledClassName } from "../responses/InputField";
 import { InputCustom } from "@/components/ui-custom/InputCustom";
 import { cn } from "cn";
+import { useEffect } from "react";
+import { CHOICE_TYPE, EditableQuestion } from "@/types/forms.types";
+import { useQuestions } from "@/hooks/useQuestions";
 
-
-const iconClass = "absolute left-3 size-4 text-muted-foreground pointer-events-none";
+const iconClass =
+  "absolute left-3 size-4 text-muted-foreground pointer-events-none";
 
 const ANSWER_PREVIEW: Partial<
-  Record<QuestionType, { icon: React.ReactNode; text: string; editable: boolean }>
+  Record<
+    QuestionType,
+    { icon: React.ReactNode; text: string; editable: boolean }
+  >
 > = {
-  TEXT: { icon: <Type className={iconClass} />, text: "Type a placeholder", editable: true },
-  TEXTAREA: { icon: <AlignLeft className={iconClass} />, text: "Type a placeholder", editable: true },
-  EMAIL: { icon: <Mail className={iconClass} />, text: "Type a placeholder", editable: true },
-  NUMBER: { icon: <Hash className={iconClass} />, text: "Type a placeholder", editable: true },
-  DATE: { icon: <Calendar className={iconClass} />, text: "Type a placeholder", editable: false },
+  TEXT: {
+    icon: <Type className={iconClass} />,
+    text: "Type a placeholder",
+    editable: true,
+  },
+  TEXTAREA: {
+    icon: <AlignLeft className={iconClass} />,
+    text: "Type a placeholder",
+    editable: true,
+  },
+  EMAIL: {
+    icon: <Mail className={iconClass} />,
+    text: "Type a placeholder",
+    editable: true,
+  },
+  NUMBER: {
+    icon: <Hash className={iconClass} />,
+    text: "Type a placeholder",
+    editable: true,
+  },
+  DATE: {
+    icon: <Calendar className={iconClass} />,
+    text: "Type a placeholder",
+    editable: false,
+  },
 };
 
 const AnswerPreview = ({
@@ -52,7 +72,6 @@ const AnswerPreview = ({
   const preview = ANSWER_PREVIEW[type];
   if (!preview) return null;
 
-  // DATE has no placeholder: just show what it looks like
   if (!preview.editable)
     return (
       <InputCustom
@@ -80,68 +99,69 @@ const AnswerPreview = ({
 export const QuestionCard = ({
   order,
   question,
-  onDelete,
-  onChangeOrder,
   isLast,
   isFirst,
-  onAdd,
-  onEditOption,
-  setType,
-  setLabel,
-  setRequired,
-  setPlaceholder,
-  deleteOption,
-  setOpen,
+  actions,
+  newQuestion,
+  error,
+  removeError,
 }: {
   order: number;
   question: EditableQuestion;
-  onDelete: (id: string) => void;
-  onChangeOrder: (move: "UP" | "DOWN", order: number) => void;
   isLast: boolean;
   isFirst: boolean;
-  onAdd: () => void;
-  onEditOption: (id: string, val: string, index: number) => void;
-  setType: (id: string, value: QuestionType) => void;
-  setLabel: (id: string, value: string) => void;
-  setRequired: (id: string, value: boolean) => void;
-  setPlaceholder: (id: string, value: string) => void;
-  deleteOption: (id: string, index: number) => void;
-  setOpen: (open: boolean) => void;
+  actions: ReturnType<typeof useQuestions>; // everything that edits the questions
+  newQuestion: string | null;
+  error: string | null;
+  removeError: (qId: string) => void;
 }) => {
   const hasOptions = CHOICE_TYPE.includes(question.type);
 
-  const setOptions = (val: string, index: number) => {
-    onEditOption(question.id, val, index);
-  };
-
-  const handleDelete = (index: number) => {
-    deleteOption(question.id, index);
-  };
+  useEffect(() => {
+    removeError(question.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question]);
 
   return (
-    <div className="group">
+    <div className={cn("group pl-6.5 md:pl-0")}>
+      {error && (
+        <span className="flex px-4 p-2 border-2 border-red-300 w-fit rounded-full items-center gap-2 font-semibold">
+          <Info /> This question needs attention
+        </span>
+      )}
       <div className="relative flex-1">
-        <div className="absolute right-full top-1/2 -translate-y-1/2 flex items-center gap-0.5 pr-2 invisible group-hover:visible group-focus:visible">
+        <div className="absolute right-full top-1/2 -translate-y-1/2 flex items-center gap-0.5 pr-2">
           <Button
-            className="px-1"
+            disabled={isFirst}
+            className="px-1 hidden md:block"
             variant="ghost"
-            onClick={() => onDelete(question.id)}
+            onClick={() => actions.changeOrder("UP", order)}
+          >
+            <ArrowUp className="text-muted-foreground/70" />
+          </Button>
+          <Button
+            className="px-1 hidden md:block"
+            variant="ghost"
+            disabled={isLast}
+            onClick={() => actions.changeOrder("DOWN", order)}
+          >
+            <ArrowDown className="text-muted-foreground/70" />
+          </Button>
+          <Button
+            className="px-1 hidden md:block"
+            variant="ghost"
+            onClick={() => actions.deleteQuestion(question.id)}
           >
             <Trash className="text-muted-foreground/70" />
           </Button>
           <QuestionPreferences
-          type={question.type}
-          setType={(v) => {
-            setType(question.id, v)
-          }}
-          isFirst={isFirst}
-          isLast={isLast}
-          setRequired={(v) => {
-            setRequired(question.id, v)
-          }}
-          required={question.required}
-          order={order}
-            orderChange={onChangeOrder}
+            isFirst={isFirst}
+            isLast={isLast}
+            setRequired={(v) => actions.setQuestionRequired(question.id, v)}
+            onDelete={() => actions.deleteQuestion(question.id)}
+            required={question.required}
+            order={order}
+            orderChange={actions.changeOrder}
             trigger={
               <Button className="px-1" variant="ghost">
                 <GripVertical className="text-muted-foreground/70" />
@@ -153,29 +173,27 @@ export const QuestionCard = ({
         <div className="flex items-center gap-2">
           <EditableTextField
             value={question.label}
-            onChange={setLabel}
+            onChange={actions.editQuestionLabel}
             questionId={question.id}
+            newQuestion={newQuestion}
+            className={cn(error ? "placeholder:text-red-200" : "")}
           />
           {question.required && (
-            <span className="flex items-center justify-center w-4 h-4 bg-gray-300 rounded-full  ">
+            <span className="flex items-center justify-center shrink-0 w-4 h-4 bg-gray-300 rounded-full  ">
               <Asterisk className="size-3" />
             </span>
           )}
         </div>
       </div>
-
-      {/* <div className="flex items-center gap-2">
-     
-      
-      {/* <hr className="mt-4 mb-4" /> */}
-
       <div className="flex flex-col gap-2">
         {!hasOptions && (
           <div className="mb-1.5">
             <AnswerPreview
               type={question.type}
               value={question.placeholder}
-              onChange={(value) => setPlaceholder(question.id, value)}
+              onChange={(value) =>
+                actions.setQuestionPlaceholder(question.id, value)
+              }
             />
           </div>
         )}
@@ -185,51 +203,25 @@ export const QuestionCard = ({
             <OptionsCard
               options={question.options}
               type={question.type}
-              onChange={setOptions}
-              onDelete={handleDelete}
+              onChange={(value, index) =>
+                actions.editOption(question.id, value, index)
+              }
+              onDelete={(index) =>
+                actions.handleDeleteOption(question.id, index)
+              }
+              option={actions.option}
             />
             <Button
               className="flex gap-2 w-fit h-10 border-muted-foreground"
               variant={"secondary"}
-              onClick={onAdd}
+              onClick={() => actions.addOption(question.id)}
             >
               <Plus className="size-4" />
               Add option
             </Button>
           </div>
         ) : null}
-        <div className="flex items-center justify-between">
-          {/* <div className="flex items-center gap-1">
-          <Switch
-            checked={question.required}
-            onCheckedChange={(value) => setRequired(question.id, value)}
-          />
-          <span className="font-semibold">Required</span>
-        </div> */}
-          {/* <div className="flex gap-1.5 items-center">
-          {
-            <Button
-              variant="ghost"
-              disabled={isFirst}
-              onClick={() => onChangeOrder("UP", order)}
-            >
-              <ArrowUp className="size-4" />{" "}
-            </Button>
-          }
-          {
-            <Button
-              variant="ghost"
-              disabled={isLast}
-              onClick={() => onChangeOrder("DOWN", order)}
-            >
-              <ArrowDown className="size-4" />{" "}
-            </Button>
-          }
-          <Button variant={"ghost"} onClick={() => onDelete(question.id)}>
-            <Trash className="size-4" />
-          </Button>
-        </div> */}
-        </div>
+        <div className="flex items-center justify-between"></div>
       </div>
     </div>
   );
