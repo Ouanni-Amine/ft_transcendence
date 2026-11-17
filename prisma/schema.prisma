@@ -39,12 +39,6 @@ enum QuestionType {
   CHECKBOX
 }
 
-enum FriendshipStatus {
-  PENDING
-  ACCEPTED
-  REJECTED
-}
-
 enum InvitationStatus {
   PENDING
   ACCEPTED
@@ -92,8 +86,6 @@ model User {
   notifications        Notification[]
   notificationPrefs    NotificationPreference[]
   passwordResetTokens  PasswordResetToken[]
-  friendshipsInitiated Friendship[]             @relation("FriendshipRequester")
-  friendshipsReceived  Friendship[]             @relation("FriendshipReceiver")
 }
 
 model Account {
@@ -132,21 +124,6 @@ model PasswordResetToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
-}
-
-model Friendship {
-  id          String           @id @default(cuid())
-  requesterId String
-  receiverId  String
-  status      FriendshipStatus @default(PENDING)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-
-  requester User @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
-  receiver  User @relation("FriendshipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
-
-  @@unique([requesterId, receiverId])
-  @@index([receiverId, status])
 }
 
 // ---------------------------------------------------------------------------

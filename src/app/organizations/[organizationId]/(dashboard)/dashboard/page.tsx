@@ -9,7 +9,7 @@ import {
   getFormActivity,
   getFormsSummary,
   getSubmissionsSummary,
-} from "@/server/services/analytics.service";
+} from "@/server/actions/analytics.actions";
 import { connection } from "next/server";
 
 type DashboardPageProps = {
