@@ -9,6 +9,7 @@ import {
   getFileSummary,
   getFormActivity,
   getFormsSummary,
+  getSubmissionBuckets,
   getSubmissionsSummary,
 } from "@/server/actions/analytics.actions";
 import { connection } from "next/server";
@@ -40,6 +41,9 @@ export default async function DashboardPage({
   const forms = await getFormActivity(analyticsInput);
   const formsSummary = await getFormsSummary(forms);
   const filesReceived = await getFileSummary(analyticsInput);
+  const buckets = await getSubmissionBuckets(analyticsInput)
+
+  console.log(buckets);
 
   return (
     <div className="flex flex-col space-y-8 pb-10">

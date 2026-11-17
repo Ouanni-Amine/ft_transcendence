@@ -83,12 +83,10 @@ model User {
   updatedAt    DateTime  @updatedAt
 
   accounts             Account[]
-  sessions             Session[]
   memberships          OrgMember[]
   forms                Form[]
   notifications        Notification[]
   notificationPrefs    NotificationPreference[]
-  passwordResetTokens  PasswordResetToken[]
 }
 
 model Account {
@@ -101,32 +99,6 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
-  @@index([userId])
-}
-
-model Session {
-  id        String   @id @default(cuid())
-  userId    String
-  tokenHash String   @unique
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-}
-
-model PasswordResetToken {
-  id        String    @id @default(cuid())
-  userId    String
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
 }
 
 // ---------------------------------------------------------------------------
@@ -157,8 +129,6 @@ model OrgMember {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([userId, organizationId])
-  @@index([organizationId])
-  @@index([userId])
 }
 
 model OrganizationInvitation {
@@ -174,9 +144,6 @@ model OrganizationInvitation {
   createdAt      DateTime         @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  @@index([organizationId, email])
-  @@index([organizationId, status])
 }
 
 // ---------------------------------------------------------------------------
@@ -200,8 +167,6 @@ model Form {
   questions    Question[]
   submissions  Submission[]
   files        FileAsset[]
-
-  @@index([organizationId, status])
 }
 
 model Question {
@@ -221,8 +186,6 @@ model Question {
   form    Form             @relation(fields: [formId], references: [id], onDelete: Cascade)
   options QuestionOption[]
   answers Answer[]
-
-  @@index([formId, position])
 }
 
 model QuestionOption {
@@ -234,8 +197,6 @@ model QuestionOption {
   createdAt  DateTime  @default(now())
 
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
-
-  @@index([questionId, position])
 }
 
 // ---------------------------------------------------------------------------
@@ -249,8 +210,6 @@ model Submission {
 
   form    Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
   answers Answer[]
-
-  @@index([formId, submittedAt])
 }
 
 model Answer {
@@ -267,7 +226,6 @@ model Answer {
   files      FileAsset[]
 
   @@unique([submissionId, questionId])
-  @@index([questionId])
 }
 
 model FileAsset {
@@ -282,9 +240,6 @@ model FileAsset {
 
   form   Form    @relation(fields: [formId], references: [id], onDelete: Cascade)
   answer Answer? @relation(fields: [answerId], references: [id], onDelete: Cascade)
-
-  @@index([answerId])
-  @@index([createdAt])
 }
 
 // ---------------------------------------------------------------------------
@@ -306,8 +261,6 @@ model Notification {
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  @@index([userId, readAt, createdAt])
 }
 
 model NotificationPreference {
@@ -318,7 +271,4 @@ model NotificationPreference {
   email  Boolean          @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, type])
-  @@index([userId])
 }
