@@ -178,6 +178,36 @@ export async function getLatestSubmissions(
   }));
 }
 
+function fillMissingBuckets(
+  buckets: ResponseBucketRow[],
+  filters: ResolvedAnalyticsFilters
+): ResponseBucketRow[] {
+
+  const filledBuckets: ResponseBucketRow[] = [];
+  let currentBucket = new Date(filters.from);
+  const daysPerBucket = filters.bucket === "day" ? 1 : 7;
+
+  if (filters.bucket === "week") {
+    const daysSinceMonday = (currentBucket.getUTCDay() + 6) % 7;
+    currentBucket.setUTCDate(currentBucket.getUTCDate() - daysSinceMonday);
+  }
+
+  while (currentBucket.getTime() < filters.to.getTime()) {
+    const existingBucket = buckets.find(
+      (bucket) => bucket.bucket.getTime() === currentBucket.getTime()
+    );
+
+    filledBuckets.push({
+      bucket: new Date(currentBucket),
+      count: existingBucket?.count ? existingBucket?.count : 0,
+    });
+
+    currentBucket = addUtcDays(currentBucket, daysPerBucket);
+  }
+
+  return filledBuckets;
+}
+
 export async function getSubmissionBuckets(
   input: DashboardAnalyticsInput
 ): Promise<ResponseBucketRow[]> {
@@ -202,5 +232,7 @@ export async function getSubmissionBuckets(
     ORDER BY 1
   `);
 
-  return buckets;
+  const filledbuckets = fillMissingBuckets(buckets, filters);
+
+  return filledbuckets;
 }

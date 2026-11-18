@@ -20,6 +20,12 @@ type DashboardPageProps = {
   searchParams: Promise<AnalyticsSearchParamsInput>;
 };
 
+type ChartInput = {
+  date: Date,
+  label: string,
+  responses: number,
+}
+
 export default async function DashboardPage({
   params,
   searchParams,
