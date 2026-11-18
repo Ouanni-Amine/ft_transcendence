@@ -1,11 +1,12 @@
 import { DashboardMetricCards } from "@/components/analytics/DashboardMetricCards";
+import ResponsesOverTimeChart from "@/components/analytics/ResponsesOverTimeChart";
 import {
   parseAnalyticsSearchParams,
   resolveAnalyticsFilters,
   type AnalyticsSearchParamsInput,
 } from "@/schemas/analytics.schema";
 import {
-  DashboardAnalyticsInput,
+  type DashboardAnalyticsInput,
   getFormActivity,
   getFormsSummary,
   getSubmissionBuckets,
@@ -19,12 +20,6 @@ type DashboardPageProps = {
   }>;
   searchParams: Promise<AnalyticsSearchParamsInput>;
 };
-
-type ChartInput = {
-  date: Date,
-  label: string,
-  responses: number,
-}
 
 export default async function DashboardPage({
   params,
@@ -45,9 +40,7 @@ export default async function DashboardPage({
   const responses = await getSubmissionsSummary(analyticsInput);
   const forms = await getFormActivity(analyticsInput);
   const formsSummary = await getFormsSummary(forms);
-  const buckets = await getSubmissionBuckets(analyticsInput)
-
-  console.log(buckets);
+  const chartData = await getSubmissionBuckets(analyticsInput);
 
   return (
     <div className="flex flex-col space-y-8 pb-10">
@@ -73,6 +66,7 @@ export default async function DashboardPage({
         activeForms={formsSummary.activeFormsCount}
         totalForms={formsSummary.totalFormsCount}
       />
+      <ResponsesOverTimeChart data={chartData} />
     </div>
   );
 }

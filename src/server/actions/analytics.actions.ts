@@ -41,6 +41,12 @@ export type LatestSubmission = {
   submittedAt: Date;
 };
 
+export type ChartData = {
+  date: string,
+  label: string,
+  submissions: number,
+}
+
 export async function countSubmissions(
   organizationId: string,
   formId: string | null,
@@ -178,6 +184,21 @@ export async function getLatestSubmissions(
   }));
 }
 
+function toSubmissionsChartData(
+  buckets: ResponseBucketRow[]
+): ChartData[] {
+
+  return buckets.map((bucket) => ({
+    date: bucket.bucket.toISOString().slice(0, 10),
+    label: bucket.bucket.toLocaleDateString("en-US", {
+      timeZone: "UTC",
+      month: "short",
+      day: "numeric",
+    }),
+    submissions: bucket.count,
+  }));
+}
+
 function fillMissingBuckets(
   buckets: ResponseBucketRow[],
   filters: ResolvedAnalyticsFilters
@@ -199,7 +220,7 @@ function fillMissingBuckets(
 
     filledBuckets.push({
       bucket: new Date(currentBucket),
-      count: existingBucket?.count ? existingBucket?.count : 0,
+      count: existingBucket?.count ?? 0,
     });
 
     currentBucket = addUtcDays(currentBucket, daysPerBucket);
@@ -210,7 +231,7 @@ function fillMissingBuckets(
 
 export async function getSubmissionBuckets(
   input: DashboardAnalyticsInput
-): Promise<ResponseBucketRow[]> {
+): Promise<ChartData[]> {
   const { organizationId, filters } = input;
   const { formId, from, to, bucket } = filters;
 
@@ -234,5 +255,7 @@ export async function getSubmissionBuckets(
 
   const filledbuckets = fillMissingBuckets(buckets, filters);
 
-  return filledbuckets;
+  const submissionsChartData = toSubmissionsChartData(filledbuckets);
+
+  return submissionsChartData;
 }
