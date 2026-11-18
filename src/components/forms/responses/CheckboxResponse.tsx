@@ -22,7 +22,7 @@ export default function CheckboxResponse({
             key={option.id}
             orientation="horizontal"
             className={cn(
-              "flex w-fit p-2 rounded-lg shadow shadow-foreground/5 border  ring-1 ring-transparent has-data-[state=checked]:ring-primary has-data-[state=checked]:border-primary ",
+              "flex w-fit p-2 rounded-lg  border  ring-1 ring-transparent has-data-[state=checked]:ring-primary has-data-[state=checked]:border-primary ",
             )}
           >
             <Checkbox

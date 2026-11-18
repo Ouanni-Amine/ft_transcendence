@@ -6,7 +6,7 @@ import {
 } from "@/server/actions/form.actions";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "cn";
 import { ArrowRight, Asterisk } from "lucide-react";
 import { isEmpty, isValidEmail } from "@/lib/utils";
@@ -17,6 +17,8 @@ import { toast } from "sonner";
 import { FieldElement } from "./responses/FieldElement";
 
 const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
+  const searchParams = useSearchParams();
+  const preview = searchParams.get("preview");
   const router = useRouter();
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -49,18 +51,21 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
       toast.error("Please fix the highlighted questions");
       return;
     }
+    if (preview) {
+      setAnswers({});
+      setErrors({});
+      setIsSubmitting(false);
+      router.push(`/f/thank-you?formId=${form.id}&preview=1`);
+      return;
+    }
     setIsSubmitting(true);
     const { ok, error } = await saveSubmission(form.id, answers);
     if (!ok) {
       toast.error(error);
     } else {
-      // Next.js keeps this page (and its state) in memory, so if the user
-      // comes back here we want an empty form, not the old answers.
       setAnswers({});
       setErrors({});
       setIsSubmitting(false);
-
-      // Go to the thank-you page, and tell it which form to retake
       router.push(`/f/thank-you?formId=${form.id}`);
       return;
     }
@@ -74,17 +79,13 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
         isSubmitting ? "opacity-20" : "opacity-100",
       )}
     >
-        
       <div className=" rounded flex  gap-1 flex-col  mb-8 bg-background">
-        <span className="text-2xl font-bold">{form.title}</span>
-        <span className="text-md text-muted-foreground">
-          {form.description}
-        </span>
+        <span className="text-2xl font-bold">{form.title || "Untitled"}</span>
         <span className="text-muted-foreground flex items-center gap-1.5">
           {" "}
-          <span className="flex items-center justify-center w-4 h-4 bg-accent rounded-full">
-            <Asterisk className="size-3" />
-          </span>{" "}
+         <span className="flex items-center justify-center w-4 h-4 bg-gray-300 rounded-full  ">
+                  <Asterisk className="size-3" />
+                </span>
           Required
         </span>
       </div>

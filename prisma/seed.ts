@@ -11,7 +11,6 @@ import type { FormStatus, QuestionType } from "../src/generated/prisma/enums";
 
 type SeedForm = {
   title: string;
-  description?: string;
   status: FormStatus;
   submissions: number;
   questions: {
@@ -99,7 +98,6 @@ async function main() {
       questions: [
         { type: "TEXT" as const, label: "Bug title", required: true },
         { type: "TEXTAREA" as const, label: "Steps to reproduce", required: true },
-        { type: "FILE" as const, label: "Screenshot", required: false },
       ],
     },
     {
@@ -115,7 +113,6 @@ async function main() {
     {
       // A realistic form that uses every question type, for testing the editor
       title: "Tech Conference 2027 Registration",
-      description: "Register for our annual tech conference in Casablanca, 12–13 March 2027. It only takes 3 minutes.",
       status: "DRAFT" as const,
       submissions: 0,
       questions: [
@@ -129,7 +126,6 @@ async function main() {
         { type: "DATE", label: "Which day will you arrive?", required: false },
         { type: "SELECT", label: "T-shirt size", required: false, options: ["XS", "S", "M", "L", "XL", "XXL"] },
         { type: "TEXTAREA", label: "Any dietary restrictions or accessibility needs?", required: false, placeholder: "Tell us anything that helps us host you well." },
-        { type: "FILE", label: "Upload your student card (students only)", required: false, helpText: "PDF or image, max 5 MB." },
       ],
     },
   ];
@@ -142,7 +138,6 @@ async function main() {
     await prisma.form.create({
       data: {
         title: form.title,
-        description: form.description,
         status: form.status,
         publishedAt: form.status === "DRAFT" ? null : new Date(),
         organizationId: ORG_ID,

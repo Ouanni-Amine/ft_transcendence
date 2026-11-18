@@ -10,6 +10,9 @@ const INPUT_TYPE: Partial<Record<QuestionType, string>> = {
   DATE: "date",
 };
 
+export const FiledClassName =
+  "w-64 h-10 bg-background  font-medium";
+
 export const InputField = ({
   question,
   value,
@@ -19,8 +22,6 @@ export const InputField = ({
   value: string;
   onChange: (v: string) => void;
 }) => {
-  const className = "w-64 h-10 bg-background shadow shadow-foreground/5";
-
   if (question.type == "TEXTAREA")
     return (
       <Textarea
@@ -31,22 +32,13 @@ export const InputField = ({
       />
     );
 
-  if (question.type == "FILE")
-    return (
-      <Input
-        type="file"
-        onChange={(e) => onChange(e.target.files?.[0]?.name ?? "")}
-        className={className}
-      />
-    );
-
   return (
     <Input
       type={INPUT_TYPE[question.type]}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={question.placeholder ?? "Your answer..."}
-      className={className}
+      className={FiledClassName}
     />
   );
 };
