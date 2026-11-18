@@ -178,26 +178,29 @@ export async function getLatestSubmissions(
   }));
 }
 
-export async function getResponseBuckets(
+export async function getSubmissionBuckets(
   input: DashboardAnalyticsInput
 ): Promise<ResponseBucketRow[]> {
   const { organizationId, filters } = input;
+  const { formId, from, to, bucket } = filters;
 
-  const selectedFormCondition = filters.formId
-    ? Prisma.sql`AND s."formId" = ${filters.formId}`
+  const formFilter = formId
+    ? Prisma.sql`AND s."formId" = ${formId}`
     : Prisma.empty;
 
-  return prisma.$queryRaw<ResponseBucketRow[]>(Prisma.sql`
+  const buckets = await prisma.$queryRaw<ResponseBucketRow[]>(Prisma.sql`
     SELECT
-      date_trunc(${filters.bucket}, s."submittedAt") AS bucket,
+      date_trunc(${bucket}, s."submittedAt") AS bucket,
       count(*)::int AS count
     FROM "Submission" AS s
     JOIN "Form" AS f ON f.id = s."formId"
     WHERE f."organizationId" = ${organizationId}
-      AND s."submittedAt" >= ${filters.from}
-      AND s."submittedAt" < ${filters.to}
-      ${selectedFormCondition}
+      AND s."submittedAt" >= ${from}
+      AND s."submittedAt" < ${to}
+      ${formFilter}
     GROUP BY 1
     ORDER BY 1
   `);
+
+  return buckets;
 }
