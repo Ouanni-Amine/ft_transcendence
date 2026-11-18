@@ -3,16 +3,27 @@
 import { FormStatus } from "@/generated/prisma/enums";
 import { createContext, ReactNode, useContext, useState } from "react";
 
-type FormActions = {
+// What each page puts in the top bar. "page" says which one it is,
+// so the top bar knows which buttons to show.
+type EditorActions = {
+  page: "editor";
   onSave: () => void;
   onPublish: () => void;
   onUnpublish: () => void;
   saving: boolean;
-  publishing : boolean;
-  formId:string;
+  publishing: boolean;
+  formId: string;
   status: FormStatus;
   isDirty: boolean;
 };
+
+type FormsListActions = {
+  page: "list";
+  onCreate: () => void;
+  creating: boolean;
+};
+
+type FormActions = EditorActions | FormsListActions;
 
 const FormContext = createContext<{
   actions: FormActions | null;

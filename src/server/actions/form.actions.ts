@@ -1,17 +1,12 @@
 "use server";
 
 import type { FormsStatusWithAll } from "@/components/forms/FormList";
-import { isEmpty, isValidEmail, validateQuestion } from "@/lib/utils"
-import type {
-  Form,
-  FormStatus,
-  Prisma,
-} from "@/generated/prisma/client";
+import { isEmpty, isValidEmail, validateQuestion } from "@/lib/utils";
+import type { Form, FormStatus, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { EditableQuestion } from "@/types/forms.types";
-
-
+import { getCurrentUserId } from "@/_temp_utils_/auth";
 
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
@@ -21,7 +16,7 @@ export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   totalForms: number;
 };
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 30;
 
 export const getFormsByOrg = async ({
   orgId,
@@ -40,9 +35,13 @@ export const getFormsByOrg = async ({
     title: { contains: q, mode: "insensitive" as const },
   };
 
+  const userId = await getCurrentUserId();
+  // also check if the user on that organization and has the right to view
+  if (!userId) return [];
+
   const forms = await prisma.form.findMany({
     where,
-    skip: (page - 1) * PAGE_SIZE, // page 1 → skip 0, page 2 → skip 10
+    skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
     orderBy: { createdAt: "desc" },
     include: {
@@ -67,7 +66,9 @@ export const getFormsByOrg = async ({
 };
 
 export const deleteForm = async (formId: string): Promise<boolean> => {
-  
+  const userId = await getCurrentUserId();
+  // also check if the user on that organization and has the right to view
+  if (!userId) return false;
   try {
     const f = await prisma.form.delete({
       where: {
@@ -77,6 +78,7 @@ export const deleteForm = async (formId: string): Promise<boolean> => {
     revalidatePath(`/organizations/${f.organizationId}/forms`);
     return true;
   } catch (error) {
+    console.log(error);
     return false;
   }
 };
@@ -85,13 +87,19 @@ export const updateFormStatus = async (
   formId: string,
   newStatus: FormStatus,
 ) => {
+  const userId = await getCurrentUserId();
+  // also check if the user on that organization and has the right to view
+  if (!userId) return false;
   try {
-    if (newStatus == "PUBLISHED") {const countOfQuestions = await prisma.question.count({
-      where : {
-        formId : formId, deletedAt : null,
-      }
-    });
-    if (countOfQuestions === 0 ) return false;}
+    if (newStatus == "PUBLISHED") {
+      const countOfQuestions = await prisma.question.count({
+        where: {
+          formId: formId,
+          deletedAt: null,
+        },
+      });
+      if (countOfQuestions === 0) return false;
+    }
     const f = await prisma.form.update({
       where: {
         id: formId,
@@ -104,17 +112,19 @@ export const updateFormStatus = async (
     revalidatePath(`/organizations/${f.organizationId}/forms`);
     return true;
   } catch (error) {
+    console.log(error);
     return false;
   }
 };
 
 export const createNewForm = async ({
   orgId,
-  userId,
 }: {
   orgId: string;
-  userId: string;
 }): Promise<{ status: boolean; form: Form | null }> => {
+  const userId = await getCurrentUserId();
+  // also check if the user on that organization and has the right to view
+  if (!userId) return { status: false, form: null };
   try {
     const form = await prisma.form.create({
       data: {
@@ -127,6 +137,7 @@ export const createNewForm = async ({
     if (form) return { status: true, form };
     return { status: false, form: null };
   } catch (error) {
+    console.log(error);
     return { status: false, form: null };
   }
 };
@@ -142,6 +153,9 @@ export type FormWithQuestions = Prisma.FormGetPayload<{
 export const getFormById = async (
   formId: string,
 ): Promise<FormWithQuestions | null> => {
+  const userId = await getCurrentUserId();
+  // also check if the user on that organization and has the right to view
+  if (!userId) return null;
   try {
     const form = await prisma.form.findUnique({
       where: {
@@ -163,10 +177,10 @@ export const getFormById = async (
     });
     return form;
   } catch (error) {
+    console.log(error);
     return null;
   }
 };
-
 
 export const saveForm = async ({
   formId,
@@ -175,6 +189,9 @@ export const saveForm = async ({
   formId: string;
   data: { title: string; questions: EditableQuestion[] };
 }) => {
+  const userId = await getCurrentUserId();
+  // also check if the user on that organization and has the right to view
+  if (!userId) return null;
   const isNew = (id: string) => id.startsWith("quest-");
   const keptId = data.questions.filter((q) => !isNew(q.id)).map((q) => q.id);
 
@@ -239,6 +256,7 @@ export const saveForm = async ({
     revalidatePath(`/organizations/${form.organizationId}/forms`);
     return await getFormById(formId);
   } catch (error) {
+    console.log(error);
     return null;
   }
 };
@@ -321,7 +339,7 @@ export const saveSubmission = async (
 
     return { ok: true };
   } catch (error) {
-    console.log(error)
+    console.log(error);
     return { ok: false, error: "Could not save your response" };
   }
 };

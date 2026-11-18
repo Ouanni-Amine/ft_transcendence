@@ -120,6 +120,7 @@ export const useFormActions = ({
     };
 
     setActions({
+      page: "editor",
       saving,
       onSave: handleSave,
       onPublish: handlePublish,

@@ -57,14 +57,7 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
         onSelect={handleSelect}
       />
 
-      <div className="flex font-semibold text-muted-foreground">
-        <div className="flex flex-row items-center justify-center gap-2">
-          <span className="flex items-center justify-center h-10 w-10 bg-accent rounded-full">
-            <SwatchBook className="size-5" />
-          </span>
-        </div>
-      </div>
-
+   
       <div className={cn("flex flex-col gap-1")}>
         <EditableText
           value={title}
@@ -94,37 +87,14 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
         />
       ))}
 
-      {questions.length === 0 && (
-        <div className="flex flex-col gap-1 -translate-x-3">
-          <Button
-            onClick={() => setOpenQuestionSelector(true)}
-            variant={"secondary"}
-            className="flex justify-start text-muted-foreground w-fit gap-3 border border-muted-foreground "
-          >
-            <Plus className="size-4" />
-            Add your first question
-          </Button>
-          <Button
-            variant={"secondary"}
-            className="flex justify-start text-muted-foreground w-fit gap-3"
-          >
-            <Import className="size-4" /> Import JSON
-          </Button>
-          <Button
-            variant={"secondary"}
-            className="flex justify-start text-muted-foreground w-fit gap-3"
-          >
-            <ArrowLeft className="size-4" /> Go back to forms
-          </Button>
-        </div>
-      )}
-
-      {questions.length > 0 && (
+  
+      {1 && (
         <Button
           onClick={() => setOpenQuestionSelector(true)}
           className="shadow h-10 shadow-foreground/5"
         >
-          Add question <Plus className="size-4" />
+          <Plus className="size-4" />
+         {questions.length > 0 ?  "Add question" : "Add your first question" }
         </Button>
       )}
     </div>

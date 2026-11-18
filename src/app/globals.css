@@ -176,7 +176,7 @@
   }
 
   body {
-    @apply bg-background text-foreground text-sm;
+    @apply bg-background text-foreground text-sm font-medium;
   }
 
   /* Bolder icons, like Tally (beats the strokeWidth={1.75} props) */

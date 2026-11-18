@@ -83,9 +83,9 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
         <span className="text-2xl font-bold">{form.title || "Untitled"}</span>
         <span className="text-muted-foreground flex items-center gap-1.5">
           {" "}
-          <span className="flex items-center justify-center w-4 h-4 bg-accent rounded-full">
-            <Asterisk className="size-3" />
-          </span>{" "}
+         <span className="flex items-center justify-center w-4 h-4 bg-gray-300 rounded-full  ">
+                  <Asterisk className="size-3" />
+                </span>
           Required
         </span>
       </div>
