@@ -16,6 +16,8 @@ import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { toast } from "sonner";
 import { FieldElement } from "./responses/FieldElement";
+import { Input } from "../ui/input";
+import { H_POT } from "@/lib/constants";
 
 const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
   const countRef = useRef<boolean>(false);
@@ -26,6 +28,7 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fName, setFname] = useState("");
   const setAnswer = (questionId: string, value: string | string[]) => {
     setErrors((prev) => {
       const copy = { ...prev };
@@ -70,7 +73,10 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
       return;
     }
     setIsSubmitting(true);
-    const { ok, error } = await saveSubmission(form.id, answers);
+
+    const submitedAnswers = { ...answers };
+    if (fName.length > 0) submitedAnswers[H_POT] = fName;
+    const { ok, error } = await saveSubmission(form.id, submitedAnswers);
     if (!ok) {
       toast.error(error);
     } else {
@@ -111,6 +117,15 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
         </span>
       </div>
       <div className="flex flex-col gap-8">
+        <div aria-hidden="true" className="absolute left-[-9999px]">
+          <input
+            name="website"
+            autoComplete="off"
+            tabIndex={-1}
+            value={fName}
+            onChange={(e) => setFname(e.target.value)}
+          />
+        </div>
         {questions.map((question) => (
           <div
             key={question.id}
