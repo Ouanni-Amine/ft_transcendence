@@ -3,9 +3,10 @@
 import {
   FormWithQuestions,
   saveSubmission,
+  updateFormInsight,
 } from "@/server/actions/form.actions";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "cn";
 import { ArrowRight, Asterisk } from "lucide-react";
@@ -17,6 +18,8 @@ import { toast } from "sonner";
 import { FieldElement } from "./responses/FieldElement";
 
 const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
+  const countRef = useRef<boolean>(false);
+  const qRef = useRef<Record<string, HTMLDivElement | null>>({});
   const searchParams = useSearchParams();
   const preview = searchParams.get("preview");
   const router = useRouter();
@@ -47,8 +50,16 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
     }
 
     setErrors(newErrors);
+
+    const firstBad = questions.find((q) => newErrors[q.id]);
+    if (firstBad) {
+      qRef.current[firstBad.id]?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
+
     if (Object.keys(newErrors).length > 0) {
-      toast.error("Please fix the highlighted questions");
       return;
     }
     if (preview) {
@@ -72,6 +83,16 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
     setIsSubmitting(false);
   };
 
+  useEffect(() => {
+    const updateInsight = async () => {
+      await updateFormInsight(form.id);
+    };
+    if (preview) return;
+    if (countRef.current) return;
+    countRef.current = true;
+    updateInsight();
+  }, [form.id, preview]);
+
   return (
     <div
       className={cn(
@@ -83,15 +104,21 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
         <span className="text-2xl font-bold">{form.title || "Untitled"}</span>
         <span className="text-muted-foreground flex items-center gap-1.5">
           {" "}
-         <span className="flex items-center justify-center w-4 h-4 bg-gray-300 rounded-full  ">
-                  <Asterisk className="size-3" />
-                </span>
+          <span className="flex items-center justify-center w-4 h-4 bg-gray-300 rounded-full  ">
+            <Asterisk className="size-3" />
+          </span>
           Required
         </span>
       </div>
       <div className="flex flex-col gap-8">
         {questions.map((question) => (
-          <div key={question.id} className=" flex  flex-col gap-1.5 rounded">
+          <div
+            key={question.id}
+            ref={(el) => {
+              qRef.current[question.id] = el;
+            }}
+            className=" flex  flex-col gap-1.5 rounded"
+          >
             <span className=" flex items-center gap-1.5">
               <span className="text-lg font-medium">{question.label}</span>
               {question.required && !errors[question.id] && (

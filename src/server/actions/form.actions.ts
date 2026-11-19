@@ -1,5 +1,7 @@
 "use server";
 
+import { CHOICE_TYPE, PAGE_SIZE } from "@/types/forms.types";
+
 import type { FormsStatusWithAll } from "@/components/forms/FormList";
 import { isEmpty, isValidEmail, validateQuestion } from "@/lib/utils";
 import type { Form, FormStatus, Prisma } from "@/generated/prisma/client";
@@ -16,18 +18,18 @@ export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   totalForms: number;
 };
 
-const PAGE_SIZE = 30;
-
 export const getFormsByOrg = async ({
   orgId,
   status = "ALL",
   q = "",
   page = 1,
+  date,
 }: {
   orgId: string;
   page: number;
   status: FormsStatusWithAll;
   q: string;
+  date: string;
 }): Promise<FormItem[]> => {
   const where = {
     organizationId: orgId,
@@ -35,34 +37,40 @@ export const getFormsByOrg = async ({
     title: { contains: q, mode: "insensitive" as const },
   };
 
-  const userId = await getCurrentUserId();
-  // also check if the user on that organization and has the right to view
-  if (!userId) return [];
+  try {
+    const userId = await getCurrentUserId();
+    // also check if the user on that organization and has the right to view
+    if (!userId) return [];
 
-  const forms = await prisma.form.findMany({
-    where,
-    skip: (page - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
-    orderBy: { createdAt: "desc" },
-    include: {
-      createdBy: { select: { name: true } },
-      _count: { select: { submissions: true } },
-    },
-  });
+    const forms = await prisma.form.findMany({
+      where,
 
-  const totalForms = await prisma.form.count({ where });
-  const totalPages = Math.ceil(totalForms / PAGE_SIZE);
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      orderBy: { createdAt: date === "desc" ? "desc" : "asc" },
+      include: {
+        createdBy: { select: { name: true } },
+        _count: { select: { submissions: true } },
+      },
+    });
 
-  return forms.map((form) => ({
-    id: form.id,
-    title: form.title,
-    status: form.status,
-    responses: form._count.submissions,
-    createdBy: form.createdBy?.name ?? "Unknown",
-    updatedAt: form.updatedAt.toDateString(),
-    totalPages,
-    totalForms,
-  }));
+    const totalForms = await prisma.form.count({ where });
+    const totalPages = Math.ceil(totalForms / PAGE_SIZE);
+
+    return forms.map((form) => ({
+      id: form.id,
+      title: form.title,
+      status: form.status,
+      responses: form._count.submissions,
+      createdBy: form.createdBy?.name ?? "Unknown",
+      updatedAt: form.updatedAt.toDateString(),
+      totalPages,
+      totalForms,
+    }));
+  } catch (error) {
+    console.log(error);
+    return [];
+  }
 };
 
 export const deleteForm = async (formId: string): Promise<boolean> => {
@@ -70,12 +78,21 @@ export const deleteForm = async (formId: string): Promise<boolean> => {
   // also check if the user on that organization and has the right to view
   if (!userId) return false;
   try {
-    const f = await prisma.form.delete({
-      where: {
-        id: formId,
-      },
-    });
-    revalidatePath(`/organizations/${f.organizationId}/forms`);
+    const [, form] = await prisma.$transaction([
+      prisma.answer.deleteMany({
+        where: {
+          submission: {
+            formId: formId,
+          },
+        },
+      }),
+      prisma.form.delete({
+        where: {
+          id: formId,
+        },
+      }),
+    ]);
+    revalidatePath(`/organizations/${form.organizationId}/forms`);
     return true;
   } catch (error) {
     console.log(error);
@@ -117,6 +134,23 @@ export const updateFormStatus = async (
   }
 };
 
+export const createInsights = async (formId: string) => {
+  const userId = await getCurrentUserId();
+  // also check if the user on that organization and has the right to view
+  if (!userId) return false;
+  try {
+    await prisma.insights.create({
+      data: {
+        formId: formId,
+      },
+    });
+    return true;
+  } catch (error) {
+    console.log(error);
+    return false;
+  }
+};
+
 export const createNewForm = async ({
   orgId,
 }: {
@@ -126,13 +160,15 @@ export const createNewForm = async ({
   // also check if the user on that organization and has the right to view
   if (!userId) return { status: false, form: null };
   try {
-    const form = await prisma.form.create({
-      data: {
-        organizationId: orgId,
-        createdById: userId,
-        title: "",
-      },
-    });
+    const [form] = await Promise.all([
+      await prisma.form.create({
+        data: {
+          organizationId: orgId,
+          createdById: userId,
+          title: "",
+        },
+      }),
+    ]);
 
     if (form) return { status: true, form };
     return { status: false, form: null };
@@ -182,6 +218,25 @@ export const getFormById = async (
   }
 };
 
+export const updateFormInsight = async (formId: string) => {
+  try {
+    await prisma.insights.upsert({
+      where: {
+        formId: formId,
+      },
+      create: {
+        visits: 1,
+        formId: formId,
+      },
+      update: {
+        visits: {
+          increment: 1,
+        },
+      },
+    });
+  } catch {}
+};
+
 export const saveForm = async ({
   formId,
   data,
@@ -199,6 +254,15 @@ export const saveForm = async ({
   if (Object.keys(errors).length > 0) {
     return null;
   }
+
+  const questionWithUniqeOptions = data.questions.map((question) => {
+    if (CHOICE_TYPE.includes(question.type)) {
+      return {
+        ...question,
+        options: [...new Set(question.options.map((o) => o.trim()))],
+      };
+    } else return question;
+  });
 
   try {
     const [form] = await prisma.$transaction([
@@ -218,12 +282,12 @@ export const saveForm = async ({
           deletedAt: new Date(),
         },
       }),
-      ...data.questions.map((q, index) => {
+      ...questionWithUniqeOptions.map((q, index) => {
         const fields = {
           label: q.label,
           type: q.type,
           required: q.required,
-          placeholder: q.placeholder.trim() || null, // empty → no placeholder
+          placeholder: q.placeholder.trim() || null,
           position: index,
         };
         const options = q.options.map((o, index) => ({
@@ -289,6 +353,9 @@ export const saveSubmission = async (
       include: {
         questions: {
           where: { deletedAt: null },
+          include: {
+            options: true,
+          },
         },
       },
     });
@@ -320,6 +387,19 @@ export const saveSubmission = async (
     );
     if (badNumber) return { ok: false, error: "Please enter a valid number" };
 
+    const badChoice = form.questions.find((q) => {
+      if (!CHOICE_TYPE.includes(q.type) || isEmpty(answers_[q.id]))
+        return false;
+      const options = q.options.map((o) => o.label);
+      const picked = Array.isArray(answers_[q.id])
+        ? (answers_[q.id] as string[])
+        : [answers_[q.id] as string];
+
+      return !picked.every((v) => options.includes(v));
+    });
+
+    if (badChoice) return { ok: false, error: "Something went wrong" };
+
     const rows = form.questions
       .filter((q) => !isEmpty(answers_[q.id]))
       .map((q) => {
@@ -341,5 +421,73 @@ export const saveSubmission = async (
   } catch (error) {
     console.log(error);
     return { ok: false, error: "Could not save your response" };
+  }
+};
+
+export type FormResponse = NonNullable<
+  Awaited<ReturnType<typeof getFormResponses>>
+>;
+
+export const getFormResponses = async (formId: string, filterDate: string) => {
+  const userId = await getCurrentUserId();
+  if (!userId) return null;
+
+  const order = filterDate === "asc" ? "asc" : "desc";
+
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  try {
+    const [form, last7days, lastSubmission] = await Promise.all([
+      prisma.form.findUnique({
+        where: {
+          id: formId,
+        },
+        include: {
+          questions: {
+            orderBy: { position: "asc" },
+            select: {
+              id: true,
+              label: true,
+              type: true,
+              deletedAt: true,
+              required: true,
+            },
+          },
+          submissions: {
+            orderBy: { submittedAt: order },
+            include: { answers: true },
+          },
+          _count: { select: { submissions: true } },
+        },
+      }),
+      prisma.submission.count({
+        where: {
+          formId,
+          submittedAt: {
+            gte: sevenDaysAgo,
+          },
+        },
+      }),
+      prisma.submission.findFirst({
+        where: { formId },
+        orderBy: { submittedAt: "desc" },
+        select: { submittedAt: true },
+      }),
+    ]);
+
+    if (!form) return null;
+
+    return {
+      id: form.id,
+      status: form.status,
+      title: form.title,
+      questions: form.questions,
+      submissions: form.submissions,
+      total: form._count.submissions,
+      last7days,
+      lastSubmission: lastSubmission?.submittedAt,
+    };
+  } catch (error) {
+    console.log(error);
+    return null;
   }
 };

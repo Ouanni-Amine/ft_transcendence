@@ -4,17 +4,18 @@ import {
   FormItem,
   updateFormStatus,
 } from "@/server/actions/form.actions";
-import { cn, getDiffDate } from "@/lib/utils";
+import { cn, getDiffDate, shortAge } from "@/lib/utils";
 import {
   ArrowUp,
+  Check,
   CircleX,
   Ellipsis,
-  Link,
+  Link as LinkIcon,
   Pen,
   PenBoxIcon,
   Trash,
 } from "lucide-react";
-import { JSX, useState } from "react";
+import { JSX, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -30,15 +31,17 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import CopyButton from "@/components/ui-custom/CopyButton";
 
-const shortAge = (days: number) =>
-  days < 7
-    ? `${days}d`
-    : days < 30
-      ? `${Math.floor(days / 7)}w`
-      : `${Math.floor(days / 30)}mo`;
-
-const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
+const FormCard = ({
+  form,
+  orgId,
+}: {
+  form: FormItem;
+  orgId: string;
+}): JSX.Element => {
   const [isPending, setIsPending] = useState(false);
 
   const { ConfirmationDialog, confirmAction } = useConfirm({
@@ -48,10 +51,11 @@ const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
   const handleDelete = async (id: string) => {
     setIsPending(true);
     const confirmation = await confirmAction();
-    if (!confirmation) return;
-    const ok = await deleteForm(id);
-    if (!ok) {
-      toast.error("Could not delete the form");
+    if (confirmation) {
+      const ok = await deleteForm(id);
+      if (!ok) {
+        toast.error("Could not delete the form");
+      }
     }
     setIsPending(false);
   };
@@ -65,13 +69,15 @@ const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
   const age = shortAge(getDiffDate(new Date(), new Date(form.updatedAt)));
 
   const statusText =
-    form.status === "DRAFT"
-      ? "Draft"
-      : form.status === "CLOSED"
-        ? "Closed"
-        : form.responses > 0
-          ? `${form.responses} ${form.responses === 1 ? "submission" : "submissions"}`
-          : "No completed submissions yet";
+    form.status === "DRAFT" ? (
+      <span>Draft</span>
+    ) : form.status === "CLOSED" ? (
+      <span>Closed</span>
+    ) : form.responses > 0 ? (
+      `${form.responses} ${form.responses === 1 ? "submission" : "submissions"}`
+    ) : (
+      "No completed submissions yet"
+    );
 
   const STATUS_ACTION: Record<
     FormStatus,
@@ -133,21 +139,30 @@ const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
     },
   };
 
+  const router = useRouter();
+
   return (
     <>
       {ConfirmationDialog}
       <div
         className={cn(
-          "group flex items-center justify-between gap-4 rounded-lg border bg-background px-4 py-3.5 h-12 transition-colors hover:bg-accent/40",
+          "group flex items-center justify-between gap-4 rounded-lg border bg-background px-4 py-3.5 h-12 transition-colors hover:bg-accent",
           isPending && "pointer-events-none opacity-30",
         )}
       >
-        <span className="truncate text-[15px] font-medium text-foreground">
-          {form.title || "Untitled"}
+        <span className="min-w-0 truncate text-[15px] font-medium text-foreground">
+          <Link href={`/organizations/${orgId}/forms/${form.id}/submissions`}>
+            {form.title || "Untitled"}
+          </Link>
         </span>
         <div className="ml-auto hidden md:block">
           <div className="gap-1 items-center text-muted-foreground hidden group-hover:flex group-focus-within:flex">
-            <Button variant={"ghost"}>
+            <Button
+              variant={"ghost"}
+              onClick={() =>
+                router.push(`/organizations/${orgId}/forms/${form.id}/edit`)
+              }
+            >
               <PenBoxIcon /> Edit
             </Button>
             {STATUS_ACTION[form.status].action}
@@ -163,20 +178,25 @@ const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
               </TooltipTrigger>
               <TooltipContent>Delete form</TooltipContent>
             </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant={"ghost"} size="icon">
-                  <Link />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Copy link</TooltipContent>
-            </Tooltip>
+            {form.status === "PUBLISHED" && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <CopyButton
+                      icon={<LinkIcon />}
+                      textToCopy={`${process.env.NEXT_PUBLIC_URL}/f/${form.id}`}
+                    />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>Copy Link</TooltipContent>
+              </Tooltip>
+            )}
           </div>
         </div>
 
         <div className="flex gap-2 items-center">
           <div className="flex shrink-0 items-center gap-1 text-sm text-muted-foreground md:group-hover:hidden">
-            <span className={cn("font-medium text-foreground")}>
+            <span className={cn("font-medium text-muted-foreground")}>
               {statusText}
             </span>
             <span>·</span>
@@ -185,7 +205,7 @@ const FormCard = ({ form }: { form: FormItem }): JSX.Element => {
 
           <div className="block md:hidden">
             <DropdownMenu>
-              <DropdownMenuTrigger asChild> 
+              <DropdownMenuTrigger asChild>
                 <button
                   type="button"
                   className="ml-2 -mr-1 flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"

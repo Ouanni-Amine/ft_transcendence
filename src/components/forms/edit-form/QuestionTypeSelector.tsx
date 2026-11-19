@@ -20,7 +20,7 @@ import {
   Type,
 } from "lucide-react";
 
-const TYPE_INFO: Record<QuestionType, { label: string; icon: LucideIcon }> = {
+export const TYPE_INFO: Record<QuestionType, { label: string; icon: LucideIcon }> = {
   TEXT: { label: "Short answer", icon: Type },
   TEXTAREA: { label: "Long answer", icon: AlignLeft },
   EMAIL: { label: "Email", icon: Mail },

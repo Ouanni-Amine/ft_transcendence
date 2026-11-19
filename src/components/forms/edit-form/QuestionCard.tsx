@@ -24,7 +24,7 @@ import { useEffect } from "react";
 import { CHOICE_TYPE, EditableQuestion } from "@/types/forms.types";
 import { useQuestions } from "@/hooks/useQuestions";
 
-const iconClass =
+export const iconClass =
   "absolute left-3 size-4 text-muted-foreground pointer-events-none";
 
 const ANSWER_PREVIEW: Partial<

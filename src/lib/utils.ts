@@ -49,3 +49,24 @@ export const getDiffDate = (date1: Date, date2: Date) => {
   const diffInDays = Math.round(diffInMs / (1000 * 60 * 60 * 24));
   return diffInDays;
 };
+
+export const shortAge = (days: number) =>
+  days < 7
+    ? `${days}d`
+    : days < 30
+      ? `${Math.floor(days / 7)}w`
+      : `${Math.floor(days / 30)}mo`;
+
+export const capitalizeFirstChar = (str: string) =>
+  str.charAt(0).toUpperCase() + str.slice(1);
+
+export const secondsSince = (date: Date) =>
+  Math.floor((Date.now() - new Date(date).getTime()) / 1000);
+
+export const timeAgo = (date: Date) => {
+  const s = secondsSince(date);
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return shortAge(Math.floor(s / 86400));
+};
