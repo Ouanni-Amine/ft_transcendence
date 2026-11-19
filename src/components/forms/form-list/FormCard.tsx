@@ -10,7 +10,7 @@ import {
   Check,
   CircleX,
   Ellipsis,
-  Link,
+  Link as LinkIcon,
   Pen,
   PenBoxIcon,
   Trash,
@@ -32,6 +32,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import CopyButton from "@/components/ui-custom/CopyButton";
 
 const FormCard = ({
   form,
@@ -137,27 +139,7 @@ const FormCard = ({
     },
   };
 
-  const [copied, setCopied] = useState(false);
   const router = useRouter();
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        `${process.env.NEXT_PUBLIC_URL}/f/${form.id}`,
-      );
-    } catch {
-      toast.error("An error was acccured");
-    }
-    setCopied(true);
-  };
-
-  useEffect(() => {
-    if (copied) {
-      setTimeout(() => {
-        setCopied(false);
-      }, 2000);
-    }
-  }, [copied]);
 
   return (
     <>
@@ -169,7 +151,9 @@ const FormCard = ({
         )}
       >
         <span className="truncate text-[15px] font-medium text-foreground">
-          {form.title || "Untitled"}
+          <Link href={`/organizations/${orgId}/forms/${form.id}/submissions`}>
+            {form.title || "Untitled"}
+          </Link>
         </span>
         <div className="ml-auto hidden md:block">
           <div className="gap-1 items-center text-muted-foreground hidden group-hover:flex group-focus-within:flex">
@@ -197,13 +181,14 @@ const FormCard = ({
             {form.status === "PUBLISHED" && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant={"ghost"} size="icon" onClick={handleCopy}>
-                    {copied ? <Check /> : <Link />}
-                  </Button>
+                  <span>
+                  <CopyButton
+                    icon={<LinkIcon />}
+                    textToCopy={`${process.env.NEXT_PUBLIC_URL}/f/${form.id}`}
+                  />
+                  </span>
                 </TooltipTrigger>
-                <TooltipContent>
-                  {copied ? "Copied!" : "Copy link"}
-                </TooltipContent>
+                <TooltipContent>Copy Link</TooltipContent>
               </Tooltip>
             )}
           </div>

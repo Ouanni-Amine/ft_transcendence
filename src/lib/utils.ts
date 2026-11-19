@@ -18,7 +18,6 @@ export const validateQuestion = (questions: EditableQuestion[]) => {
     return false;
   };
 
-
   const result: Record<string, string> = {};
   for (const question of questions) {
     if (question.label.trim().length == 0) {
@@ -60,3 +59,14 @@ export const shortAge = (days: number) =>
 
 export const capitalizeFirstChar = (str: string) =>
   str.charAt(0).toUpperCase() + str.slice(1);
+
+export const secondsSince = (date: Date) =>
+  Math.floor((Date.now() - new Date(date).getTime()) / 1000);
+
+export const timeAgo = (date: Date) => {
+  const s = secondsSince(date);
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return shortAge(Math.floor(s / 86400));
+};

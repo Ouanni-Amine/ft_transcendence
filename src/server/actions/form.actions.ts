@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { EditableQuestion } from "@/types/forms.types";
 import { getCurrentUserId } from "@/_temp_utils_/auth";
+import { title } from "process";
 
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
@@ -383,5 +384,73 @@ export const saveSubmission = async (
   } catch (error) {
     console.log(error);
     return { ok: false, error: "Could not save your response" };
+  }
+};
+
+export type FormResponse = NonNullable<
+  Awaited<ReturnType<typeof getFormResponses>>
+>;
+
+export const getFormResponses = async (formId: string, filterDate: string) => {
+  const userId = await getCurrentUserId();
+  if (!userId) return null;
+
+  const order = filterDate === "asc" ? "asc" : "desc";
+
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  try {
+    const [form, last7days, lastSubmission] = await Promise.all([
+      prisma.form.findUnique({
+        where: {
+          id: formId,
+        },
+        include: {
+          questions: {
+            orderBy: { position: "asc" },
+            select: {
+              id: true,
+              label: true,
+              type: true,
+              deletedAt: true,
+              required: true,
+            },
+          },
+          submissions: {
+            orderBy: { submittedAt: order },
+            include: { answers: true },
+          },
+          _count: { select: { submissions: true } },
+        },
+      }),
+      prisma.submission.count({
+        where: {
+          formId,
+          submittedAt: {
+            gte: sevenDaysAgo,
+          },
+        },
+      }),
+      prisma.submission.findFirst({
+        where: { formId },
+        orderBy: { submittedAt: "desc" },
+        select: { submittedAt: true },
+      }),
+    ]);
+
+    if (!form) return null;
+
+    return {
+      id: form.id,
+      status: form.status,
+      title: form.title,
+      questions: form.questions,
+      submissions: form.submissions,
+      total: form._count.submissions,
+      last7days,
+      lastSubmission: lastSubmission?.submittedAt,
+    };
+  } catch (error) {
+    console.log(error);
+    return null;
   }
 };
