@@ -43,7 +43,8 @@ export function AppShell({
           <div
             className={cn(
               "w-full px-5 py-6 md:px-8",
-              !fullWidth && "mx-auto max-w-content",
+              !fullWidth &&
+                "mx-auto max-w-content has-[[data-full-width]]:max-w-none",
             )}
           >
             {children}

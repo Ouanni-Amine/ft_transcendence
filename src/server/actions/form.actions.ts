@@ -9,7 +9,6 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { EditableQuestion } from "@/types/forms.types";
 import { getCurrentUserId } from "@/_temp_utils_/auth";
-import { title } from "process";
 
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
@@ -135,6 +134,23 @@ export const updateFormStatus = async (
   }
 };
 
+export const createInsights = async (formId: string) => {
+  const userId = await getCurrentUserId();
+  // also check if the user on that organization and has the right to view
+  if (!userId) return false;
+  try {
+    await prisma.insights.create({
+      data: {
+        formId: formId,
+      },
+    });
+    return true;
+  } catch (error) {
+    console.log(error);
+    return false;
+  }
+};
+
 export const createNewForm = async ({
   orgId,
 }: {
@@ -144,13 +160,15 @@ export const createNewForm = async ({
   // also check if the user on that organization and has the right to view
   if (!userId) return { status: false, form: null };
   try {
-    const form = await prisma.form.create({
-      data: {
-        organizationId: orgId,
-        createdById: userId,
-        title: "",
-      },
-    });
+    const [form] = await Promise.all([
+      await prisma.form.create({
+        data: {
+          organizationId: orgId,
+          createdById: userId,
+          title: "",
+        },
+      }),
+    ]);
 
     if (form) return { status: true, form };
     return { status: false, form: null };
@@ -198,6 +216,25 @@ export const getFormById = async (
     console.log(error);
     return null;
   }
+};
+
+export const updateFormInsight = async (formId: string) => {
+  try {
+    await prisma.insights.upsert({
+      where: {
+        formId: formId,
+      },
+      create: {
+        visits: 1,
+        formId: formId,
+      },
+      update: {
+        visits: {
+          increment: 1,
+        },
+      },
+    });
+  } catch {}
 };
 
 export const saveForm = async ({

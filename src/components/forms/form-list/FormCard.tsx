@@ -150,7 +150,7 @@ const FormCard = ({
           isPending && "pointer-events-none opacity-30",
         )}
       >
-        <span className="truncate text-[15px] font-medium text-foreground">
+        <span className="min-w-0 truncate text-[15px] font-medium text-foreground">
           <Link href={`/organizations/${orgId}/forms/${form.id}/submissions`}>
             {form.title || "Untitled"}
           </Link>
@@ -182,10 +182,10 @@ const FormCard = ({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span>
-                  <CopyButton
-                    icon={<LinkIcon />}
-                    textToCopy={`${process.env.NEXT_PUBLIC_URL}/f/${form.id}`}
-                  />
+                    <CopyButton
+                      icon={<LinkIcon />}
+                      textToCopy={`${process.env.NEXT_PUBLIC_URL}/f/${form.id}`}
+                    />
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>Copy Link</TooltipContent>

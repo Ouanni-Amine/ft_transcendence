@@ -3,9 +3,10 @@
 import {
   FormWithQuestions,
   saveSubmission,
+  updateFormInsight,
 } from "@/server/actions/form.actions";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "cn";
 import { ArrowRight, Asterisk } from "lucide-react";
@@ -17,6 +18,7 @@ import { toast } from "sonner";
 import { FieldElement } from "./responses/FieldElement";
 
 const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
+  const countRef = useRef<boolean>(false);
   const qRef = useRef<Record<string, HTMLDivElement | null>>({});
   const searchParams = useSearchParams();
   const preview = searchParams.get("preview");
@@ -80,6 +82,16 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
     }
     setIsSubmitting(false);
   };
+
+  useEffect(() => {
+    const updateInsight = async () => {
+      await updateFormInsight(form.id);
+    };
+    if (preview) return;
+    if (countRef.current) return;
+    countRef.current = true;
+    updateInsight();
+  }, [form.id, preview]);
 
   return (
     <div

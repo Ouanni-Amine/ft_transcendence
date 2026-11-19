@@ -11,8 +11,15 @@ import SubmissionsTab from "./SubmissionsTab";
 import InsightTab from "./InsightTab";
 import CopyButton from "@/components/ui-custom/CopyButton";
 import Link from "next/link";
+import { Insights } from "@/generated/prisma/client";
 
-export const FormsSubClientPage = ({ form }: { form: FormResponse }) => {
+export const FormsSubClientPage = ({
+  form,
+  visits,
+}: {
+  form: FormResponse;
+  visits: number;
+}) => {
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab");
   const router = useRouter();
@@ -33,10 +40,10 @@ export const FormsSubClientPage = ({ form }: { form: FormResponse }) => {
   };
 
   return (
-    <main className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-2">
-          <span className="text-lg font-bold">{form.title}</span>
+    <main data-full-width className="space-y-6">
+      <div className="flex flex-wrap justify-between items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-lg font-bold truncate">{form.title}</span>
           <span className="text-muted-foreground font-medium">
             {capitalizeFirstChar(form.status.toLocaleLowerCase())}
           </span>
@@ -68,12 +75,11 @@ export const FormsSubClientPage = ({ form }: { form: FormResponse }) => {
               Submissions{" "}
               <span className="text-muted-foreground">{form.total}</span>
             </TabsTrigger>
-            <TabsTrigger value="insight">Insights</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
       {activeTab === "submissions" ? (
-        <SubmissionsTab form={form} />
+        <SubmissionsTab form={form} visits={visits} />
       ) : (
         <InsightTab />
       )}

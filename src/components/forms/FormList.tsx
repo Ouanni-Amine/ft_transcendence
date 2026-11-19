@@ -113,8 +113,8 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
-        <div className="flex gap-2 items-center">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex w-full md:w-fit gap-2 items-center">
           <Input
             placeholder="Search..."
             value={val ?? ""}
@@ -154,7 +154,7 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
             <TooltipContent>Sort by creation date</TooltipContent>
           </Tooltip>
         </div>
-        <div className="flex h-9 items-center gap-0.5 rounded-lg bg-muted p-1">
+        <div className="flex h-9 w-full sm:w-fit items-center gap-0.5 rounded-lg bg-muted p-1">
           {statusArr.map((status) => {
             const isActive = pressedFilter[status];
 
@@ -168,7 +168,7 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
                   updateUrl("status", status);
                 }}
                 className={cn(
-                  "relative inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-all",
+                  "relative flex h-7 flex-1 sm:flex-none justify-center items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-all",
                   "text-muted-foreground hover:text-foreground",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   "disabled:cursor-default",

@@ -1,4 +1,5 @@
 import { iconClass } from "@/components/forms/edit-form/QuestionCard";
+import { TYPE_INFO } from "@/components/forms/edit-form/QuestionTypeSelector";
 import { InputCustom } from "@/components/ui-custom/InputCustom";
 import { Button } from "@/components/ui/button";
 import { cn, timeAgo } from "@/lib/utils";
@@ -6,30 +7,40 @@ import { FormResponse } from "@/server/actions/form.actions";
 import {
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
-  Check,
+  Calendar,
   Download,
   Search,
-  X,
 } from "lucide-react";
-import React, { useState, useTransition } from "react";
+import React, { JSX, useState, useTransition } from "react";
 
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
-  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Answer } from "@/generated/prisma/client";
+import { Answer, QuestionType } from "@/generated/prisma/client";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 
-const StatCard = ({ title, value }: { title: string; value: string }) => {
+const StatCard = ({
+  title,
+  value,
+  className,
+}: {
+  title: string;
+  value: string;
+  className?: string;
+}) => {
   return (
-    <div className="flex p-4 flex-col gap-0.5 border rounded-lg w-full">
+    <div
+      className={cn(
+        "flex p-2 md:p-4 flex-col gap-0.5 border rounded-sm md:rounded-md w-full",
+        className,
+      )}
+    >
       <span className="text-muted-foreground font-medium">{title}</span>
       <span className="font-bold text-lg">{value}</span>
     </div>
@@ -43,17 +54,22 @@ const showAnswer = (answer?: Answer) => {
   return answer.value || "—";
 };
 
-export const SubmissionsTab = ({ form }: { form: FormResponse }) => {
+const getIcon = (type: QuestionType): JSX.Element => {
+  const Icon = TYPE_INFO[type].icon;
+  return <Icon className="size-4 shrink-0 text-muted-foreground" />;
+};
+
+export const SubmissionsTab = ({
+  form,
+  visits,
+}: {
+  form: FormResponse;
+  visits: number;
+}) => {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [activeQuestionIds, setAciveQuestions] = useState<
-    Record<string, boolean>
-  >(Object.fromEntries(form.questions.map((q) => [q.id, true])));
   const [search, setSearch] = useState("");
 
-  const activeQuestions = form.questions.filter(
-    (question) => activeQuestionIds[question.id],
-  );
   const filterDate = searchParams.get("date");
 
   const initialDate: "asc" | "desc" = filterDate === "asc" ? "asc" : "desc";
@@ -88,21 +104,26 @@ export const SubmissionsTab = ({ form }: { form: FormResponse }) => {
     });
   };
 
+  const rate =
+    visits > 0 ? Math.min(100, Math.round((form.total / visits) * 100)) : 0;
+
   return (
-    <section className={cn("space-y-6", filtering && "opacity-50")}>
-      <div className="flex flex-row gap-2 w-full">
+    <section className={cn("space-y-6 min-w-0", filtering && "opacity-50")}>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 w-full">
         <StatCard value={String(form.total)} title="Submissions" />
         <StatCard value={String(form.last7days)} title="Last 7 days" />
-        <StatCard value={"86%"} title="Completions" />
+        <StatCard value={`${String(rate)}%`} title="Completions" />
         <StatCard
+        className="hidden md:flex"
           value={
             form.lastSubmission ? `${timeAgo(form.lastSubmission)} ago` : "—"
           }
           title="Last submission"
         />
+        <StatCard value={String(visits)} title="Visits" />
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex  items-center justify-between gap-2">
         <InputCustom
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -113,6 +134,7 @@ export const SubmissionsTab = ({ form }: { form: FormResponse }) => {
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
+            className="bg-accent"
             onClick={() => {
               const next = dateFilter === "desc" ? "asc" : "desc";
               setDateFilter(next);
@@ -121,11 +143,11 @@ export const SubmissionsTab = ({ form }: { form: FormResponse }) => {
           >
             {dateFilter === "desc" ? (
               <>
-                <ArrowUpWideNarrow /> Latest
+                <ArrowUpWideNarrow /> <span className="hidden md:flex">Latest</span>
               </>
             ) : (
               <>
-                <ArrowDownWideNarrow /> Oldest
+                <ArrowDownWideNarrow /> <span className="hidden md:flex">Oldest</span>
               </>
             )}
           </Button>
@@ -136,41 +158,22 @@ export const SubmissionsTab = ({ form }: { form: FormResponse }) => {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-sm text-muted-foreground">Columns</span>
-        {form.questions.map((question) => {
-          const active = activeQuestionIds[question.id];
-          return (
-            <button
-              key={question.id}
-              type="button"
-              onClick={() =>
-                setAciveQuestions({
-                  ...activeQuestionIds,
-                  [question.id]: !active,
-                })
-              }
-              className={cn(
-                "inline-flex h-7 max-w-48 items-center gap-1 rounded-full border px-3 text-sm transition-colors",
-                active
-                  ? "border-transparent bg-foreground text-background"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              <span className="truncate">{question.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="rounded-lg border overflow-hidden ">
+      <div className="-mx-5 md:-mx-8 overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="bg-accent/50">
-              <TableHead className="py-4">Submitted</TableHead>
-              {activeQuestions.map((question) => (
-                <TableHead key={question.id}>
-                  {question.label} {question.required ? "*" : ""}
+            <TableRow className="font-bold">
+              <TableHead className="py-4 border-r font-semibold">
+                {" "}
+                <span className="flex items-center gap-2">
+                  <Calendar className="size-4 shrink-0 text-muted-foreground" />
+                  Submited
+                </span>
+              </TableHead>
+              {form.questions.map((question) => (
+                <TableHead key={question.id} className="border-r font-semibold">
+                  <span className="flex items-center gap-2">
+                    {getIcon(question.type)} {question.label}
+                  </span>
                   {question.deletedAt ? "(Deleted)" : ""}
                 </TableHead>
               ))}
@@ -179,19 +182,18 @@ export const SubmissionsTab = ({ form }: { form: FormResponse }) => {
           <TableBody>
             {filteredSubmissions.map((submission) => (
               <TableRow key={submission.id} className="cursor-pointer">
-                <TableCell>{timeAgo(submission.submittedAt)} ago</TableCell>
-                {activeQuestions.map((question, index) => {
+                <TableCell className="border-r">
+                  {timeAgo(submission.submittedAt)} ago
+                </TableCell>
+                {form.questions.map((question, index) => {
                   const answer = submission.answers.find(
                     (a) => a.questionId === question.id,
                   );
-                  if (!answer)
-                    return (
-                      <TableCell className="py-4" key={index}>
-                        —
-                      </TableCell>
-                    );
                   return (
-                    <TableCell className="py-4" key={answer.id}>
+                    <TableCell
+                      className="py-4 border-r"
+                      key={answer ? answer.id : index}
+                    >
                       {showAnswer(answer)}
                     </TableCell>
                   );

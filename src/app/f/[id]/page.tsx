@@ -20,7 +20,7 @@ export default async function SubmitFormPage({
     if (form.status == "DRAFT") return <FormNotFound />;
     if (form.status == "CLOSED") return <FormStopped title={form.title} />;
   }
-
+  
 
   return (
     <div className="">

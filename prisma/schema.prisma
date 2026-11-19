@@ -79,11 +79,11 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  accounts             Account[]
-  memberships          OrgMember[]
-  forms                Form[]
-  notifications        Notification[]
-  notificationPrefs    NotificationPreference[]
+  accounts          Account[]
+  memberships       OrgMember[]
+  forms             Form[]
+  notifications     Notification[]
+  notificationPrefs NotificationPreference[]
 }
 
 model Account {
@@ -162,6 +162,7 @@ model Form {
   createdBy    User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
   questions    Question[]
   submissions  Submission[]
+  insights     Insights?
 }
 
 model Question {
@@ -216,10 +217,25 @@ model Answer {
   valueJson    Json?
   createdAt    DateTime @default(now())
 
-  submission Submission  @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  question   Question    @relation(fields: [questionId], references: [id], onDelete: NoAction)
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  question   Question   @relation(fields: [questionId], references: [id], onDelete: NoAction)
 
   @@unique([submissionId, questionId])
+}
+
+// ---------------------------------------------------------------------------
+// Insights
+// ---------------------------------------------------------------------------
+
+model Insights {
+  id        String   @id @default(cuid())
+  formId    String   @unique
+  visits    Int      @default(0)
+  completed Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  form Form @relation(fields: [formId], references: [id], onDelete: Cascade)
 }
 
 // ---------------------------------------------------------------------------
