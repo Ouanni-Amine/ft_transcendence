@@ -1,3 +1,4 @@
+import "server-only";
 import { headers } from "next/headers";
 
 const MAX_PER_MINUTE = 5;
