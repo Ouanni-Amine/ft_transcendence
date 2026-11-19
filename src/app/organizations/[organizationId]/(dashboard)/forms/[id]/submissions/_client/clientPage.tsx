@@ -3,15 +3,11 @@
 import { Button } from "@/components/ui/button";
 import { capitalizeFirstChar } from "@/lib/utils";
 import { FormResponse } from "@/server/actions/form.actions";
-import { ExternalLink, ScanSearch } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useState, useTransition } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SubmissionsTab from "./SubmissionsTab";
-import InsightTab from "./InsightTab";
 import CopyButton from "@/components/ui-custom/CopyButton";
 import Link from "next/link";
-import { Insights } from "@/generated/prisma/client";
 
 export const FormsSubClientPage = ({
   form,
@@ -20,25 +16,6 @@ export const FormsSubClientPage = ({
   form: FormResponse;
   visits: number;
 }) => {
-  const searchParams = useSearchParams();
-  const tab = searchParams.get("tab");
-  const router = useRouter();
-  const [transition, startTrasnition] = useTransition();
-  const [activeTab, setActiveTab] = useState<string>(tab ?? "submissions");
-  const pathname = usePathname();
-
-  const updateUrl = (key: string, value: string) => {
-    const params = new URLSearchParams(searchParams);
-    if (value === "" || value === "ALL") params.delete(key);
-    else params.set(key, value);
-
-    if (key !== "page") params.delete("page");
-
-    startTrasnition(() => {
-      router.push(pathname + "?" + params.toString());
-    });
-  };
-
   return (
     <main data-full-width className="space-y-6">
       <div className="flex flex-wrap justify-between items-center gap-2">
@@ -63,13 +40,7 @@ export const FormsSubClientPage = ({
       </div>
 
       <div className="flex items-center gap-2 border-b">
-        <Tabs
-          defaultValue="submissions"
-          onValueChange={(v) => {
-            setActiveTab(v);
-            updateUrl("tab", v);
-          }}
-        >
+        <Tabs value="submissions">
           <TabsList variant="line" className="px-0">
             <TabsTrigger value="submissions" className="px-0">
               Submissions{" "}
@@ -78,11 +49,7 @@ export const FormsSubClientPage = ({
           </TabsList>
         </Tabs>
       </div>
-      {activeTab === "submissions" ? (
-        <SubmissionsTab form={form} visits={visits} />
-      ) : (
-        <InsightTab />
-      )}
+      <SubmissionsTab form={form} visits={visits} />
     </main>
   );
 };
