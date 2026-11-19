@@ -16,11 +16,11 @@ import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { toast } from "sonner";
 import { FieldElement } from "./responses/FieldElement";
-import { Input } from "../ui/input";
-import { H_POT } from "@/lib/constants";
+import { H_POT, OPENED_AT } from "@/lib/constants";
 
 const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
   const countRef = useRef<boolean>(false);
+  const timeRef = useRef(0);
   const qRef = useRef<Record<string, HTMLDivElement | null>>({});
   const searchParams = useSearchParams();
   const preview = searchParams.get("preview");
@@ -76,6 +76,7 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
 
     const submitedAnswers = { ...answers };
     if (fName.length > 0) submitedAnswers[H_POT] = fName;
+    submitedAnswers[OPENED_AT] = String(Date.now() - timeRef.current);
     const { ok, error } = await saveSubmission(form.id, submitedAnswers);
     if (!ok) {
       toast.error(error);
@@ -88,6 +89,10 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
     }
     setIsSubmitting(false);
   };
+
+  useEffect(() => {
+    timeRef.current = Date.now();
+  }, []);
 
   useEffect(() => {
     const updateInsight = async () => {

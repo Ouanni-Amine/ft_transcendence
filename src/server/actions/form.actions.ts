@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { EditableQuestion } from "@/types/forms.types";
 import { getCurrentUserId } from "@/_temp_utils_/auth";
-import { H_POT } from "@/lib/constants";
+import { H_POT, OPENED_AT } from "@/lib/constants";
 
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
@@ -347,6 +347,8 @@ export const saveSubmission = async (
   answers_: Record<string, string | string[]>,
 ) => {
   if (answers_[H_POT]) return { ok: true };
+  const duration = Number(answers_[OPENED_AT]);
+  if (!duration || duration < 3000) return { ok: true };
 
   try {
     const form = await prisma.form.findUnique({
