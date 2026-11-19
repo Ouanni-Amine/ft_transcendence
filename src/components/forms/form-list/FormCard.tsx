@@ -86,20 +86,7 @@ const FormCard = ({
     DRAFT: {
       label: "Publish",
       next: "PUBLISHED",
-      action: (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant={"ghost"}
-              size="icon"
-              onClick={() => handleUpdateStatus("PUBLISHED")}
-            >
-              <ArrowUp />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Publish form</TooltipContent>
-        </Tooltip>
-      ),
+      action: <></>,
     },
     PUBLISHED: {
       label: "Close form",

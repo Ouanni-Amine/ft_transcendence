@@ -179,7 +179,7 @@ export const QuestionCard = ({
             className={cn(error ? "placeholder:text-red-200" : "")}
           />
           {question.required && (
-            <span className="flex items-center justify-center shrink-0 w-4 h-4 bg-gray-300 rounded-full  ">
+            <span className="flex items-center justify-center shrink-0 w-4 h-4 bg-foreground/70 text-background rounded-full  ">
               <Asterisk className="size-3" />
             </span>
           )}

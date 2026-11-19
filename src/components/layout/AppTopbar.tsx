@@ -7,6 +7,7 @@ import { ChevronRight, Menu, Moon, PanelLeft, Sun } from "lucide-react";
 import { FormStatusBadge } from "./FormStatusBadge";
 import type { AppShellProps } from "./types";
 import TopBarFormActions from "../forms/edit-form/TopBarFormActions";
+import { Button } from "../ui/button";
 
 type AppTopbarProps = Pick<
   AppShellProps,
@@ -33,7 +34,6 @@ export function AppTopbar({
   onToggleNavigation,
 }: AppTopbarProps) {
   const pathname = usePathname();
-  const { resolvedTheme, setTheme } = useTheme();
   const segments = pathname.split("/").filter(Boolean);
   const crumbs: Crumb[] = [];
 

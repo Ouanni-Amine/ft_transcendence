@@ -9,14 +9,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Link as LinkIcon, Plus } from "lucide-react";
+import CopyButton from "@/components/ui-custom/CopyButton";
 
 export const TopBarFormActions = () => {
   const { actions } = useForm();
 
   if (!actions) return null;
 
-  // Forms list: just a "New form" button
   if (actions.page === "list")
     return (
       <Button
@@ -32,6 +32,7 @@ export const TopBarFormActions = () => {
   // Editor: Save, Publish, Preview
   const saveButton = (
     <Button
+      size={"sm"}
       onClick={() => actions.onSave()}
       disabled={actions.saving}
       className="font-semibold"
@@ -44,6 +45,7 @@ export const TopBarFormActions = () => {
   const publishButton =
     actions.status == "PUBLISHED" ? (
       <Button
+        size={"sm"}
         variant={"ghost"}
         onClick={() => actions.onUnpublish()}
         disabled={actions.publishing}
@@ -104,16 +106,14 @@ export const TopBarFormActions = () => {
 
       <div className="hidden items-center gap-0 md:flex">
         <span className="mr-2 flex items-center gap-1.5 text-sm text-muted-foreground">
-          <span
-            className={
-              actions.isDirty
-                ? "size-1.5 rounded-full bg-amber-500"
-                : "size-1.5 rounded-full bg-green-500"
-            }
-          />
-          {actions.isDirty ? "Unsaved changes" : "Saved"}
+          {actions.isDirty ? "Unsaved changes" : ""}
         </span>
-        <Button variant="ghost" className="font-semibold" asChild>
+
+        <CopyButton
+          textToCopy={`${process.env.NEXT_PUBLIC_URL}/f/${actions.formId}`}
+          icon={<LinkIcon />}
+        />
+        <Button size={"sm"} variant="ghost" className="font-semibold" asChild>
           <Link href={`/f/${actions.formId}?preview=1`} target="_blank">
             Preview
           </Link>

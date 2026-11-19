@@ -10,6 +10,8 @@ import { revalidatePath } from "next/cache";
 import { EditableQuestion } from "@/types/forms.types";
 import { getCurrentUserId } from "@/_temp_utils_/auth";
 import { H_POT, OPENED_AT } from "@/lib/constants";
+import { headers } from "next/headers";
+import { isRateLimited } from "../rate-limit/rateLimiter";
 
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
@@ -189,10 +191,13 @@ export type FormWithQuestions = Prisma.FormGetPayload<{
 
 export const getFormById = async (
   formId: string,
+  needAuth = true,
 ): Promise<FormWithQuestions | null> => {
-  const userId = await getCurrentUserId();
-  // also check if the user on that organization and has the right to view
-  if (!userId) return null;
+  if (needAuth) {
+    const userId = await getCurrentUserId();
+    // also check if the user on that organization and has the right to view
+    if (!userId) return null;
+  }
   try {
     const form = await prisma.form.findUnique({
       where: {
@@ -348,7 +353,11 @@ export const saveSubmission = async (
 ) => {
   if (answers_[H_POT]) return { ok: true };
   const duration = Number(answers_[OPENED_AT]);
-  if (!duration || duration < 3000) return { ok: true };
+  if (!duration || duration < 1000) return { ok: true };
+
+  const blocked = await isRateLimited(formId);
+  if (blocked)
+    return { ok: false, error: "Too many attemps please try again later" };
 
   try {
     const form = await prisma.form.findUnique({
