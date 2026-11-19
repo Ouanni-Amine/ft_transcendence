@@ -3,15 +3,29 @@ import { TYPE_INFO } from "@/components/forms/edit-form/QuestionTypeSelector";
 import { InputCustom } from "@/components/ui-custom/InputCustom";
 import { Button } from "@/components/ui/button";
 import { cn, timeAgo } from "@/lib/utils";
-import { FormResponse } from "@/server/actions/form.actions";
+import { deleteSubmission, FormResponse } from "@/server/actions/form.actions";
 import {
   ArrowDownWideNarrow,
+  ArrowLeft,
   ArrowUpWideNarrow,
   Calendar,
   Download,
+  File,
   Search,
+  Trash,
 } from "lucide-react";
-import React, { JSX, useState, useTransition } from "react";
+import React, { JSX, useEffect, useState, useTransition } from "react";
+
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
 
 import {
   Table,
@@ -21,9 +35,136 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Answer, QuestionType } from "@/generated/prisma/client";
+import {
+  Answer,
+  Question,
+  QuestionType,
+  Submission,
+} from "@/generated/prisma/client";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
+import { useConfirm } from "@/components/ui-custom/ConfirmationModal";
+import { toast } from "sonner";
+import { Spinner } from "@/components/ui/spinner";
+
+const showAnswer = (answer?: Answer) => {
+  if (!answer) return "—";
+  if (answer.valueJson) return (answer.valueJson as string[]).join(", ");
+  if (answer.valueNumber !== null) return answer.valueNumber; // keeps 0
+  return answer.value || "—";
+};
+
+const SubmissionDetails = ({
+  form,
+  questions,
+  answers,
+  setAnswers,
+  setDeleted,
+}: {
+  setAnswers: (a: FormResponse["submissions"][number] | null) => void;
+  form: FormResponse;
+  questions: FormResponse["questions"];
+  answers: FormResponse["submissions"][number] | null;
+  setDeleted: (id: string | null) => void;
+}) => {
+  const { confirmAction, ConfirmationDialog } = useConfirm({
+    text: "Are you sure you want to delete this submissions?",
+  });
+
+  const [deleting, setDeleting] = useState(false);
+
+  const answersStrings = questions.map((question) => {
+    const answer = answers?.answers.find(
+      (answer) => answer.questionId === question.id,
+    );
+    return showAnswer(answer);
+  });
+
+  const handleDelete = async () => {
+    const ok = await confirmAction();
+    if (ok) {
+      const id = answers?.id;
+      if (!id) return;
+      setDeleted(id);
+      setDeleting(true);
+      const res = await deleteSubmission(id);
+      if (!res) toast.error("Can not delete this submission");
+      setAnswers(null);
+      setDeleted(null);
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <Drawer
+      direction="right"
+      open={answers !== null}
+      onOpenChange={(v) => {
+        if (!v) setAnswers(null);
+      }}
+    >
+      {ConfirmationDialog}
+      <DrawerContent className="rounded-none data-[vaul-drawer-direction=right]:rounded-none">
+        <DrawerHeader className="border-b">
+          <div className="flex items-center gap-2">
+            <DrawerClose asChild>
+              <Button variant="ghost" size="icon-sm">
+                <ArrowLeft />
+              </Button>
+            </DrawerClose>
+            <div className="min-w-0 text-left">
+              <DrawerTitle className="truncate">
+                {form.title || "Untitled"}
+              </DrawerTitle>
+              <DrawerDescription>Submission details</DrawerDescription>
+            </div>
+          </div>
+        </DrawerHeader>
+
+        <div className="flex-1 overflow-y-auto px-4">
+          <dl className="divide-y">
+            {questions.map((question, index) => {
+              const empty = answersStrings[index] === "—";
+              return (
+                <div key={question.id} className="flex flex-col gap-1.5 py-4">
+                  <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                    {getIcon(question.type)}
+                    <span className="truncate">{question.label}</span>
+                    {question.deletedAt && (
+                      <span className="text-xs">(Deleted)</span>
+                    )}
+                  </dt>
+                  <dd
+                    className={cn(
+                      "wrap-break-words",
+                      empty ? "text-muted-foreground" : "font-medium",
+                    )}
+                  >
+                    {answersStrings[index]}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+
+        <DrawerFooter className="flex-row justify-between border-t">
+          <Button
+            onClick={handleDelete}
+            variant="ghost"
+            disabled={deleting}
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          >
+            {deleting ? <Spinner /> : <Trash />} Delete
+          </Button>
+          <DrawerClose asChild>
+            <Button variant="outline">Close</Button>
+          </DrawerClose>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
+  );
+};
 
 const StatCard = ({
   title,
@@ -47,13 +188,6 @@ const StatCard = ({
   );
 };
 
-const showAnswer = (answer?: Answer) => {
-  if (!answer) return "—";
-  if (answer.valueJson) return (answer.valueJson as string[]).join(", ");
-  if (answer.valueNumber !== null) return answer.valueNumber; // keeps 0
-  return answer.value || "—";
-};
-
 const getIcon = (type: QuestionType): JSX.Element => {
   const Icon = TYPE_INFO[type].icon;
   return <Icon className="size-4 shrink-0 text-muted-foreground" />;
@@ -70,6 +204,10 @@ export const SubmissionsTab = ({
   const router = useRouter();
   const [search, setSearch] = useState("");
 
+  const [activeSubmission, setActiveSubmission] = useState<
+    FormResponse["submissions"][number] | null
+  >(null);
+
   const filterDate = searchParams.get("date");
 
   const initialDate: "asc" | "desc" = filterDate === "asc" ? "asc" : "desc";
@@ -78,9 +216,10 @@ export const SubmissionsTab = ({
   const [filtering, startTranition] = useTransition();
   const pathname = usePathname();
 
+  const [deletedId, setDeletedId] = useState<string | null>(null);
+
   const query = search.trim().toLowerCase();
 
-  // Keep a submission if at least one of its answers contains the search text
   const filteredSubmissions = form.submissions.filter((submission) => {
     if (query === "") return true;
     return submission.answers.some((answer) => {
@@ -109,12 +248,19 @@ export const SubmissionsTab = ({
 
   return (
     <section className={cn("space-y-6 min-w-0", filtering && "opacity-50")}>
+      <SubmissionDetails
+        setDeleted={setDeletedId}
+        setAnswers={setActiveSubmission}
+        form={form}
+        questions={form.questions}
+        answers={activeSubmission}
+      />
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 w-full">
         <StatCard value={String(form.total)} title="Submissions" />
         <StatCard value={String(form.last7days)} title="Last 7 days" />
         <StatCard value={`${String(rate)}%`} title="Completions" />
         <StatCard
-        className="hidden md:flex"
+          className="hidden md:flex"
           value={
             form.lastSubmission ? `${timeAgo(form.lastSubmission)} ago` : "—"
           }
@@ -143,11 +289,13 @@ export const SubmissionsTab = ({
           >
             {dateFilter === "desc" ? (
               <>
-                <ArrowUpWideNarrow /> <span className="hidden md:flex">Latest</span>
+                <ArrowUpWideNarrow />{" "}
+                <span className="hidden md:flex">Latest</span>
               </>
             ) : (
               <>
-                <ArrowDownWideNarrow /> <span className="hidden md:flex">Oldest</span>
+                <ArrowDownWideNarrow />{" "}
+                <span className="hidden md:flex">Oldest</span>
               </>
             )}
           </Button>
@@ -181,7 +329,14 @@ export const SubmissionsTab = ({
           </TableHeader>
           <TableBody>
             {filteredSubmissions.map((submission) => (
-              <TableRow key={submission.id} className="cursor-pointer">
+              <TableRow
+                key={submission.id}
+                className={cn(
+                  "cursor-pointer",
+                  submission.id === deletedId && "opacity-15 blur-3xl",
+                )}
+                onClick={() => setActiveSubmission(submission)}
+              >
                 <TableCell className="border-r">
                   {timeAgo(submission.submittedAt)} ago
                 </TableCell>
@@ -191,7 +346,7 @@ export const SubmissionsTab = ({
                   );
                   return (
                     <TableCell
-                      className="py-4 border-r"
+                      className="py-4 border-r max-w-12 overflow-hidden truncate"
                       key={answer ? answer.id : index}
                     >
                       {showAnswer(answer)}

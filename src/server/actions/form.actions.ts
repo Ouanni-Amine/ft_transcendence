@@ -505,3 +505,24 @@ export const getFormResponses = async (formId: string, filterDate: string) => {
     return null;
   }
 };
+
+export const deleteSubmission = async (submissionId: string) => {
+  const userId = await getCurrentUserId();
+  if (!userId) return false;
+  // also check organization permission //
+
+  try {
+    await prisma.submission.delete({
+      where: {
+        id: submissionId,
+      },
+    });
+    revalidatePath(
+      "/organizations/[organizationId]/(dashboard)/forms/[id]/submissions", 'page'
+    );
+    return true;
+  } catch (error) {
+    console.log(error);
+    return false;
+  }
+};
