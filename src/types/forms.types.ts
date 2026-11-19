@@ -11,3 +11,5 @@ export type EditableQuestion = {
   options: string[];
   placeholder: string;
 };
+
+export const PAGE_SIZE = 20;

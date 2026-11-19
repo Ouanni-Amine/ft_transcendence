@@ -18,6 +18,7 @@ export const validateQuestion = (questions: EditableQuestion[]) => {
     return false;
   };
 
+
   const result: Record<string, string> = {};
   for (const question of questions) {
     if (question.label.trim().length == 0) {
@@ -49,3 +50,13 @@ export const getDiffDate = (date1: Date, date2: Date) => {
   const diffInDays = Math.round(diffInMs / (1000 * 60 * 60 * 24));
   return diffInDays;
 };
+
+export const shortAge = (days: number) =>
+  days < 7
+    ? `${days}d`
+    : days < 30
+      ? `${Math.floor(days / 7)}w`
+      : `${Math.floor(days / 30)}mo`;
+
+export const capitalizeFirstChar = (str: string) =>
+  str.charAt(0).toUpperCase() + str.slice(1);
