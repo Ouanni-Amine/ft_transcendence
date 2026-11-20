@@ -1,10 +1,10 @@
 "use server";
 
-import { cookies } from "next/headers";
-import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/prisma";
 import { organizationSchema } from "@/schemas/organization.schema";
 import type { OrganizationInput } from "@/schemas/organization.schema";
+import { getCurrentUserId } from "@/lib/auth";
+import { requireAdmin } from "@/lib/permissions";
 
 type OrganizationRole = "ADMIN" | "EDITOR";
 
@@ -20,39 +20,6 @@ type MyOrganization = {
 export type GetMyOrganizationsResult =
   | { success: true; data: MyOrganization[] }
   | { success: false; message: string };
-
-async function getCurrentUserId() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("token")?.value;
-  if (!token) return null;
-
-  try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET as string);
-
-    if (typeof payload === "string" || typeof payload.userId !== "string")
-      return null;
-
-    return payload.userId;
-  } catch {
-    return null;
-  }
-}
-
-async function requireAdmin(organizationId: string) {
-  const userId = await getCurrentUserId();
-  if (!userId) return { error: "Not authenticated" };
-
-  const membership = await prisma.orgMember.findUnique({
-    where: { userId_organizationId: { userId, organizationId } },
-    select: { role: true },
-  });
-
-  if (!membership || membership.role !== "ADMIN") {
-    return { error: "Not allowed" };
-  }
-
-  return { userId };
-}
 
 export async function handleCreateOrganization(input: OrganizationInput) {
   try {
