@@ -100,6 +100,26 @@ services:
         condition: service_healthy
     networks:
       - transcendence
+  
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.1
+    container_name: transcendence-nginx-exporter
+    restart: on-failure
+    command:
+      - "--nginx.scrape-uri=http://nginx:8080/stub_status"
+    networks:
+      - transcendence
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.29.1
+    container_name: transcendence-blackbox-exporter
+    restart: on-failure
+    command:
+      - "--config.file=/etc/blackbox/blackbox.yml"
+    volumes:
+      - ./monitoring/blackbox:/etc/blackbox:ro
+    networks:
+      - transcendence
 volumes:
   postgres_data:
   prometheus_data:
