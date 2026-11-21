@@ -247,33 +247,36 @@ export const SubmissionsTab = ({
     visits > 0 ? Math.min(100, Math.round((form.total / visits) * 100)) : 0;
 
   const handleExport = () => {
-    // Wrap every cell in quotes ("" inside = an escaped quote),
-    // so commas and line breaks in answers don't break the columns
-    const cell = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const submissions = form.submissions.map((submission) => {
+      const answers: Record<string, string | number | string[] | null> = {};
 
-    // First row: the column names
-    const header = ["Submitted at", ...form.questions.map((q) => q.label)];
+      for (const question of form.questions) {
+        const answer = submission.answers.find(
+          (a) => a.questionId === question.id,
+        );
 
-    // One row per submission, one column per question
-    const rows = form.submissions.map((submission) => [
-      new Date(submission.submittedAt).toLocaleString(),
-      ...form.questions.map((question) => {
-        const answer = submission.answers.find((a) => a.questionId === question.id);
-        if (!answer) return "";
-        if (answer.valueJson) return (answer.valueJson as string[]).join("; ");
-        if (answer.valueNumber !== null) return answer.valueNumber;
-        return answer.value;
-      }),
-    ]);
+        if (!answer) answers[question.label] = null;
+        else if (answer.valueJson)
+          answers[question.label] = answer.valueJson as string[];
+        else if (answer.valueNumber !== null)
+          answers[question.label] = answer.valueNumber;
+        else answers[question.label] = answer.value;
+      }
 
-    const csv = [header, ...rows]
-      .map((row) => row.map(cell).join(","))
-      .join("\n");
+      return { submittedAt: submission.submittedAt, answers };
+    });
+
+    const data = {
+      form: form.title,
+      exportedAt: new Date(),
+      total: submissions.length,
+      submissions,
+    };
 
     downloadFile({
-      data: "\uFEFF" + csv, // tells Excel the file is UTF-8 (accents, emojis)
-      fileName: `submissions-${form.title}.csv`,
-      mimeType: "text/csv",
+      data: JSON.stringify(data, null, 2), // 2 = indent, so it's readable
+      fileName: `submissions-${form.title}.json`,
+      mimeType: "application/json",
     });
   };
 
