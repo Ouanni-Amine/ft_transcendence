@@ -44,9 +44,33 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+  
+  prometheus:
+    image: prom/prometheus:v3.13.3
+    container_name: transcendence-prometheus
+    restart: on-failure
+    ports:
+      - "127.0.0.1:9090:9090"   # TEMPORARY: remove when Grafana is behind nginx
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    networks:
+      - transcendence
 
+  node-exporter:
+    image: prom/node-exporter:v1.11.1
+    container_name: transcendence-node-exporter
+    restart: on-failure
+    pid: host
+    command:
+      - "--path.rootfs=/host"
+    volumes:
+      - /:/host:ro
+    networks:
+      - transcendence
 volumes:
   postgres_data:
+  prometheus_data:
 
 networks:
   transcendence:
