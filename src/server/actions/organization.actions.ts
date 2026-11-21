@@ -5,30 +5,19 @@ import { organizationSchema } from "@/schemas/organization.schema";
 import type { OrganizationInput } from "@/schemas/organization.schema";
 import { getCurrentUserId } from "@/lib/auth";
 import { requireAdmin } from "@/lib/permissions";
+
 import {
+  OrganizationSummary,
+  MyOrganization,
+  OrganizationInvitationItem,
   ActionResult,
   MembershipResult,
   GetMembersData,
 } from "@/types/organization.types";
 
-import { OrganizationInvitationItem } from "@/types/organization.types";
-
-type OrganizationRole = "ADMIN" | "EDITOR";
-
-type MyOrganization = {
-  id: string;
-  name: string;
-  description: string | null;
-  role: OrganizationRole;
-  memberCount: number;
-  formCount: number;
-};
-
-export type GetMyOrganizationsResult =
-  | { success: true; data: MyOrganization[] }
-  | { success: false; message: string };
-
-export async function handleCreateOrganization(input: OrganizationInput) {
+export async function handleCreateOrganization(
+  input: OrganizationInput,
+): Promise<ActionResult<OrganizationSummary>> {
   try {
     const userId = await getCurrentUserId();
     if (!userId) return { success: false, message: "Not authenticated" };
@@ -57,7 +46,6 @@ export async function handleCreateOrganization(input: OrganizationInput) {
     return {
       success: true,
       data: organization,
-      message: "Organization created",
     };
   } catch (error: any) {
     console.error("handleCreateOrganization:", error);
@@ -68,7 +56,7 @@ export async function handleCreateOrganization(input: OrganizationInput) {
 export async function handleUpdateOrganization(
   organizationId: string,
   input: OrganizationInput,
-) {
+): Promise<ActionResult<OrganizationSummary>> {
   try {
     const access = await requireAdmin(organizationId);
     if (!access.success) return { success: false, message: access.message };
@@ -90,7 +78,6 @@ export async function handleUpdateOrganization(
     return {
       success: true,
       data: organization,
-      message: "Organization updated",
     };
   } catch (error: any) {
     if (error?.code === "P2025") {
@@ -101,14 +88,16 @@ export async function handleUpdateOrganization(
   }
 }
 
-export async function handleDeleteOrganization(organizationId: string) {
+export async function handleDeleteOrganization(
+  organizationId: string,
+): Promise<ActionResult<null>> {
   try {
     const access = await requireAdmin(organizationId);
     if (!access.success) return { success: false, message: access.message };
 
     await prisma.organization.delete({ where: { id: organizationId } });
 
-    return { success: true, message: "Organization deleted" };
+    return { success: true, data: null };
   } catch (error: any) {
     if (error?.code === "P2025") {
       return { success: false, message: "Organization not found" };
@@ -118,7 +107,9 @@ export async function handleDeleteOrganization(organizationId: string) {
   }
 }
 
-export async function handleGetMyOrganizations(): Promise<GetMyOrganizationsResult> {
+export async function handleGetMyOrganizations(): Promise<
+  ActionResult<MyOrganization[]>
+> {
   try {
     const userId = await getCurrentUserId();
     if (!userId) return { success: false, message: "Not authenticated" };
@@ -139,7 +130,7 @@ export async function handleGetMyOrganizations(): Promise<GetMyOrganizationsResu
       orderBy: { createdAt: "desc" },
     });
 
-    const organizations: MyOrganization[] = memberships.map((m) => ({
+    const organizations = memberships.map((m) => ({
       id: m.organization.id,
       name: m.organization.name,
       description: m.organization.description,

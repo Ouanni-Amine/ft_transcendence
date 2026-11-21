@@ -1,7 +1,8 @@
 import { getCurrentUserId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ActionResult } from "@/types/organization.types";
 
-export async function requireAdmin(organizationId: string) {
+export async function requireAdmin(organizationId: string): Promise<ActionResult<{ userId: string }>> {
   const userId = await getCurrentUserId();
   if (!userId) return { success: false, message: "Not authenticated" };
 
@@ -14,5 +15,5 @@ export async function requireAdmin(organizationId: string) {
     return { success: false, message: "Not allowed" };
   }
 
-  return { success: true, userId };
+  return { success: true, data: { userId }  };
 }

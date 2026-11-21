@@ -4,6 +4,21 @@ export type ActionResult<T> =
   | { success: true; data: T }
   | { success: false; message: string };
 
+export type OrganizationSummary = {
+  id: string;
+  name: string;
+  description: string | null;
+};
+
+export type MyOrganization = {
+  id: string;
+  name: string;
+  description: string | null;
+  role: OrganizationRole;
+  memberCount: number;
+  formCount: number;
+};
+
 export type MembershipResult =
   | { success: true; userId: string; role: OrganizationRole }
   | { success: false; message: string };
