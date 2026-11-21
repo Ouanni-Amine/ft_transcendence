@@ -1,6 +1,6 @@
 // Adds 5 bigger forms (every question type, many options, real answers)
-// to organization "1", dated today.
-// Run with: npx tsx prisma/seed-complex.ts
+// to an organization, dated today.
+// Run with: npx tsx prisma/seed-complex.ts <organizationId> <userId>
 //
 // Safe to run many times: a form is skipped if its title already exists.
 
@@ -13,8 +13,14 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
 });
 
-const ORG_ID = "1";
-const CREATORS = ["1", "2", "3", "4", "5"];
+// Usage: npx tsx prisma/seed-complex.ts <organizationId> <userId>
+// (IDs change after a database reset, so they are passed in, not hardcoded)
+const [ORG_ID, USER_ID] = process.argv.slice(2);
+if (!ORG_ID || !USER_ID) {
+  console.error("Usage: npx tsx prisma/seed-complex.ts <organizationId> <userId>");
+  process.exit(1);
+}
+const CREATORS = [USER_ID];
 
 type SeedQuestion = {
   type: QuestionType;
