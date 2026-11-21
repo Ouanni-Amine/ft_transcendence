@@ -24,8 +24,8 @@ export type ResponseSummary = {
 export type FormActivity = {
   id: string;
   title: string;
-  responseCount: number;
-  lastResponseAt: Date | null;
+  submissionCount: number;
+  lastSubmissionAt: Date | null;
 };
 
 export type FormsSummary = {
@@ -124,19 +124,19 @@ export async function getFormActivity(input: DashboardAnalyticsInput): Promise<F
   return forms.map((form) => ({
     id: form.id,
     title: form.title,
-    responseCount: form._count.submissions,
-    lastResponseAt: form.submissions[0]?.submittedAt ?? null,
+    submissionCount: form._count.submissions,
+    lastSubmissionAt: form.submissions[0]?.submittedAt ?? null,
   }))
 }
 
 export function getFormsSummary(
   forms: FormActivity[]
 ): FormsSummary {
-  const activeForms = forms.filter((form) => form.responseCount > 0);
+  const activeForms = forms.filter((form) => form.submissionCount > 0);
 
   const topForms = [...activeForms]
     .sort((firstForm, secondForm) => {
-      return secondForm.responseCount - firstForm.responseCount;
+      return secondForm.submissionCount - firstForm.submissionCount;
     })
     .slice(0, 5);
 

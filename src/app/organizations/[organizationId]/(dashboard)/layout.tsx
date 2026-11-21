@@ -1,12 +1,9 @@
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
+import { getCurrentUser } from "@/_temp_utils_/auth";
+import { handleGetMyOrganizations } from "@/server/actions/organization.actions";
 
-const fallbackOrganization = {
-  id: "seed-analytics-org",
-  name: "Transcendence Studio",
-  slug: "transcendence-studio",
-  role: "ADMIN" as const,
-};
 
 const demoRecentForms = [
   {
@@ -29,16 +26,50 @@ const demoRecentForms = [
   },
 ];
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
+
+export default async function DashboardLayout({
+  params,
+  children,
+}: {
+  params: Promise<{ organizationId: string }>;
+  children: ReactNode;
+}) {
+  const { organizationId } = await params;
+
+  const user = await getCurrentUser();
+  const organizationsResult = await handleGetMyOrganizations();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  if (!organizationsResult.success) {
+    redirect("/organizations");
+  }
+
+  const organizations = organizationsResult.data.map((organization) => ({
+    id: organization.id,
+    name: organization.name,
+    role: organization.role,
+  }));
+
+  const activeOrganization = organizations.find(
+    (organization) => organization.id === organizationId,
+  );
+
+  if (!activeOrganization) {
+    redirect("/organizations");
+  }
+
   return (
     <AppShell
       user={{
-        id: "demo-user",
-        name: "Ahmed Errami",
-        email: "ahmed@transcendence.local",
+        id: user.userId,
+        name: user.username ?? user.email.split("@")[0],
+        email: user.email,
       }}
-      organizations={[fallbackOrganization]}
-      activeOrganization={fallbackOrganization}
+      organizations={organizations}
+      activeOrganization={activeOrganization}
       unreadNotificationsCount={3}
       pendingFriendRequestsCount={2}
       recentForms={demoRecentForms}

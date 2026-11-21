@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import type { AppShellProps, FormStatus, ShellOrganization } from "./types";
+import { handleLogout } from "@/server/actions/auth.actions";
 
 type AppSidebarProps = Pick<
   AppShellProps,
@@ -52,7 +53,6 @@ type AppSidebarProps = Pick<
   | "unreadNotificationsCount"
   | "pendingFriendRequestsCount"
   | "onSwitchOrganization"
-  | "onLogout"
 > & {
   collapsed: boolean;
   mobileOpen: boolean;
@@ -304,18 +304,6 @@ function SidebarContents({
             ))}
             <DropdownMenuSeparator className="my-1 bg-border/60" />
             <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-              <Link href={`/organizations/${activeOrganization.id}/members`} onClick={onNavigate}>
-                <Users className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
-                Members
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-              <Link href={`/organizations/${activeOrganization.id}/settings`} onClick={onNavigate}>
-                <Settings className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
-                Organization settings
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
               <Link href="/organizations" onClick={onNavigate}>
                 <Building2 className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
                 All organizations
@@ -522,12 +510,6 @@ function SidebarContents({
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-1 bg-border/60" />
               <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-                <Link href="/settings/profile" onClick={onNavigate}>
-                  <User className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
-                  Profile
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
                 <Link href="/settings/security" onClick={onNavigate}>
                   <Shield className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
                   Security
@@ -549,7 +531,7 @@ function SidebarContents({
               <DropdownMenuItem
                 variant="destructive"
                 className="h-control-sm rounded-md px-2 text-dense text-danger-fg focus:bg-danger-subtle focus:text-danger-fg"
-                onSelect={() => void props.onLogout?.()}
+                onSelect={() => handleLogout()}
               >
                 <LogOut className="size-3.5" strokeWidth={1.75} />
                 Log out

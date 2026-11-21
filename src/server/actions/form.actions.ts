@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { EditableQuestion } from "@/types/forms.types";
 import { getCurrentUserId } from "@/_temp_utils_/auth";
+import { publishSubmissionCreated } from "../events/submission.events";
 
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
@@ -416,6 +417,8 @@ export const saveSubmission = async (
         answers: { create: rows },
       },
     });
+
+    publishSubmissionCreated(form.organizationId)
 
     return { ok: true };
   } catch (error) {
