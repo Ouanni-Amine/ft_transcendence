@@ -2,7 +2,7 @@ import { iconClass } from "@/components/forms/edit-form/QuestionCard";
 import { TYPE_INFO } from "@/components/forms/edit-form/QuestionTypeSelector";
 import { InputCustom } from "@/components/ui-custom/InputCustom";
 import { Button } from "@/components/ui/button";
-import { cn, timeAgo } from "@/lib/utils";
+import { cn, downloadFile, timeAgo } from "@/lib/utils";
 import { deleteSubmission, FormResponse } from "@/server/actions/form.actions";
 import {
   ArrowDownWideNarrow,
@@ -246,6 +246,37 @@ export const SubmissionsTab = ({
   const rate =
     visits > 0 ? Math.min(100, Math.round((form.total / visits) * 100)) : 0;
 
+  const handleExport = () => {
+    // Wrap every cell in quotes ("" inside = an escaped quote),
+    // so commas and line breaks in answers don't break the columns
+    const cell = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+
+    // First row: the column names
+    const header = ["Submitted at", ...form.questions.map((q) => q.label)];
+
+    // One row per submission, one column per question
+    const rows = form.submissions.map((submission) => [
+      new Date(submission.submittedAt).toLocaleString(),
+      ...form.questions.map((question) => {
+        const answer = submission.answers.find((a) => a.questionId === question.id);
+        if (!answer) return "";
+        if (answer.valueJson) return (answer.valueJson as string[]).join("; ");
+        if (answer.valueNumber !== null) return answer.valueNumber;
+        return answer.value;
+      }),
+    ]);
+
+    const csv = [header, ...rows]
+      .map((row) => row.map(cell).join(","))
+      .join("\n");
+
+    downloadFile({
+      data: "\uFEFF" + csv, // tells Excel the file is UTF-8 (accents, emojis)
+      fileName: `submissions-${form.title}.csv`,
+      mimeType: "text/csv",
+    });
+  };
+
   return (
     <section className={cn("space-y-6 min-w-0", filtering && "opacity-50")}>
       <SubmissionDetails
@@ -299,9 +330,9 @@ export const SubmissionsTab = ({
               </>
             )}
           </Button>
-          <Button variant={"outline"}>
+          <Button variant={"outline"} onClick={handleExport}>
             <Download />
-            Export CSV
+            Export
           </Button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { QuestionType } from "@/generated/prisma/enums";
-import { CHOICE_TYPE, EditableQuestion } from "@/types/forms.types";
+import { CHOICE_TYPE } from "@/types/forms.types";
 import { useState } from "react";
+import { EditableQuestion } from "@/schemas/form.schema";
 
 export const useQuestions = (initial: EditableQuestion[]) => {
   const [questions, setQuestions] = useState<EditableQuestion[]>(initial);
@@ -54,7 +55,6 @@ export const useQuestions = (initial: EditableQuestion[]) => {
     );
   };
 
-
   const setQuestionType = (id: string, value: QuestionType) => {
     if (
       CHOICE_TYPE.includes(value) &&
@@ -101,7 +101,7 @@ export const useQuestions = (initial: EditableQuestion[]) => {
     deleteQuestion,
     changeOrder,
     editOption,
-    option, 
+    option,
     setOption,
   };
 };

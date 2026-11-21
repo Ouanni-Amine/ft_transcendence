@@ -9,6 +9,8 @@ type EditorActions = {
   page: "editor";
   onSave: () => void;
   onPublish: () => void;
+  onExport: () => void;
+  onImport: () => void;
   onUnpublish: () => void;
   saving: boolean;
   publishing: boolean;

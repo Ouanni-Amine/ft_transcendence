@@ -50,6 +50,12 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
         !isValidEmail(answers[q.id] as string)
       )
         newErrors[q.id] = "Invalid email";
+      else if (
+        q.type == "NUMBER" &&
+        !isEmpty(answers[q.id]) &&
+        isNaN(Number(answers[q.id]))
+      )
+        newErrors[q.id] = "Invalid number";
     }
 
     setErrors(newErrors);

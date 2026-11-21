@@ -9,8 +9,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
-import { Link as LinkIcon, Plus } from "lucide-react";
+import { Download, Link as LinkIcon, Plus, Upload } from "lucide-react";
 import CopyButton from "@/components/ui-custom/CopyButton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export const TopBarFormActions = () => {
   const { actions } = useForm();
@@ -66,6 +71,45 @@ export const TopBarFormActions = () => {
       </Button>
     );
 
+  // Icon-only buttons get a tooltip so users know what they do
+  const exportButton = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button onClick={actions.onExport} size={"icon-sm"} variant={"ghost"}>
+          <Download />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Export questions</TooltipContent>
+    </Tooltip>
+  );
+
+  const importButton = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button onClick={actions.onImport} size={"icon-sm"} variant={"ghost"}>
+          <Upload />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Import questions</TooltipContent>
+    </Tooltip>
+  );
+
+  // CopyButton doesn't pass props to its <Button>, so the trigger is a <span>
+  const copyLinkButton = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex">
+          <CopyButton
+            size={"icon-sm"}
+            textToCopy={`${process.env.NEXT_PUBLIC_URL}/f/${actions.formId}`}
+            icon={<LinkIcon />}
+          />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>Copy form link</TooltipContent>
+    </Tooltip>
+  );
+
   return (
     <div className="flex items-center gap-1">
       <div className="flex items-center gap-1 md:hidden">
@@ -108,16 +152,15 @@ export const TopBarFormActions = () => {
         <span className="mr-2 flex items-center gap-1.5 text-sm text-muted-foreground">
           {actions.isDirty ? "Unsaved changes" : ""}
         </span>
-
-        <CopyButton
-          textToCopy={`${process.env.NEXT_PUBLIC_URL}/f/${actions.formId}`}
-          icon={<LinkIcon />}
-        />
+        {importButton}
+        {exportButton}
+        {copyLinkButton}
         <Button size={"sm"} variant="ghost" className="font-semibold" asChild>
           <Link href={`/f/${actions.formId}?preview=1`} target="_blank">
             Preview
           </Link>
         </Button>
+
         {publishButton}
         {saveButton}
       </div>

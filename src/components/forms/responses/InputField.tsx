@@ -26,6 +26,7 @@ export const InputField = ({
     return (
       <Textarea
         value={value}
+        maxLength={5000}
         onChange={(e) => onChange(e.target.value)}
         placeholder={question.placeholder ?? "Your answer..."}
         className="max-w-lg bg-background shadow shadow-foreground/5"
@@ -36,6 +37,7 @@ export const InputField = ({
     <Input
       type={INPUT_TYPE[question.type]}
       value={value}
+      maxLength={1000}
       onChange={(e) => onChange(e.target.value)}
       placeholder={question.placeholder ?? "Your answer..."}
       className={FiledClassName}

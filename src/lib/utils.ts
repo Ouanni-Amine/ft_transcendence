@@ -1,7 +1,8 @@
 export { cn } from "cn";
 import { QuestionType } from "@/generated/prisma/enums";
-import { CHOICE_TYPE, EditableQuestion } from "@/types/forms.types";
+import { CHOICE_TYPE } from "@/types/forms.types";
 import { z } from "zod";
+import { EditableQuestion } from "@/schemas/form.schema";
 
 export const isEmpty = (value: string | string[] | undefined) =>
   value == undefined ||
@@ -18,16 +19,43 @@ export const validateQuestion = (questions: EditableQuestion[]) => {
     return false;
   };
 
+  const hasLongOptions = (arr: string[]) => {
+    for (const a of arr) {
+      if (a.trim().length > 100) return true;
+    }
+    return false;
+  };
+
   const result: Record<string, string> = {};
   for (const question of questions) {
-    if (question.label.trim().length == 0) {
-      result[question.id] = "No label";
+    const label = question.label.trim();
+
+    if (label.length === 0) {
+      result[question.id] = "Question title is required";
+      continue;
     }
-    if (
-      CHOICE_TYPE.includes(question.type) &&
-      (question.options.length == 0 || hasEmptyElement(question.options))
-    ) {
-      result[question.id] = "Need attention";
+    if (label.length > 200) {
+      result[question.id] = "Question title is too long (max 200 characters)";
+      continue;
+    }
+
+    if (!CHOICE_TYPE.includes(question.type)) continue;
+
+    if (question.options.length === 0) {
+      result[question.id] = "Add at least one option";
+      continue;
+    }
+    if (question.options.length > 50) {
+      result[question.id] = "Too many options (max 50)";
+      continue;
+    }
+    if (hasEmptyElement(question.options)) {
+      result[question.id] = "Options can't be empty";
+      continue;
+    }
+    if (hasLongOptions(question.options)) {
+      result[question.id] = "An option is too long (max 100 characters)";
+      continue;
     }
   }
   return result;
@@ -69,4 +97,29 @@ export const timeAgo = (date: Date) => {
   if (s < 3600) return `${Math.floor(s / 60)}m`;
   if (s < 86400) return `${Math.floor(s / 3600)}h`;
   return shortAge(Math.floor(s / 86400));
+};
+
+interface DownloadOptions {
+  data: BlobPart;
+  fileName: string;
+  mimeType: string;
+}
+
+export const downloadFile = ({
+  data,
+  fileName,
+  mimeType,
+}: DownloadOptions): void => {
+  const blob = new Blob([data], { type: mimeType });
+  const url = window.URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+
+  document.body.appendChild(link);
+  link.click();
+
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(url);
 };
