@@ -120,9 +120,26 @@ services:
       - ./monitoring/blackbox:/etc/blackbox:ro
     networks:
       - transcendence
+  
+  grafana:
+    image: grafana/grafana:13.3.0
+    container_name: transcendence-grafana
+    restart: on-failure
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?set GRAFANA_ADMIN_USER in Devops/.env}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in Devops/.env}
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    networks:
+      - transcendence
 volumes:
   postgres_data:
   prometheus_data:
+  grafana_data:
 
 networks:
   transcendence:
