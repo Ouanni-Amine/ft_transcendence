@@ -47,6 +47,10 @@ import { useConfirm } from "@/components/ui-custom/ConfirmationModal";
 import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 
+// First/last column get the page's side padding, because the table
+// wrapper uses -mx-5 md:-mx-8 to stretch edge to edge
+const EDGE = "first:pl-5 md:first:pl-8 last:pr-5 md:last:pr-8";
+
 const showAnswer = (answer?: Answer) => {
   if (!answer) return "—";
   if (answer.valueJson) return (answer.valueJson as string[]).join(", ");
@@ -64,7 +68,7 @@ const SubmissionDetails = ({
   setAnswers: (a: FormResponse["submissions"][number] | null) => void;
   form: FormResponse;
   questions: FormResponse["questions"];
-  answers: FormResponse["submissions"][number] | null;
+  answers: FormResponse["submissions"][number] | null | undefined;
   setDeleted: (id: string | null) => void;
 }) => {
   const { confirmAction, ConfirmationDialog } = useConfirm({
@@ -204,11 +208,16 @@ export const SubmissionsTab = ({
   const router = useRouter();
   const [search, setSearch] = useState("");
 
-  const [activeSubmission, setActiveSubmission] = useState<
-    FormResponse["submissions"][number] | null
-  >(null);
-
   const filterDate = searchParams.get("date");
+  const submissionId = searchParams.get("submission");
+
+  const initialSubmission = submissionId
+    ? form.submissions.find((submission) => submission.id === submissionId)
+    : null;
+
+  const [activeSubmission, setActiveSubmission] = useState<
+    FormResponse["submissions"][number] | null | undefined
+  >(initialSubmission);
 
   const initialDate: "asc" | "desc" = filterDate === "asc" ? "asc" : "desc";
   const [dateFilter, setDateFilter] = useState<"desc" | "asc">(initialDate);
@@ -280,6 +289,11 @@ export const SubmissionsTab = ({
     });
   };
 
+  const handleRowClick = (submission: FormResponse["submissions"][number]) => {
+    setActiveSubmission(submission);
+    if (submissionId) updateUrl("submission", "");
+  };
+
   return (
     <section className={cn("space-y-6 min-w-0", filtering && "opacity-50")}>
       <SubmissionDetails
@@ -344,7 +358,7 @@ export const SubmissionsTab = ({
         <Table>
           <TableHeader>
             <TableRow className="font-bold">
-              <TableHead className="py-4 border-r font-semibold">
+              <TableHead className={cn("py-4 border-r font-semibold", EDGE)}>
                 {" "}
                 <span className="flex items-center gap-2">
                   <Calendar className="size-4 shrink-0 text-muted-foreground" />
@@ -352,7 +366,10 @@ export const SubmissionsTab = ({
                 </span>
               </TableHead>
               {form.questions.map((question) => (
-                <TableHead key={question.id} className="border-r font-semibold">
+                <TableHead
+                  key={question.id}
+                  className={cn("border-r font-semibold", EDGE)}
+                >
                   <span className="flex items-center gap-2">
                     {getIcon(question.type)} {question.label}
                   </span>
@@ -369,9 +386,11 @@ export const SubmissionsTab = ({
                   "cursor-pointer",
                   submission.id === deletedId && "opacity-15 blur-3xl",
                 )}
-                onClick={() => setActiveSubmission(submission)}
+                onClick={() => {
+                  handleRowClick(submission);
+                }}
               >
-                <TableCell className="border-r">
+                <TableCell className={cn("border-r", EDGE)}>
                   {timeAgo(submission.submittedAt)} ago
                 </TableCell>
                 {form.questions.map((question, index) => {
@@ -380,7 +399,10 @@ export const SubmissionsTab = ({
                   );
                   return (
                     <TableCell
-                      className="py-4 border-r max-w-12 overflow-hidden truncate"
+                      className={cn(
+                        "py-4 border-r max-w-12 overflow-hidden truncate",
+                        EDGE,
+                      )}
                       key={answer ? answer.id : index}
                     >
                       {showAnswer(answer)}

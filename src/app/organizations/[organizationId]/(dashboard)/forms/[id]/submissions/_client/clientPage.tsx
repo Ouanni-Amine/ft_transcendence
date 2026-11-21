@@ -30,7 +30,7 @@ export const FormsSubClientPage = ({
             label="Copy link"
             textToCopy={`${process.env.NEXT_PUBLIC_URL}/f/${form.id}`}
           />
-          <Link href={`/f/${form.id}?preview=1`} about="_blank">
+          <Link href={`/f/${form.id}?preview=1`} target="_blank">
             <Button variant={"ghost"}>
               {" "}
               <ExternalLink /> Preview
