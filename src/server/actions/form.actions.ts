@@ -7,8 +7,15 @@ import { isEmpty, isValidEmail, validateQuestion } from "@/lib/utils";
 import type { Form, FormStatus, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { EditableQuestion } from "@/types/forms.types";
+import {
+  EditableQuestion,
+  saveFormSchema,
+  submissionSchema,
+} from "@/schemas/form.schema";
 import { getCurrentUserId } from "@/_temp_utils_/auth";
+import { H_POT, OPENED_AT } from "@/lib/constants";
+import { headers } from "next/headers";
+import { isRateLimited } from "../rate-limit/rateLimiter";
 import { publishSubmissionCreated } from "../events/submission.events";
 
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
@@ -189,10 +196,13 @@ export type FormWithQuestions = Prisma.FormGetPayload<{
 
 export const getFormById = async (
   formId: string,
+  needAuth = true,
 ): Promise<FormWithQuestions | null> => {
-  const userId = await getCurrentUserId();
-  // also check if the user on that organization and has the right to view
-  if (!userId) return null;
+  if (needAuth) {
+    const userId = await getCurrentUserId();
+    // also check if the user on that organization and has the right to view
+    if (!userId) return null;
+  }
   try {
     const form = await prisma.form.findUnique({
       where: {
@@ -247,13 +257,22 @@ export const saveForm = async ({
 }) => {
   const userId = await getCurrentUserId();
   // also check if the user on that organization and has the right to view
-  if (!userId) return null;
+  if (!userId) return { ok: false, error: "You need to be logged in" };
+
+  const result = saveFormSchema.safeParse({ formId, data });
+  if (!result.success) {
+    return { ok: false, error: result.error.issues[0].message };
+  }
+
+  data = result.data.data;
+
   const isNew = (id: string) => id.startsWith("quest-");
   const keptId = data.questions.filter((q) => !isNew(q.id)).map((q) => q.id);
 
   const errors = validateQuestion(data.questions);
   if (Object.keys(errors).length > 0) {
-    return null;
+    // Same message the editor shows on the question card
+    return { ok: false, error: Object.values(errors)[0] };
   }
 
   const questionWithUniqeOptions = data.questions.map((question) => {
@@ -319,10 +338,10 @@ export const saveForm = async ({
       }),
     ]);
     revalidatePath(`/organizations/${form.organizationId}/forms`);
-    return await getFormById(formId);
+    return { ok: true, data: await getFormById(formId) };
   } catch (error) {
     console.log(error);
-    return null;
+    return { ok: false, error: "Could not save your form" };
   }
 };
 
@@ -346,6 +365,21 @@ export const saveSubmission = async (
   formId: string,
   answers_: Record<string, string | string[]>,
 ) => {
+  if (answers_[H_POT]) return { ok: true };
+  const duration = Number(answers_[OPENED_AT]);
+  if (!duration || duration < 3000) return { ok: true };
+
+  const blocked = await isRateLimited(formId);
+  if (blocked)
+    return { ok: false, error: "Too many attemps please try again later" };
+
+  const result = submissionSchema.safeParse({ answers: answers_ });
+  if (!result.success) {
+    return { ok: false, error: "Some of your responses are wrong" };
+  }
+
+  const answers = result.data.answers;
+
   try {
     const form = await prisma.form.findUnique({
       where: {
@@ -367,34 +401,56 @@ export const saveSubmission = async (
       };
 
     const missing = form.questions.filter(
-      (q) => q.required && isEmpty(answers_[q.id]),
+      (q) => q.required && isEmpty(answers[q.id]),
     );
     if (missing.length > 0)
       return { ok: false, error: "Some required questions are not answered" };
 
+    const badShape = form.questions.find(
+      (q) =>
+        !isEmpty(answers[q.id]) &&
+        Array.isArray(answers[q.id]) !== (q.type === "CHECKBOX"),
+    );
+    if (badShape) return { ok: false, error: "Something went wrong" };
+
+    const badDate = form.questions.find(
+      (q) =>
+        q.type === "DATE" &&
+        !isEmpty(answers[q.id]) &&
+        isNaN(Date.parse(answers[q.id] as string)),
+    );
+    if (badDate) return { ok: false, error: "Please enter a valid date" };
+
+    const tooLong = form.questions.find(
+      (q) =>
+        typeof answers[q.id] === "string" &&
+        (answers[q.id] as string).length >
+          (q.type === "TEXTAREA" ? 5000 : 1000),
+    );
+    if (tooLong) return { ok: false, error: "An answer is too long" };
+
     const badEmail = form.questions.find(
       (q) =>
         q.type == "EMAIL" &&
-        !isEmpty(answers_[q.id]) &&
-        !isValidEmail(answers_[q.id] as string),
+        !isEmpty(answers[q.id]) &&
+        !isValidEmail(answers[q.id] as string),
     );
     if (badEmail) return { ok: false, error: "Please enter a valid email" };
 
     const badNumber = form.questions.find(
       (q) =>
         q.type == "NUMBER" &&
-        !isEmpty(answers_[q.id]) &&
-        isNaN(Number(answers_[q.id])),
+        !isEmpty(answers[q.id]) &&
+        isNaN(Number(answers[q.id])),
     );
     if (badNumber) return { ok: false, error: "Please enter a valid number" };
 
     const badChoice = form.questions.find((q) => {
-      if (!CHOICE_TYPE.includes(q.type) || isEmpty(answers_[q.id]))
-        return false;
+      if (!CHOICE_TYPE.includes(q.type) || isEmpty(answers[q.id])) return false;
       const options = q.options.map((o) => o.label);
-      const picked = Array.isArray(answers_[q.id])
-        ? (answers_[q.id] as string[])
-        : [answers_[q.id] as string];
+      const picked = Array.isArray(answers[q.id])
+        ? (answers[q.id] as string[])
+        : [answers[q.id] as string];
 
       return !picked.every((v) => options.includes(v));
     });
@@ -402,9 +458,9 @@ export const saveSubmission = async (
     if (badChoice) return { ok: false, error: "Something went wrong" };
 
     const rows = form.questions
-      .filter((q) => !isEmpty(answers_[q.id]))
+      .filter((q) => !isEmpty(answers[q.id]))
       .map((q) => {
-        const value = answers_[q.id];
+        const value = answers[q.id];
         if (q.type == "CHECKBOX") return { questionId: q.id, valueJson: value };
         if (q.type == "NUMBER")
           return { questionId: q.id, valueNumber: Number(value) };
@@ -492,5 +548,27 @@ export const getFormResponses = async (formId: string, filterDate: string) => {
   } catch (error) {
     console.log(error);
     return null;
+  }
+};
+
+export const deleteSubmission = async (submissionId: string) => {
+  const userId = await getCurrentUserId();
+  if (!userId) return false;
+  // also check organization permission //
+
+  try {
+    await prisma.submission.delete({
+      where: {
+        id: submissionId,
+      },
+    });
+    revalidatePath(
+      "/organizations/[organizationId]/(dashboard)/forms/[id]/submissions",
+      "page",
+    );
+    return true;
+  } catch (error) {
+    console.log(error);
+    return false;
   }
 };

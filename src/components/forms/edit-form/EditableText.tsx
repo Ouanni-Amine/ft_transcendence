@@ -22,6 +22,7 @@ export const EditableText = ({
       <input
         value={value}
         placeholder={"Form title"}
+        maxLength={100}
         autoFocus
         className={fieldClasses}
         onChange={(e) => onChange(e.target.value)}
@@ -67,6 +68,7 @@ export const EditableTextField = ({
         autoFocus={newQuestion ? true : false}
         value={value}
         placeholder={"Type your question..."}
+        maxLength={200}
         className={fieldClasses}
         onChange={(e) => onChange(questionId, e.target.value)}
         onKeyDown={(e) => {

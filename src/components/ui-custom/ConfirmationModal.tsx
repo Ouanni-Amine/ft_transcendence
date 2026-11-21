@@ -46,8 +46,14 @@ export const useConfirm = ({ text }: { text: string }) => {
             <DialogDescription>{text}</DialogDescription>
           </DialogHeader>
           <DialogFooter className="border-0 bg-background">
-              <Button onClick={() => handleClose(false)} variant={'ghost'}>Cancel</Button>
-            <Button variant={"destructive"} className="border border-destructive" onClick={() => handleClose(true)}>
+            <Button onClick={() => handleClose(false)} variant={"ghost"}>
+              Cancel
+            </Button>
+            <Button
+              variant={"destructive"}
+              className="border border-destructive"
+              onClick={() => handleClose(true)}
+            >
               Delete
             </Button>
           </DialogFooter>

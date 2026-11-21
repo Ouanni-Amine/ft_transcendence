@@ -21,8 +21,10 @@ import { FiledClassName } from "../responses/InputField";
 import { InputCustom } from "@/components/ui-custom/InputCustom";
 import { cn } from "cn";
 import { useEffect } from "react";
-import { CHOICE_TYPE, EditableQuestion } from "@/types/forms.types";
+import { CHOICE_TYPE } from "@/types/forms.types";
 import { useQuestions } from "@/hooks/useQuestions";
+import { EditableQuestion } from "@/schemas/form.schema";
+
 
 export const iconClass =
   "absolute left-3 size-4 text-muted-foreground pointer-events-none";
@@ -89,6 +91,7 @@ const AnswerPreview = ({
       iconUsed={preview.icon}
       autoFocus={false}
       value={value}
+      maxLength={200}
       onChange={(e) => onChange(e.target.value)}
       placeholder={preview.text}
       className={cn(FiledClassName, "pl-9")}
@@ -126,7 +129,7 @@ export const QuestionCard = ({
     <div className={cn("group pl-6.5 md:pl-0")}>
       {error && (
         <span className="flex px-4 p-2 border-2 border-red-300 w-fit rounded-full items-center gap-2 font-semibold">
-          <Info /> This question needs attention
+          <Info /> {error}
         </span>
       )}
       <div className="relative flex-1">
@@ -179,7 +182,7 @@ export const QuestionCard = ({
             className={cn(error ? "placeholder:text-red-200" : "")}
           />
           {question.required && (
-            <span className="flex items-center justify-center shrink-0 w-4 h-4 bg-gray-300 rounded-full  ">
+            <span className="flex items-center justify-center shrink-0 w-4 h-4 bg-foreground/70 text-background rounded-full  ">
               <Asterisk className="size-3" />
             </span>
           )}

@@ -46,6 +46,7 @@ export const OptionsCard = ({
               iconUsed={getPrefix(type)}
               className={cn(FiledClassName, "pl-9")}
               value={o}
+              maxLength={100}
               autoFocus={option ? true : false}
               onChange={(e) => onChange(e.target.value, index)}
               placeholder="Option..."

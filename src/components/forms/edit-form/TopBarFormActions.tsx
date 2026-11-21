@@ -9,14 +9,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Download, Link as LinkIcon, Plus, Upload } from "lucide-react";
+import CopyButton from "@/components/ui-custom/CopyButton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export const TopBarFormActions = () => {
   const { actions } = useForm();
 
   if (!actions) return null;
 
-  // Forms list: just a "New form" button
   if (actions.page === "list")
     return (
       <Button
@@ -32,6 +37,7 @@ export const TopBarFormActions = () => {
   // Editor: Save, Publish, Preview
   const saveButton = (
     <Button
+      size={"sm"}
       onClick={() => actions.onSave()}
       disabled={actions.saving}
       className="font-semibold"
@@ -44,6 +50,7 @@ export const TopBarFormActions = () => {
   const publishButton =
     actions.status == "PUBLISHED" ? (
       <Button
+        size={"sm"}
         variant={"ghost"}
         onClick={() => actions.onUnpublish()}
         disabled={actions.publishing}
@@ -63,6 +70,45 @@ export const TopBarFormActions = () => {
         {actions.publishing ? "Publishing" : "Publish"}
       </Button>
     );
+
+  // Icon-only buttons get a tooltip so users know what they do
+  const exportButton = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button onClick={actions.onExport} size={"icon-sm"} variant={"ghost"}>
+          <Download />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Export questions</TooltipContent>
+    </Tooltip>
+  );
+
+  const importButton = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button onClick={actions.onImport} size={"icon-sm"} variant={"ghost"}>
+          <Upload />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Import questions</TooltipContent>
+    </Tooltip>
+  );
+
+  // CopyButton doesn't pass props to its <Button>, so the trigger is a <span>
+  const copyLinkButton = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex">
+          <CopyButton
+            size={"icon-sm"}
+            textToCopy={`${process.env.NEXT_PUBLIC_URL}/f/${actions.formId}`}
+            icon={<LinkIcon />}
+          />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>Copy form link</TooltipContent>
+    </Tooltip>
+  );
 
   return (
     <div className="flex items-center gap-1">
@@ -104,20 +150,17 @@ export const TopBarFormActions = () => {
 
       <div className="hidden items-center gap-0 md:flex">
         <span className="mr-2 flex items-center gap-1.5 text-sm text-muted-foreground">
-          <span
-            className={
-              actions.isDirty
-                ? "size-1.5 rounded-full bg-amber-500"
-                : "size-1.5 rounded-full bg-green-500"
-            }
-          />
-          {actions.isDirty ? "Unsaved changes" : "Saved"}
+          {actions.isDirty ? "Unsaved changes" : ""}
         </span>
-        <Button variant="ghost" className="font-semibold" asChild>
+        {importButton}
+        {exportButton}
+        {copyLinkButton}
+        <Button size={"sm"} variant="ghost" className="font-semibold" asChild>
           <Link href={`/f/${actions.formId}?preview=1`} target="_blank">
             Preview
           </Link>
         </Button>
+
         {publishButton}
         {saveButton}
       </div>
