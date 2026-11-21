@@ -6,6 +6,7 @@ import { registerSchema, loginSchema } from "@/schemas/auth.schema";
 import type { RegisterInput, LoginInput } from "@/schemas/auth.schema";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 export async function handleRegister(input: RegisterInput) {
   const parsed = registerSchema.safeParse(input);
@@ -116,10 +117,9 @@ export async function handleLogout() {
     const cookieStore = await cookies();
 
     cookieStore.delete("token");
-
-    return { success: true, message: "token deleted successfully" };
   } catch (error: any) {
     console.error("handleLogout:", error);
     return { success: false, message: "Internal server error" };
   }
+  redirect("/login");
 }
