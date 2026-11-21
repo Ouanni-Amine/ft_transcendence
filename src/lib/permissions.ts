@@ -1,9 +1,9 @@
-import { getCurrentUserId } from "./auth";
+import { getCurrentUserId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function requireAdmin(organizationId: string) {
   const userId = await getCurrentUserId();
-  if (!userId) return { error: "Not authenticated" };
+  if (!userId) return { success: false, message: "Not authenticated" };
 
   const membership = await prisma.orgMember.findUnique({
     where: { userId_organizationId: { userId, organizationId } },
@@ -11,8 +11,8 @@ export async function requireAdmin(organizationId: string) {
   });
 
   if (!membership || membership.role !== "ADMIN") {
-    return { error: "Not allowed" };
+    return { success: false, message: "Not allowed" };
   }
 
-  return { userId };
+  return { success: true, userId };
 }

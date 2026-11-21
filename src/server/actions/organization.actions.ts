@@ -70,9 +70,8 @@ export async function handleUpdateOrganization(
   input: OrganizationInput,
 ) {
   try {
-    const check = await requireAdmin(organizationId);
-    if ("error" in check)
-      return { success: false, message: check.error ?? "Unauthorized" };
+    const access = await requireAdmin(organizationId);
+    if (!access.success) return { success: false, message: access.message };
 
     const parsed = organizationSchema.safeParse(input);
     if (!parsed.success) {
@@ -104,9 +103,8 @@ export async function handleUpdateOrganization(
 
 export async function handleDeleteOrganization(organizationId: string) {
   try {
-    const check = await requireAdmin(organizationId);
-    if ("error" in check)
-      return { success: false, message: check.error ?? "Unauthorized" };
+    const access = await requireAdmin(organizationId);
+    if (!access.success) return { success: false, message: access.message };
 
     await prisma.organization.delete({ where: { id: organizationId } });
 
