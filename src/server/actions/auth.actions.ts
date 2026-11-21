@@ -46,10 +46,7 @@ export async function handleRegister(input: RegisterInput) {
       data: user,
       message: "User registered successfully",
     };
-  } catch (error: any) {
-    if (error?.code === "P2002") {
-      return { success: false, message: "Email already in use" };
-    }
+  } catch (error) {
     console.error("handleRegister :", error);
     return { success: false, message: "Internal server error" };
   }
@@ -106,7 +103,7 @@ export async function handleLogin(input: LoginInput) {
     });
 
     return { success: true, message: "User login successful" };
-  } catch (error: any) {
+  } catch (error) {
     console.error("handle login:", error);
     return { success: false, message: "Internal server error" };
   }
@@ -117,7 +114,7 @@ export async function handleLogout() {
     const cookieStore = await cookies();
 
     cookieStore.delete("token");
-  } catch (error: any) {
+  } catch (error) {
     console.error("handleLogout:", error);
     return { success: false, message: "Internal server error" };
   }

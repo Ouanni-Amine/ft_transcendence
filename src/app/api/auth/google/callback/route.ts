@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.redirect(new URL("/organizations", req.url));
-  } catch (error: any) {
+  } catch (error) {
     console.error("handleGoogle:", error);
     return NextResponse.json(
       { message: "Internal server error" },

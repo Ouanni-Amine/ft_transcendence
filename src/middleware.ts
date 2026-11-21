@@ -25,7 +25,7 @@ export async function middleware(req: NextRequest) {
       const secret = new TextEncoder().encode(process.env.JWT_SECRET as string);
       await jwtVerify(token, secret);
       isAuthenticated = true;
-    } catch (error: any) {
+    } catch (error) {
       isAuthenticated = false;
     }
   }

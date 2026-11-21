@@ -47,7 +47,7 @@ export async function handleCreateOrganization(
       success: true,
       data: organization,
     };
-  } catch (error: any) {
+  } catch (error) {
     console.error("handleCreateOrganization:", error);
     return { success: false, message: "Internal server error" };
   }
@@ -79,10 +79,7 @@ export async function handleUpdateOrganization(
       success: true,
       data: organization,
     };
-  } catch (error: any) {
-    if (error?.code === "P2025") {
-      return { success: false, message: "Organization not found" };
-    }
+  } catch (error) {
     console.error("handleUpdateOrganization:", error);
     return { success: false, message: "Internal server error" };
   }
@@ -98,10 +95,7 @@ export async function handleDeleteOrganization(
     await prisma.organization.delete({ where: { id: organizationId } });
 
     return { success: true, data: null };
-  } catch (error: any) {
-    if (error?.code === "P2025") {
-      return { success: false, message: "Organization not found" };
-    }
+  } catch (error) {
     console.error("handleDeleteOrganization:", error);
     return { success: false, message: "Internal server error" };
   }
