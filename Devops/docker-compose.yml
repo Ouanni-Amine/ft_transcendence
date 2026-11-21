@@ -49,8 +49,6 @@ services:
     image: prom/prometheus:v3.13.3
     container_name: transcendence-prometheus
     restart: on-failure
-    ports:
-      - "127.0.0.1:9090:9090"   # TEMPORARY: remove when Grafana is behind nginx
     volumes:
       - ./monitoring/prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
@@ -124,12 +122,15 @@ services:
   grafana:
     image: grafana/grafana:13.3.0
     container_name: transcendence-grafana
-    restart: on-failure
+    restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?set GRAFANA_ADMIN_USER in Devops/.env}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in Devops/.env}
-    ports:
-      - "127.0.0.1:3001:3000"
+      GF_SERVER_ROOT_URL: https://${DOMAIN_NAME}/grafana/  
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"              
+      GF_AUTH_ANONYMOUS_ENABLED: "false"                   
+      GF_USERS_ALLOW_SIGN_UP: "false"                     
+      GF_SECURITY_COOKIE_SECURE: "true"   
     volumes:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
