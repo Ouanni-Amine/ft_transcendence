@@ -16,6 +16,7 @@ import { getCurrentUserId } from "@/_temp_utils_/auth";
 import { H_POT, OPENED_AT } from "@/lib/constants";
 import { headers } from "next/headers";
 import { isRateLimited } from "../rate-limit/rateLimiter";
+import { publishSubmissionCreated } from "../events/submission.events";
 
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
@@ -472,6 +473,8 @@ export const saveSubmission = async (
         answers: { create: rows },
       },
     });
+
+    publishSubmissionCreated(form.organizationId)
 
     return { ok: true };
   } catch (error) {

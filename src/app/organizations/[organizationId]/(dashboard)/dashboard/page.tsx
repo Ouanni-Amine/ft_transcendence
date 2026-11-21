@@ -1,4 +1,6 @@
 import { DashboardMetricCards } from "@/components/analytics/DashboardMetricCards";
+import { DashboardActivityTables } from "@/components/analytics/DashboardActivityTables";
+import { DashboardRealtimeRefresh } from "@/components/analytics/DashboardRealtimeRefresh";
 import ResponsesOverTimeChart from "@/components/analytics/ResponsesOverTimeChart";
 import {
   parseAnalyticsSearchParams,
@@ -9,6 +11,7 @@ import {
   type DashboardAnalyticsInput,
   getFormActivity,
   getFormsSummary,
+  getLatestSubmissions,
   getSubmissionBuckets,
   getSubmissionsSummary,
 } from "@/server/actions/analytics.actions";
@@ -41,10 +44,11 @@ export default async function DashboardPage({
   const forms = await getFormActivity(analyticsInput);
   const formsSummary = await getFormsSummary(forms);
   const chartData = await getSubmissionBuckets(analyticsInput);
+  const latestSubmissions = await getLatestSubmissions(analyticsInput);
 
   return (
     <div className="flex flex-col space-y-8 pb-10">
-      
+      <DashboardRealtimeRefresh organizationId={organizationId} />
       <header className="flex flex-col gap-2">
         <div className="flex items-center gap-2 font-mono text-[11px] font-medium tracking-widest text-muted-foreground/70 uppercase">
           <span>Overview</span>
@@ -67,6 +71,11 @@ export default async function DashboardPage({
         totalForms={formsSummary.totalFormsCount}
       />
       <ResponsesOverTimeChart data={chartData} />
+      <DashboardActivityTables
+        organizationId={organizationId}
+        topForms={formsSummary.topForms}
+        latestSubmissions={latestSubmissions}
+      />
     </div>
   );
 }
