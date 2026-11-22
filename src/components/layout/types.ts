@@ -6,7 +6,6 @@ export type FormStatus = "DRAFT" | "PUBLISHED" | "CLOSED";
 export interface ShellOrganization {
   id: string;
   name: string;
-  slug: string;
   role: OrganizationRole;
 }
 
@@ -33,7 +32,7 @@ export interface AppShellProps {
   pendingFriendRequestsCount?: number;
   recentForms?: Pick<ShellActiveForm, "id" | "slug" | "status" | "title">[];
   onSwitchOrganization?: (orgId: string) => void | Promise<void>;
-  onLogout?: () => void | Promise<void>;
+  onLogout?: () => Promise<{success: boolean, message: string }>;
   fullWidth?: boolean;
   children: ReactNode;
 }

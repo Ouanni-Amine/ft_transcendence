@@ -19,12 +19,14 @@ import {
   LineChart,
   Lock,
   LogOut,
+  Moon,
   Plus,
   Settings,
   Settings2,
   Shield,
   SlidersHorizontal,
   SquarePen,
+  Sun,
   User,
   UserCheck,
   Users,
@@ -41,6 +43,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import type { AppShellProps, FormStatus, ShellOrganization } from "./types";
+import { Button } from "../ui/button";
+import { useTheme } from "next-themes";
+import { handleLogout } from "@/server/actions/auth.actions";
 
 type AppSidebarProps = Pick<
   AppShellProps,
@@ -52,7 +57,6 @@ type AppSidebarProps = Pick<
   | "unreadNotificationsCount"
   | "pendingFriendRequestsCount"
   | "onSwitchOrganization"
-  | "onLogout"
 > & {
   collapsed: boolean;
   mobileOpen: boolean;
@@ -60,15 +64,14 @@ type AppSidebarProps = Pick<
   onOpenSearch?: () => void;
 };
 
-function initials(name: string)
-{
-  return name.
-        split("\s+")
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join("")
-        .toUpperCase()
+function initials(name: string) {
+  return name
+    .split("\s+")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
 }
 
 function roleName(role: ShellOrganization["role"]) {
@@ -128,14 +131,14 @@ function NavItem({
         "hover:bg-sidebar-accent/70 hover:text-foreground",
         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
         "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground",
-        collapsed && "justify-center px-0"
+        collapsed && "justify-center px-0",
       )}
     >
       <Icon
         strokeWidth={1.75}
         className={cn(
           "size-[15px] shrink-0 text-muted-foreground transition-colors duration-fast ease-snap",
-          "group-hover:text-foreground group-data-[active=true]:text-primary"
+          "group-hover:text-foreground group-data-[active=true]:text-primary",
         )}
       />
       <span className={collapsed ? "hidden" : "truncate"}>{label}</span>
@@ -195,9 +198,11 @@ function SidebarContents({
     user,
   } = props;
 
+  const { resolvedTheme, setTheme } = useTheme();
+
   // Track which form is expanded in the "Your forms" tree
   const [expandedFormId, setExpandedFormId] = useState<string | null>(
-    activeForm?.id ?? recentForms[0]?.id ?? null
+    activeForm?.id ?? recentForms[0]?.id ?? null,
   );
 
   const mainLinks = [
@@ -235,13 +240,6 @@ function SidebarContents({
       icon: FileUp,
       active: pathname === "/forms/import",
     },
-    {
-      label: "Friends",
-      href: `/organizations/${activeOrganization.id}/friends`,
-      icon: UserCheck,
-      active: pathname === "/friends",
-      count: props.pendingFriendRequestsCount,
-    },
   ];
 
   const formsList =
@@ -255,7 +253,7 @@ function SidebarContents({
       <div
         className={cn(
           "mb-3 flex h-control items-center justify-between gap-1",
-          collapsed && "justify-center"
+          collapsed && "justify-center",
         )}
       >
         <DropdownMenu>
@@ -264,7 +262,7 @@ function SidebarContents({
               type="button"
               className={cn(
                 "group hover:bg-sidebar-accent flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
-                collapsed && "justify-center px-1"
+                collapsed && "justify-center px-1",
               )}
             >
               <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-primary font-mono text-[10px] font-semibold text-primary-foreground">
@@ -311,27 +309,24 @@ function SidebarContents({
             ))}
             <DropdownMenuSeparator className="my-1 bg-border/60" />
             <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-              <Link href={`/organizations/${activeOrganization.id}/members`} onClick={onNavigate}>
-                <Users className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
-                Members
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-              <Link href={`/organizations/${activeOrganization.id}/settings`} onClick={onNavigate}>
-                <Settings className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
-                Organization settings
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
               <Link href="/organizations" onClick={onNavigate}>
-                <Building2 className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                <Building2
+                  className="size-3.5 text-muted-foreground"
+                  strokeWidth={1.75}
+                />
                 All organizations
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator className="my-1 bg-border/60" />
-            <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
+            <DropdownMenuItem
+              asChild
+              className="h-control-sm rounded-md px-2 text-dense"
+            >
               <Link href="/organizations/new" onClick={onNavigate}>
-                <Plus className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                <Plus
+                  className="size-3.5 text-muted-foreground"
+                  strokeWidth={1.75}
+                />
                 Create organization
               </Link>
             </DropdownMenuItem>
@@ -352,11 +347,18 @@ function SidebarContents({
         )}
       </div>
 
-      <nav aria-label="Primary navigation" className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+      <nav
+        aria-label="Primary navigation"
+        className="min-h-0 flex-1 overflow-y-auto pr-0.5"
+      >
         <ul className="space-y-0.5">
           {mainLinks.map((item) => (
             <li key={item.href}>
-              <NavItem {...item} collapsed={collapsed} onNavigate={onNavigate} />
+              <NavItem
+                {...item}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+              />
             </li>
           ))}
         </ul>
@@ -365,7 +367,11 @@ function SidebarContents({
         <ul className="space-y-0.5">
           {workspaceLinks.map((item) => (
             <li key={item.href}>
-              <NavItem {...item} collapsed={collapsed} onNavigate={onNavigate} />
+              <NavItem
+                {...item}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+              />
             </li>
           ))}
         </ul>
@@ -393,11 +399,31 @@ function SidebarContents({
                   const isExpanded =
                     expandedFormId === form.id || activeForm?.id === form.id;
                   const subLinks = [
-                    { label: "Builder", href: `/forms/${form.id}/edit`, icon: SlidersHorizontal },
-                    { label: "Preview", href: `/forms/${form.id}/preview`, icon: Eye },
-                    { label: "Responses", href: `/forms/${form.id}/responses`, icon: Inbox },
-                    { label: "Analytics", href: `/forms/${form.id}/analytics`, icon: LineChart },
-                    { label: "Settings", href: `/forms/${form.id}/settings`, icon: Settings2 },
+                    {
+                      label: "Builder",
+                      href: `/forms/${form.id}/edit`,
+                      icon: SlidersHorizontal,
+                    },
+                    {
+                      label: "Preview",
+                      href: `/forms/${form.id}/preview`,
+                      icon: Eye,
+                    },
+                    {
+                      label: "Responses",
+                      href: `/forms/${form.id}/responses`,
+                      icon: Inbox,
+                    },
+                    {
+                      label: "Analytics",
+                      href: `/forms/${form.id}/analytics`,
+                      icon: LineChart,
+                    },
+                    {
+                      label: "Settings",
+                      href: `/forms/${form.id}/settings`,
+                      icon: Settings2,
+                    },
                   ];
 
                   return (
@@ -416,7 +442,7 @@ function SidebarContents({
                         <ChevronRight
                           className={cn(
                             "size-3 shrink-0 text-muted-foreground/70 transition-transform duration-fast",
-                            isExpanded && "rotate-90"
+                            isExpanded && "rotate-90",
                           )}
                           strokeWidth={1.75}
                         />
@@ -427,7 +453,8 @@ function SidebarContents({
                           {subLinks.map((sub) => {
                             const active =
                               pathname === sub.href ||
-                              (sub.label === "Responses" && pathname.startsWith(`${sub.href}/`));
+                              (sub.label === "Responses" &&
+                                pathname.startsWith(`${sub.href}/`));
                             const SubIcon = sub.icon;
                             return (
                               <li key={sub.href}>
@@ -438,7 +465,7 @@ function SidebarContents({
                                   className={cn(
                                     "group flex h-7 items-center gap-2 rounded-md px-2 text-dense text-muted-foreground transition-colors duration-fast",
                                     "hover:bg-sidebar-accent/70 hover:text-foreground",
-                                    "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground"
+                                    "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground",
                                   )}
                                 >
                                   <SubIcon
@@ -462,6 +489,20 @@ function SidebarContents({
       </nav>
 
       <div className="mt-auto space-y-0.5 pt-2">
+        <Button
+          variant={"ghost"}
+          onClick={() => setTheme(resolvedTheme === "light" ? "dark" : "light")}
+        >
+          {resolvedTheme === "dark" ? (
+            <span className="flex fap-2 items-center">
+              <Sun />{" "}
+            </span>
+          ) : (
+            <span className="flex fap-2 items-center">
+              <Moon />
+            </span>
+          )}
+        </Button>
         <NavItem
           href="/status"
           label="System status"
@@ -486,11 +527,13 @@ function SidebarContents({
                 type="button"
                 className={cn(
                   "group hover:bg-sidebar-accent flex h-9 w-full items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
-                  collapsed && "justify-center px-0"
+                  collapsed && "justify-center px-0",
                 )}
               >
                 <Avatar className="size-5 shrink-0">
-                  {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
+                  {user.avatarUrl && (
+                    <AvatarImage src={user.avatarUrl} alt="" />
+                  )}
                   <AvatarFallback className="bg-secondary font-mono text-[10px] font-medium text-foreground-secondary">
                     {initials(user.name)}
                   </AvatarFallback>
@@ -505,9 +548,7 @@ function SidebarContents({
                   {user.name}
                 </span>
                 {!collapsed && (
-                  <span
-                    className="rounded-sm border border-border/70 bg-secondary/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
-                  >
+                  <span className="rounded-sm border border-border/70 bg-secondary/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                     {roleName(activeOrganization.role)}
                   </span>
                 )}
@@ -529,26 +570,35 @@ function SidebarContents({
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-1 bg-border/60" />
               <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-                <Link href="/settings/profile" onClick={onNavigate}>
-                  <User className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
-                  Profile
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
                 <Link href="/settings/security" onClick={onNavigate}>
-                  <Shield className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                  <Shield
+                    className="size-3.5 text-muted-foreground"
+                    strokeWidth={1.75}
+                  />
                   Security
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
+              <DropdownMenuItem
+                asChild
+                className="h-control-sm rounded-md px-2 text-dense"
+              >
                 <Link href="/settings/privacy" onClick={onNavigate}>
-                  <Lock className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                  <Lock
+                    className="size-3.5 text-muted-foreground"
+                    strokeWidth={1.75}
+                  />
                   Privacy
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
+              <DropdownMenuItem
+                asChild
+                className="h-control-sm rounded-md px-2 text-dense"
+              >
                 <Link href="/settings/notifications" onClick={onNavigate}>
-                  <Bell className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                  <Bell
+                    className="size-3.5 text-muted-foreground"
+                    strokeWidth={1.75}
+                  />
                   Notifications
                 </Link>
               </DropdownMenuItem>
@@ -556,7 +606,7 @@ function SidebarContents({
               <DropdownMenuItem
                 variant="destructive"
                 className="h-control-sm rounded-md px-2 text-dense text-danger-fg focus:bg-danger-subtle focus:text-danger-fg"
-                onSelect={() => void props.onLogout?.()}
+                onSelect={() => handleLogout()}
               >
                 <LogOut className="size-3.5" strokeWidth={1.75} />
                 Log out
@@ -578,7 +628,7 @@ export function AppSidebar(props: AppSidebarProps) {
         data-collapsed={props.collapsed}
         className={cn(
           "hidden h-svh flex-col bg-background transition-[width] duration-fast ease-snap md:flex",
-          props.collapsed ? "w-sidebar-collapsed" : "w-sidebar"
+          props.collapsed ? "w-sidebar-collapsed" : "w-sidebar",
         )}
       >
         <SidebarContents
