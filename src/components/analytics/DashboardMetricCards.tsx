@@ -4,8 +4,6 @@ type DashboardMetricCardsProps = {
   averagePerDay: number;
   activeForms: number;
   totalForms: number;
-  filesReceived: number;
-  fileSizeLabel: string;
 };
 
 function formatNumber(value: number) {
@@ -32,16 +30,14 @@ export function DashboardMetricCards({
   averagePerDay,
   activeForms,
   totalForms,
-  filesReceived,
-  fileSizeLabel,
 }: DashboardMetricCardsProps) {
   return (
-    <dl className="grid w-full grid-cols-1 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/40 sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="grid w-full grid-cols-1 gap-px overflow-hidden rounded-xl border border-border/60 sm:grid-cols-3">
       
-      <div className="flex flex-col justify-between bg-card/60 p-5 backdrop-blur-sm sm:p-6">
+      <div className="flex flex-col justify-between bg-card/40 p-5 sm:p-6">
         <div>
           <dt className="text-xs font-medium text-muted-foreground">Responses</dt>
-          <dd className="mt-3 font-mono text-3xl font-medium tracking-tighter text-foreground tabular-nums">
+          <dd className="mt-3 font-mono text-3xl font-medium tracking-tighter text-foreground ">
             {formatNumber(responses)}
           </dd>
         </div>
@@ -50,10 +46,10 @@ export function DashboardMetricCards({
         </p>
       </div>
 
-      <div className="flex flex-col justify-between bg-card/60 p-5 backdrop-blur-sm sm:p-6">
+      <div className="flex flex-col justify-between bg-card/40 p-5 sm:p-6">
         <div>
           <dt className="text-xs font-medium text-muted-foreground">Average per day</dt>
-          <dd className="mt-3 font-mono text-3xl font-medium tracking-tighter text-foreground tabular-nums">
+          <dd className="mt-3 font-mono text-3xl font-medium tracking-tighter text-foreground ">
             {averagePerDay.toFixed(1)}
           </dd>
         </div>
@@ -62,27 +58,15 @@ export function DashboardMetricCards({
         </p>
       </div>
 
-      <div className="flex flex-col justify-between bg-card/60 p-5 backdrop-blur-sm sm:p-6">
+      <div className="flex flex-col justify-between bg-card/40 p-5 sm:p-6">
         <div>
           <dt className="text-xs font-medium text-muted-foreground">Active forms</dt>
-          <dd className="mt-3 font-mono text-3xl font-medium tracking-tighter text-foreground tabular-nums">
+          <dd className="mt-3 font-mono text-3xl font-medium tracking-tighter text-foreground ">
             {formatNumber(activeForms)}
           </dd>
         </div>
         <p className="mt-4 text-xs font-medium text-muted-foreground/80">
           of {formatNumber(totalForms)} total forms
-        </p>
-      </div>
-
-      <div className="flex flex-col justify-between bg-card/60 p-5 backdrop-blur-sm sm:p-6">
-        <div>
-          <dt className="text-xs font-medium text-muted-foreground">Files received</dt>
-          <dd className="mt-3 font-mono text-3xl font-medium tracking-tighter text-foreground tabular-nums">
-            {formatNumber(filesReceived)}
-          </dd>
-        </div>
-        <p className="mt-4 text-xs font-medium text-muted-foreground/80">
-          {fileSizeLabel} storage used
         </p>
       </div>
 
