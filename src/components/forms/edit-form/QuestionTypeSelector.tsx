@@ -1,3 +1,12 @@
+// =============================================================================
+// QuestionTypeSelector  —  the "Add a question" modal
+//
+// Shows one button per question type. Clicking one:
+//   1. onSelect(type)  → useFormActions.handleSelect creates the question
+//   2. setOpen(false)  → the modal closes
+// The modal is "controlled": EditForm owns the open/closed state.
+// =============================================================================
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +29,14 @@ import {
   Type,
 } from "lucide-react";
 
-export const TYPE_INFO: Record<QuestionType, { label: string; icon: LucideIcon }> = {
+// an object with type and label and icon
+// One entry per QuestionType. Record<QuestionType, ...> makes TypeScript
+// complain if a new type is added to the schema but forgotten here.
+// Also used by the submissions table (getIcon) to show column icons.
+export const TYPE_INFO: Record<
+  QuestionType,
+  { label: string; icon: LucideIcon }
+> = {
   TEXT: { label: "Short answer", icon: Type },
   TEXTAREA: { label: "Long answer", icon: AlignLeft },
   EMAIL: { label: "Email", icon: Mail },
@@ -31,6 +47,8 @@ export const TYPE_INFO: Record<QuestionType, { label: string; icon: LucideIcon }
   CHECKBOX: { label: "Multiple choice", icon: ListChecks },
 };
 
+// question type selector: when we select a question type, we create the
+// question with that type and close the modal
 export function QuestionTypeSelector({
   isOpen,
   setOpen,
@@ -41,6 +59,7 @@ export function QuestionTypeSelector({
   onSelect: (type: QuestionType) => void;
 }) {
   return (
+    // onOpenChange: Radix calls it on Escape / click outside → closes the modal
     <Dialog open={isOpen} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -50,8 +69,11 @@ export function QuestionTypeSelector({
           </DialogDescription>
         </DialogHeader>
 
+        {/* QUESTION_TYPE = every value of the QuestionType enum, in order */}
         <div className="grid grid-cols-2 gap-1.5">
           {QUESTION_TYPE.map((type) => {
+            // `icon: Icon` renames it with a capital letter, so React treats
+            // it as a component: <Icon />
             const { label, icon: Icon } = TYPE_INFO[type];
             return (
               <Button

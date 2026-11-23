@@ -1,3 +1,17 @@
+// =============================================================================
+// QuestionCard  —  one question in the editor
+//
+// Layout:
+//   [↑][↓][🗑][⋮]  Question label *        ← side buttons sit LEFT of the label
+//   [error badge]                          ← only after a failed Save
+//   [ placeholder input ]                  ← text / email / number / date types
+//   or
+//   [ option 1 ] [ option 2 ] [+ Add option] ← SELECT / RADIO / CHECKBOX
+//
+// It owns no state: it shows `question` and calls `actions` (from
+// useQuestions) to change it. Every change goes back up to EditForm.
+// =============================================================================
+
 import { QuestionType } from "@/generated/prisma/enums";
 import { OptionsCard } from "./OptionCard";
 import { Button } from "@/components/ui/button";
@@ -25,9 +39,17 @@ import { CHOICE_TYPE } from "@/types/forms.types";
 import { useQuestions } from "@/hooks/useQuestions";
 import { EditableQuestion } from "@/schemas/form.schema";
 
+// Classes for an icon placed INSIDE an input, on the left
+// (the input gets pl-9 so the text doesn't go under the icon).
+// pointer-events-none: clicks go through the icon to the input.
 export const iconClass =
   "absolute left-3 size-4 text-muted-foreground pointer-events-none";
 
+// For each non-choice type: the icon shown in the placeholder input,
+// its hint text, and whether the placeholder can be edited.
+// DATE is not editable: a date input shows the browser's own date picker,
+// so a placeholder would never be visible to respondents.
+// Partial<...> because choice types (SELECT/RADIO/CHECKBOX) have no entry.
 const ANSWER_PREVIEW: Partial<
   Record<
     QuestionType,
@@ -61,6 +83,8 @@ const ANSWER_PREVIEW: Partial<
   },
 };
 
+// The input under a non-choice question. What the admin types here becomes
+// the question's PLACEHOLDER (the grey hint respondents see in the answer box).
 const AnswerPreview = ({
   type,
   value,
@@ -71,8 +95,9 @@ const AnswerPreview = ({
   onChange: (value: string) => void;
 }) => {
   const preview = ANSWER_PREVIEW[type];
-  if (!preview) return null;
+  if (!preview) return null; // choice types: OptionsCard is shown instead
 
+  // DATE: a read-only, unclickable preview (tabIndex -1 = skipped by Tab)
   if (!preview.editable)
     return (
       <InputCustom
@@ -85,6 +110,8 @@ const AnswerPreview = ({
       />
     );
 
+  // Others: a controlled input (value from state, onChange updates state).
+  // maxLength 200 = same limit as the zod schema on the server.
   return (
     <InputCustom
       iconUsed={preview.icon}
@@ -108,31 +135,45 @@ export const QuestionCard = ({
   error,
   removeError,
 }: {
-  order: number;
+  order: number; // position in the list (0, 1, 2...), used to move it
   question: EditableQuestion;
-  isLast: boolean;
-  isFirst: boolean;
+  isLast: boolean; // disables "move down"
+  isFirst: boolean; // disables "move up"
   actions: ReturnType<typeof useQuestions>; // everything that edits the questions
-  newQuestion: string | null;
-  error: string | null;
+  newQuestion: string | null; // id of the question just added
+  error: string | null; // validation message from the last Save
   removeError: (qId: string) => void;
 }) => {
+  // SELECT / RADIO / CHECKBOX have options; the other types have a placeholder
   const hasOptions = CHOICE_TYPE.includes(question.type);
 
+  // As soon as this question changes (label, options, required...), its
+  // error is out of date, so we clear it. Runs on every change of `question`.
+  // removeError is left out of the deps on purpose: it's a new function on
+  // every render, and including it would run this effect every render.
   useEffect(() => {
     removeError(question.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question]);
 
   return (
+    // pl-6.5 on mobile leaves room for the ⋮ button; on desktop (md) the side
+    // buttons hang outside the column instead
     <div className="group pl-6.5 md:pl-0">
+      {/* Validation error badge (after a blocked Save / Publish) */}
       {error && (
         <span className="flex px-4 p-2 border-2 border-red-300 w-fit rounded-full items-center gap-2 font-semibold">
           <Info /> {error}
         </span>
       )}
+
+      {/* `relative` box around ONLY the label row, so the side buttons can be
+        centered on the label (top-1/2 -translate-y-1/2), not on the whole card */}
       <div className="relative flex-1">
+        {/* Side buttons: right-full = placed just outside, to the left */}
         <div className="absolute right-full top-1/2 -translate-y-1/2 flex items-center gap-0.5 pr-2">
+          {/* ↑ ↓ 🗑 are desktop only (hidden md:block); on mobile the same
+            actions are in the ⋮ menu */}
           <Button
             disabled={isFirst}
             className="px-1 hidden md:block"
@@ -156,6 +197,7 @@ export const QuestionCard = ({
           >
             <Trash className="text-muted-foreground/70" />
           </Button>
+          {/* ⋮ menu: Required switch, move up/down, delete (all sizes) */}
           <QuestionPreferences
             isFirst={isFirst}
             isLast={isLast}
@@ -172,6 +214,7 @@ export const QuestionCard = ({
           />
         </div>
 
+        {/* The question label + the "required" asterisk */}
         <div className="flex items-center gap-2">
           <EditableTextField
             value={question.label}
@@ -187,7 +230,9 @@ export const QuestionCard = ({
           )}
         </div>
       </div>
+
       <div className="flex flex-col gap-2">
+        {/* Non-choice types: the placeholder input */}
         {!hasOptions && (
           <div className="mb-1.5">
             <AnswerPreview
@@ -200,6 +245,9 @@ export const QuestionCard = ({
           </div>
         )}
 
+        {/* Choice types: the options + "Add option".
+          The callbacks add question.id, so OptionsCard only deals with
+          indexes and doesn't need to know which question it belongs to. */}
         {hasOptions ? (
           <div className="flex flex-col gap-2">
             <OptionsCard

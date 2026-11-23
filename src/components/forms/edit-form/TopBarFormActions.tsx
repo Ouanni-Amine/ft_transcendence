@@ -1,3 +1,14 @@
+// =============================================================================
+// TopBarFormActions  —  the buttons on the right of the top bar
+//
+// It reads `actions` from FormActionsContext (put there by the current page)
+// and draws the buttons for that page:
+//   - forms list → Import + New form          (admins only: canCreate)
+//   - editor     → Unsaved changes · Copy link · Preview · Publish · Save
+//   - any other page (actions = null) → nothing
+// It owns no logic of its own: each button calls the page's function.
+// =============================================================================
+
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useForm } from "@/contexts/FormActionsContext";
@@ -29,8 +40,11 @@ const ImportFormButton = ({ orgId }: { orgId: string }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
 
+  // Steps: read file → check it with zod → create an empty form →
+  // save the questions into it → open it in the editor.
   const importFile = async (file: File) => {
     try {
+      // JSON.parse throws on a non-JSON file → caught below ("Can not read")
       const data = JSON.parse(await file.text());
       const result = QuestionsArraySchema.safeParse(data);
       if (!result.success) {
@@ -38,12 +52,15 @@ const ImportFormButton = ({ orgId }: { orgId: string }) => {
         return;
       }
 
+      // createNewForm is admin-only on the server, so authors can't import
       const newForm = await createNewForm({ orgId });
       if (!newForm.form) {
         toast.error("Can not create the form");
         return;
       }
 
+      // The file has no ids. "quest-..." ids tell saveForm these questions
+      // are NEW and must be created (not updated).
       const saved = await saveForm({
         formId: newForm.form.id,
         data: {
@@ -54,6 +71,7 @@ const ImportFormButton = ({ orgId }: { orgId: string }) => {
           })),
         },
       });
+      // If saving fails, delete the empty form so no "Untitled" is left behind
       if (!saved.ok) {
         await deleteForm(newForm.form.id); 
         toast.error(saved.error ?? "Can not import the form");
@@ -69,6 +87,7 @@ const ImportFormButton = ({ orgId }: { orgId: string }) => {
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Reset the input: otherwise picking the same file again fires no onChange
     e.target.value = ""; 
     if (!file) return;
 
@@ -79,6 +98,8 @@ const ImportFormButton = ({ orgId }: { orgId: string }) => {
 
   return (
     <>
+      {/* The real file picker is hidden (its default look can't be styled);
+        the button below opens it through the ref */}
       <input
         ref={fileInputRef}
         type="file"
@@ -99,12 +120,17 @@ const ImportFormButton = ({ orgId }: { orgId: string }) => {
   );
 };
 
+// The component placed in the top bar (AppTopbar)
 export const TopBarFormActions = () => {
   const { actions } = useForm();
 
+  // No page has sent buttons (dashboard, settings...) → draw nothing
   if (!actions) return null;
 
+  // ---- Forms list page ----
+  // After checking `page`, TypeScript knows which fields `actions` has
   if (actions.page === "list") {
+    // Authors (EDITOR role) can't create forms: no buttons for them
     if (!actions.canCreate) return null;
     return (
       <div className="flex items-center gap-1">
@@ -121,6 +147,9 @@ export const TopBarFormActions = () => {
     );
   }
 
+  // ---- Editor page ----
+  // Each button is built once in a variable, because it's used twice:
+  // in the mobile layout and in the desktop layout below.
   const saveButton = (
     <Button
       size={"sm"}
@@ -133,6 +162,7 @@ export const TopBarFormActions = () => {
     </Button>
   );
 
+  // PUBLISHED → "Unpublish" (back to draft), otherwise → "Publish"
   const publishButton =
     actions.status == "PUBLISHED" ? (
       <Button
@@ -157,6 +187,8 @@ export const TopBarFormActions = () => {
       </Button>
     );
 
+  // Copies the public URL (/f/<id>). CopyButton doesn't pass the tooltip's
+  // props to its <Button>, so the tooltip trigger is a <span> around it.
   const copyLinkButton = (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -174,6 +206,7 @@ export const TopBarFormActions = () => {
 
   return (
     <div className="flex items-center gap-1">
+      {/* Mobile: Save + a "More" menu with Publish and Preview */}
       <div className="flex items-center gap-1 md:hidden">
         {saveButton}
         <DropdownMenu>
@@ -210,6 +243,9 @@ export const TopBarFormActions = () => {
         </DropdownMenu>
       </div>
 
+      {/* Desktop: every button in a row.
+        Preview opens /f/<id>?preview=1 in a new tab: the public form,
+        but submitting it saves nothing. */}
       <div className="hidden items-center gap-0 md:flex">
         <span className="mr-2 flex items-center gap-1.5 text-sm text-muted-foreground">
           {actions.isDirty ? "Unsaved changes" : ""}

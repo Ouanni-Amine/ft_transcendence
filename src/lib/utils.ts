@@ -11,6 +11,12 @@ export const isEmpty = (value: string | string[] | undefined) =>
 export const isValidEmail = (value: string) =>
   z.email().safeParse(value.trim()).success;
 
+// Checks the editor's questions. Used on BOTH sides:
+//   - in the browser (useFormActions) → messages shown on the cards
+//   - on the server (saveForm)        → the browser can't be trusted
+// Returns { questionId: "message" }; an empty object means all good.
+// Each question gets ONE message: `continue` skips to the next question
+// as soon as a problem is found.
 export const validateQuestion = (questions: EditableQuestion[]) => {
   const hasEmptyElement = (arr: string[]) => {
     for (const a of arr) {
@@ -39,6 +45,7 @@ export const validateQuestion = (questions: EditableQuestion[]) => {
       continue;
     }
 
+    // The checks below are only for SELECT / RADIO / CHECKBOX
     if (!CHOICE_TYPE.includes(question.type)) continue;
 
     if (question.options.length === 0) {
@@ -61,6 +68,10 @@ export const validateQuestion = (questions: EditableQuestion[]) => {
   return result;
 };
 
+// A new, empty question for the editor (when a type is picked in the modal).
+// The "quest-" id is temporary: saveForm sees it, creates the question,
+// and the editor then gets the real database id back.
+// Choice types start with one empty option so there's an input to type in.
 export const createQuestion = (type?: QuestionType): EditableQuestion => {
   return {
     id: `quest-${Date.now().toString()}`,

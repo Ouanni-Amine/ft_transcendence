@@ -260,6 +260,22 @@ export const updateFormInsight = async (formId: string) => {
   } catch {}
 };
 
+// -----------------------------------------------------------------------------
+// saveForm  —  called by the editor's Save / Publish (and by Import)
+//
+// Receives the WHOLE editor state (title + every question) and makes the
+// database match it, all inside ONE transaction: if any step fails,
+// nothing is saved (no half-saved form).
+//
+//   1. only admins of the form's organization
+//   2. zod: shape and lengths (never trust what the browser sends)
+//   3. validateQuestion: same rules as the editor (empty label, options...)
+//   4. transaction:
+//        a. update the title
+//        b. soft-delete the questions removed in the editor
+//        c. create the new questions / update the existing ones
+//   5. return the fresh form, so the editor gets the real ids
+// -----------------------------------------------------------------------------
 export const saveForm = async ({
   formId,
   data,
@@ -277,7 +293,11 @@ export const saveForm = async ({
 
   data = result.data.data;
 
+  // New questions have a temporary "quest-..." id made in the browser
+  // (createQuestion). Every other id is a real database id.
   const isNew = (id: string) => id.startsWith("quest-");
+  // Ids of the existing questions still in the editor. Any question of this
+  // form NOT in this list was deleted by the user (step 4b).
   const keptId = data.questions.filter((q) => !isNew(q.id)).map((q) => q.id);
 
   const errors = validateQuestion(data.questions);
@@ -286,6 +306,8 @@ export const saveForm = async ({
     return { ok: false, error: Object.values(errors)[0] };
   }
 
+  // Trim options and remove duplicates ("Yes", "Yes " → "Yes").
+  // A Set only keeps unique values; [...set] turns it back into an array.
   const questionWithUniqeOptions = data.questions.map((question) => {
     if (CHOICE_TYPE.includes(question.type)) {
       return {
@@ -304,6 +326,9 @@ export const saveForm = async ({
             title: data.title,
           },
         }),
+        // 4b. Soft delete: set deletedAt instead of deleting the row, so the
+        // answers already given to that question stay in the database
+        // (the submissions table shows them as "(Deleted)").
         prisma.question.updateMany({
           where: {
             formId: formId,
@@ -314,6 +339,8 @@ export const saveForm = async ({
             deletedAt: new Date(),
           },
         }),
+        // 4c. One query per question. `index` becomes its position, so the
+        // order on screen is the order saved.
         ...questionWithUniqeOptions.map((q, index) => {
           const fields = {
             label: q.label,
@@ -326,6 +353,11 @@ export const saveForm = async ({
             label: o,
             position: index,
           }));
+          // New → create it with its options.
+          // Existing → update it; its options are simply replaced
+          // (delete all + create again), simpler than comparing them.
+          // `formId` in the where: nobody can edit another form's question
+          // by sending its id.
           return isNew(q.id)
             ? prisma.question.create({
                 data: {

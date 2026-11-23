@@ -1,5 +1,15 @@
 "use client";
 
+// =============================================================================
+// QuestionPreferences  —  the ⋮ menu next to each question
+//
+//   Required (switch) · Move up · Move down · Delete
+//
+// It is the only way to reach these actions on mobile, where the ↑ ↓ 🗑
+// side buttons are hidden. It owns no state: every item calls a function
+// from the parent (QuestionCard → useQuestions).
+// =============================================================================
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,25 +31,26 @@ export function QuestionPreferences({
   setRequired,
   onDelete,
 }: {
-  trigger: ReactNode;
+  trigger: ReactNode; // the button that opens the menu (the ⋮ icon)
   required: boolean;
-  isFirst?: boolean;
-  isLast?: boolean;
-  order: number;
+  isFirst?: boolean; // disables "Move up"
+  isLast?: boolean; // disables "Move down"
+  order: number; // this question's position, passed to orderChange
   setRequired: (value: boolean) => void;
   orderChange: (move: "UP" | "DOWN", order: number) => void;
   onDelete: () => void;
 }) {
   return (
     <DropdownMenu>
+      {/* asChild: Radix doesn't add its own <button>; it gives its click
+        handling to our `trigger` element instead */}
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
 
+      {/* side="left": the menu opens to the left of the ⋮ button */}
       <DropdownMenuContent className="w-48 bg-background" side="left">
         <DropdownMenuGroup>
-          <DropdownMenuItem
-            onSelect={(e) => e.preventDefault()}
-            className="gap-3 text-muted-foreground"
-          >
+          {/* Required: a switch inside the item, showing the current value */}
+          <DropdownMenuItem className="gap-3 text-muted-foreground">
             <Asterisk className="size-4" />
             Required
             <Switch

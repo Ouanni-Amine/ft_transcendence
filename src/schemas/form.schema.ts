@@ -3,6 +3,9 @@ import { z } from "zod";
 import { QuestionType } from "@/generated/prisma/enums";
 import { MAX_QUESTIONS } from "@/types/forms.types";
 
+// One question as the editor holds it. Also the source of the
+// EditableQuestion type (bottom of the file), so the type and the
+// validation can never disagree. The limits match the inputs' maxLength.
 export const QuestionSchema = z.object({
   id: z.string(),
   label: z
@@ -22,6 +25,7 @@ export const QuestionSchema = z.object({
     .max(50, "Too many options (max 50)"),
 });
 
+// What saveForm receives: checked on the server before touching the database
 export const saveFormSchema = z.object({
   formId: z.string().min(1),
   data: z.object({
