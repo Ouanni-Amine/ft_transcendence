@@ -1,10 +1,18 @@
 "use server";
 
-import { CHOICE_TYPE, PAGE_SIZE } from "@/types/forms.types";
-
-import type { FormsStatusWithAll } from "@/components/forms/FormList";
+import {
+  CHOICE_TYPE,
+  PAGE_SIZE,
+  type FormItem,
+  type FormsStatusWithAll,
+  type FormWithQuestions,
+} from "@/types/forms.types";
 import { isEmpty, isValidEmail, validateQuestion } from "@/lib/utils";
-import type { Form, FormStatus, Prisma } from "@/generated/prisma/client";
+import type {
+  Form,
+  FormStatus,
+  OrganizationRole,
+} from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import {
@@ -12,18 +20,47 @@ import {
   saveFormSchema,
   submissionSchema,
 } from "@/schemas/form.schema";
-import { getCurrentUserId } from "@/_temp_utils_/auth";
+import { getCurrentUserId } from "@/lib/auth";
+import { requireAdmin } from "@/lib/permissions";
 import { H_POT, OPENED_AT } from "@/lib/constants";
-import { headers } from "next/headers";
 import { isRateLimited } from "../rate-limit/rateLimiter";
 import { publishSubmissionCreated } from "../events/submission.events";
 
-export type FormItem = Pick<Form, "id" | "title" | "status"> & {
-  responses: number;
-  createdBy: string;
-  updatedAt: string;
-  totalPages: number;
-  totalForms: number;
+type Access = { userId: string; role: OrganizationRole } | null;
+
+const getAccess = async (organizationId: string): Promise<Access> => {
+  const userId = await getCurrentUserId();
+  if (!userId) return null;
+  const member = await prisma.orgMember.findUnique({
+    where: { userId_organizationId: { userId, organizationId } },
+    select: { role: true },
+  });
+  return member ? { userId, role: member.role } : null;
+};
+
+const getFormOrgId = async (formId: string) => {
+  const form = await prisma.form.findUnique({
+    where: { id: formId },
+    select: { organizationId: true },
+  });
+  return form?.organizationId ?? null;
+};
+
+const isFormMember = async (formId: string) => {
+  const orgId = await getFormOrgId(formId);
+  return orgId !== null && (await getAccess(orgId)) !== null;
+};
+
+const isFormAdmin = async (formId: string) => {
+  const orgId = await getFormOrgId(formId);
+  if (!orgId) return false;
+  return !("error" in (await requireAdmin(orgId)));
+};
+
+export const getMyRole = async (
+  organizationId: string,
+): Promise<OrganizationRole | null> => {
+  return (await getAccess(organizationId))?.role ?? null;
 };
 
 export const getFormsByOrg = async ({
@@ -46,9 +83,7 @@ export const getFormsByOrg = async ({
   };
 
   try {
-    const userId = await getCurrentUserId();
-    // also check if the user on that organization and has the right to view
-    if (!userId) return [];
+    if (!(await getAccess(orgId))) return [];
 
     const forms = await prisma.form.findMany({
       where,
@@ -71,7 +106,7 @@ export const getFormsByOrg = async ({
       status: form.status,
       responses: form._count.submissions,
       createdBy: form.createdBy?.name ?? "Unknown",
-      updatedAt: form.updatedAt.toDateString(),
+      updatedAt: form.updatedAt.toISOString(),
       totalPages,
       totalForms,
     }));
@@ -82,9 +117,7 @@ export const getFormsByOrg = async ({
 };
 
 export const deleteForm = async (formId: string): Promise<boolean> => {
-  const userId = await getCurrentUserId();
-  // also check if the user on that organization and has the right to view
-  if (!userId) return false;
+  if (!(await isFormAdmin(formId))) return false;
   try {
     const [, form] = await prisma.$transaction([
       prisma.answer.deleteMany({
@@ -112,9 +145,7 @@ export const updateFormStatus = async (
   formId: string,
   newStatus: FormStatus,
 ) => {
-  const userId = await getCurrentUserId();
-  // also check if the user on that organization and has the right to view
-  if (!userId) return false;
+  if (!(await isFormAdmin(formId))) return false;
   try {
     if (newStatus == "PUBLISHED") {
       const countOfQuestions = await prisma.question.count({
@@ -142,67 +173,33 @@ export const updateFormStatus = async (
   }
 };
 
-export const createInsights = async (formId: string) => {
-  const userId = await getCurrentUserId();
-  // also check if the user on that organization and has the right to view
-  if (!userId) return false;
-  try {
-    await prisma.insights.create({
-      data: {
-        formId: formId,
-      },
-    });
-    return true;
-  } catch (error) {
-    console.log(error);
-    return false;
-  }
-};
-
 export const createNewForm = async ({
   orgId,
 }: {
   orgId: string;
 }): Promise<{ status: boolean; form: Form | null }> => {
-  const userId = await getCurrentUserId();
-  // also check if the user on that organization and has the right to view
-  if (!userId) return { status: false, form: null };
+  const admin = await requireAdmin(orgId);
+  if ("error" in admin) return { status: false, form: null };
+  const userId = admin.userId;
   try {
-    const [form] = await Promise.all([
-      await prisma.form.create({
-        data: {
-          organizationId: orgId,
-          createdById: userId,
-          title: "",
-        },
-      }),
-    ]);
-
-    if (form) return { status: true, form };
-    return { status: false, form: null };
+    const form = await prisma.form.create({
+      data: {
+        organizationId: orgId,
+        createdById: userId,
+        title: "",
+      },
+    });
+    return { status: true, form };
   } catch (error) {
     console.log(error);
     return { status: false, form: null };
   }
 };
 
-export type FormWithQuestions = Prisma.FormGetPayload<{
-  include: {
-    questions: {
-      include: { options: true };
-    };
-  };
-}>;
-
 export const getFormById = async (
   formId: string,
   needAuth = true,
 ): Promise<FormWithQuestions | null> => {
-  if (needAuth) {
-    const userId = await getCurrentUserId();
-    // also check if the user on that organization and has the right to view
-    if (!userId) return null;
-  }
   try {
     const form = await prisma.form.findUnique({
       where: {
@@ -222,6 +219,8 @@ export const getFormById = async (
         },
       },
     });
+    if (form && needAuth && !(await getAccess(form.organizationId)))
+      return null;
     return form;
   } catch (error) {
     console.log(error);
@@ -255,9 +254,8 @@ export const saveForm = async ({
   formId: string;
   data: { title: string; questions: EditableQuestion[] };
 }) => {
-  const userId = await getCurrentUserId();
-  // also check if the user on that organization and has the right to view
-  if (!userId) return { ok: false, error: "You need to be logged in" };
+  if (!(await isFormAdmin(formId)))
+    return { ok: false, error: "Only admins can edit forms" };
 
   const result = saveFormSchema.safeParse({ formId, data });
   if (!result.success) {
@@ -271,7 +269,6 @@ export const saveForm = async ({
 
   const errors = validateQuestion(data.questions);
   if (Object.keys(errors).length > 0) {
-    // Same message the editor shows on the question card
     return { ok: false, error: Object.values(errors)[0] };
   }
 
@@ -285,58 +282,61 @@ export const saveForm = async ({
   });
 
   try {
-    const [form] = await prisma.$transaction([
-      prisma.form.update({
-        where: { id: formId },
-        data: {
-          title: data.title,
-        },
-      }),
-      prisma.question.updateMany({
-        where: {
-          formId: formId,
-          deletedAt: null,
-          id: { notIn: keptId },
-        },
-        data: {
-          deletedAt: new Date(),
-        },
-      }),
-      ...questionWithUniqeOptions.map((q, index) => {
-        const fields = {
-          label: q.label,
-          type: q.type,
-          required: q.required,
-          placeholder: q.placeholder.trim() || null,
-          position: index,
-        };
-        const options = q.options.map((o, index) => ({
-          label: o,
-          position: index,
-        }));
-        return isNew(q.id)
-          ? prisma.question.create({
-              data: {
-                ...fields,
-                formId: formId,
-                options: { create: options },
-              },
-            })
-          : prisma.question.update({
-              where: {
-                id: q.id,
-                formId: formId,
-              },
-              data: {
-                ...fields,
-                options: {
-                  deleteMany: {},
-                  create: options,
+    const [form] = await prisma.$transaction(
+      [
+        prisma.form.update({
+          where: { id: formId },
+          data: {
+            title: data.title,
+          },
+        }),
+        prisma.question.updateMany({
+          where: {
+            formId: formId,
+            deletedAt: null,
+            id: { notIn: keptId },
+          },
+          data: {
+            deletedAt: new Date(),
+          },
+        }),
+        ...questionWithUniqeOptions.map((q, index) => {
+          const fields = {
+            label: q.label,
+            type: q.type,
+            required: q.required,
+            placeholder: q.placeholder.trim() || null,
+            position: index,
+          };
+          const options = q.options.map((o, index) => ({
+            label: o,
+            position: index,
+          }));
+          return isNew(q.id)
+            ? prisma.question.create({
+                data: {
+                  ...fields,
+                  formId: formId,
+                  options: { create: options },
                 },
-              },
-            });
-      }),
-    ]);
+              })
+            : prisma.question.update({
+                where: {
+                  id: q.id,
+                  formId: formId,
+                },
+                data: {
+                  ...fields,
+                  options: {
+                    deleteMany: {},
+                    create: options,
+                  },
+                },
+              });
+        }),
+      ],
+      { timeout: 30_000 },
+    );
     revalidatePath(`/organizations/${form.organizationId}/forms`);
     return { ok: true, data: await getFormById(formId) };
   } catch (error) {
@@ -344,22 +344,6 @@ export const saveForm = async ({
     return { ok: false, error: "Could not save your form" };
   }
 };
-
-export type FormWithQuestionsAndOptions = Prisma.FormGetPayload<{
-  include: {
-    questions: {
-      include: {
-        options: true;
-      };
-    };
-  };
-}>;
-
-export type QuestionWithOptions = Prisma.QuestionGetPayload<{
-  include: {
-    options: true;
-  };
-}>;
 
 export const saveSubmission = async (
   formId: string,
@@ -371,7 +355,7 @@ export const saveSubmission = async (
 
   const blocked = await isRateLimited(formId);
   if (blocked)
-    return { ok: false, error: "Too many attemps please try again later" };
+    return { ok: false, error: "Too many attempts, please try again later" };
 
   const result = submissionSchema.safeParse({ answers: answers_ });
   if (!result.success) {
@@ -474,7 +458,7 @@ export const saveSubmission = async (
       },
     });
 
-    publishSubmissionCreated(form.organizationId)
+    publishSubmissionCreated(form.organizationId);
 
     return { ok: true };
   } catch (error) {
@@ -483,13 +467,8 @@ export const saveSubmission = async (
   }
 };
 
-export type FormResponse = NonNullable<
-  Awaited<ReturnType<typeof getFormResponses>>
->;
-
 export const getFormResponses = async (formId: string, filterDate: string) => {
-  const userId = await getCurrentUserId();
-  if (!userId) return null;
+  if (!(await isFormMember(formId))) return null;
 
   const order = filterDate === "asc" ? "asc" : "desc";
 
@@ -537,6 +516,7 @@ export const getFormResponses = async (formId: string, filterDate: string) => {
 
     return {
       id: form.id,
+      organizationId: form.organizationId,
       status: form.status,
       title: form.title,
       questions: form.questions,
@@ -552,9 +532,12 @@ export const getFormResponses = async (formId: string, filterDate: string) => {
 };
 
 export const deleteSubmission = async (submissionId: string) => {
-  const userId = await getCurrentUserId();
-  if (!userId) return false;
-  // also check organization permission //
+  const submission = await prisma.submission.findUnique({
+    where: { id: submissionId },
+    select: { formId: true },
+  });
+  if (!submission) return false;
+  if (!(await isFormAdmin(submission.formId))) return false;
 
   try {
     await prisma.submission.delete({

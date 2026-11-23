@@ -3,6 +3,9 @@ import { QuestionType } from "@/generated/prisma/enums";
 import { CHOICE_TYPE } from "@/types/forms.types";
 import { z } from "zod";
 import { EditableQuestion } from "@/schemas/form.schema";
+import { Answer } from "@/generated/prisma/client";
+import { JSX } from "react/jsx-runtime";
+import { TYPE_INFO } from "@/components/forms/edit-form/QuestionTypeSelector";
 
 export const isEmpty = (value: string | string[] | undefined) =>
   value == undefined ||
@@ -72,12 +75,6 @@ export const createQuestion = (type?: QuestionType): EditableQuestion => {
   };
 };
 
-export const getDiffDate = (date1: Date, date2: Date) => {
-  const diffInMs = Math.abs(date2.getTime() - date1.getTime());
-  const diffInDays = Math.round(diffInMs / (1000 * 60 * 60 * 24));
-  return diffInDays;
-};
-
 export const shortAge = (days: number) =>
   days < 7
     ? `${days}d`
@@ -123,3 +120,11 @@ export const downloadFile = ({
   document.body.removeChild(link);
   window.URL.revokeObjectURL(url);
 };
+
+export const showAnswer = (answer?: Answer) => {
+  if (!answer) return "—";
+  if (answer.valueJson) return (answer.valueJson as string[]).join(", ");
+  if (answer.valueNumber !== null) return answer.valueNumber;
+  return answer.value || "—";
+};
+

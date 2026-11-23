@@ -1,4 +1,4 @@
-import { QuestionWithOptions } from "@/server/actions/form.actions";
+import type { QuestionWithOptions } from "@/types/forms.types";
 import CheckboxResponse from "./CheckboxResponse";
 import { RadioResponse } from "./RadioResponse";
 import { SelectResponse } from "./SelectResponse";

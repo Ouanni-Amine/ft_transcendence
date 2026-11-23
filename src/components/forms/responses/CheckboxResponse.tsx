@@ -30,8 +30,8 @@ export default function CheckboxResponse({
               onCheckedChange={(check) =>
                 onChange(
                   check
-                    ? [...value, option.label] // add it
-                    : value.filter((v) => v != option.label), // remove it
+                    ? [...value, option.label]
+                    : value.filter((v) => v != option.label),
                 )
               }
               id={option.id}

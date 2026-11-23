@@ -1,6 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Same layout as ThankYouPage: centered title, message, button
 export default function Loading() {
   return (
     <div className="flex flex-col items-center gap-4 px-6 py-14">

@@ -7,8 +7,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-} from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { ArrowDown, ArrowUp, Asterisk, Trash } from "lucide-react";
 import { ReactNode } from "react";
@@ -38,10 +36,7 @@ export function QuestionPreferences({
 
       <DropdownMenuContent className="w-48 bg-background" side="left">
         <DropdownMenuGroup>
-          <DropdownMenuItem
-            onSelect={(e) => e.preventDefault()}
-            className="gap-3 text-muted-foreground"
-          >
+          <DropdownMenuItem className="gap-3 text-muted-foreground">
             <Asterisk className="size-4" />
             Required
             <Switch
@@ -75,7 +70,6 @@ export function QuestionPreferences({
             <Trash className="size-4" />
             Delete
           </DropdownMenuItem>
-
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

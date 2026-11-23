@@ -5,6 +5,7 @@ import { EditableQuestion } from "@/schemas/form.schema";
 
 export const useQuestions = (initial: EditableQuestion[]) => {
   const [questions, setQuestions] = useState<EditableQuestion[]>(initial);
+
   const [option, setOption] = useState<string | null>(null);
 
   const deleteQuestion = (id: string) => {
@@ -12,12 +13,12 @@ export const useQuestions = (initial: EditableQuestion[]) => {
   };
 
   const changeOrder = (move: "UP" | "DOWN", index: number) => {
-    const copy = [...questions]; // a NEW array with the same items
+    const copy = [...questions];
     const target = move === "UP" ? index - 1 : index + 1;
 
-    [copy[index], copy[target]] = [copy[target], copy[index]]; // swap the two items
+    [copy[index], copy[target]] = [copy[target], copy[index]];
 
-    setQuestions(copy); // new array → React re-renders
+    setQuestions(copy);
   };
 
   const addOption = (id: string) => {

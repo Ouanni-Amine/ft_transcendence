@@ -9,32 +9,124 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
-import { Download, Link as LinkIcon, Plus, Upload } from "lucide-react";
+import { Link as LinkIcon, Plus, Upload } from "lucide-react";
 import CopyButton from "@/components/ui-custom/CopyButton";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { ChangeEvent, useRef, useState } from "react";
+import { QuestionsArraySchema } from "@/schemas/form.schema";
+import { toast } from "sonner";
+import {
+  createNewForm,
+  deleteForm,
+  saveForm,
+} from "@/server/actions/form.actions";
+import { useRouter } from "next/navigation";
+
+const ImportFormButton = ({ orgId }: { orgId: string }) => {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+
+  const importFile = async (file: File) => {
+    if (!file.name.toLowerCase().endsWith(".json")) {
+      toast.error("Only .json files are allowed");
+      return;
+    }
+    try {
+      const data = JSON.parse(await file.text());
+      const result = QuestionsArraySchema.safeParse(data);
+      if (!result.success) {
+        toast.error("Invalid file: " + result.error.issues[0].message);
+        return;
+      }
+
+      const newForm = await createNewForm({ orgId });
+      if (!newForm.form) {
+        toast.error("Can not create the form");
+        return;
+      }
+
+      const saved = await saveForm({
+        formId: newForm.form.id,
+        data: {
+          title: result.data.title,
+          questions: result.data.questions.map((q, i) => ({
+            ...q,
+            id: `quest-${Date.now()}-${i}`,
+          })),
+        },
+      });
+      if (!saved.ok) {
+        await deleteForm(newForm.form.id);
+        toast.error(saved.error ?? "Can not import the form");
+        return;
+      }
+
+      toast.success("Form imported");
+      router.push(`/organizations/${orgId}/forms/${newForm.form.id}/edit`);
+    } catch {
+      toast.error("Can not read this file");
+    }
+  };
+
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setImporting(true);
+    await importFile(file);
+    setImporting(false);
+  };
+
+  return (
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+      <Button
+        variant="ghost"
+        onClick={() => fileInputRef.current?.click()}
+        disabled={importing}
+        className="font-semibold"
+      >
+        {importing ? <Spinner /> : <Upload />}
+        {importing ? "Importing" : "Import"}
+      </Button>
+    </>
+  );
+};
 
 export const TopBarFormActions = () => {
   const { actions } = useForm();
 
   if (!actions) return null;
 
-  if (actions.page === "list")
+  if (actions.page === "list") {
+    if (!actions.canCreate) return null;
     return (
-      <Button
-        onClick={() => actions.onCreate()}
-        disabled={actions.creating}
-        className="font-semibold"
-      >
-        {actions.creating ? <Spinner /> : <Plus />}
-        New form
-      </Button>
+      <div className="flex items-center gap-1">
+        <ImportFormButton orgId={actions.orgId} />
+        <Button
+          onClick={() => actions.onCreate()}
+          disabled={actions.creating}
+          className="font-semibold"
+        >
+          {actions.creating ? <Spinner /> : <Plus />}
+          New form
+        </Button>
+      </div>
     );
+  }
 
-  // Editor: Save, Publish, Preview
   const saveButton = (
     <Button
       size={"sm"}
@@ -71,30 +163,6 @@ export const TopBarFormActions = () => {
       </Button>
     );
 
-  // Icon-only buttons get a tooltip so users know what they do
-  const exportButton = (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button onClick={actions.onExport} size={"icon-sm"} variant={"ghost"}>
-          <Download />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>Export questions</TooltipContent>
-    </Tooltip>
-  );
-
-  const importButton = (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button onClick={actions.onImport} size={"icon-sm"} variant={"ghost"}>
-          <Upload />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>Import questions</TooltipContent>
-    </Tooltip>
-  );
-
-  // CopyButton doesn't pass props to its <Button>, so the trigger is a <span>
   const copyLinkButton = (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -152,8 +220,7 @@ export const TopBarFormActions = () => {
         <span className="mr-2 flex items-center gap-1.5 text-sm text-muted-foreground">
           {actions.isDirty ? "Unsaved changes" : ""}
         </span>
-        {importButton}
-        {exportButton}
+
         {copyLinkButton}
         <Button size={"sm"} variant="ghost" className="font-semibold" asChild>
           <Link href={`/f/${actions.formId}?preview=1`} target="_blank">

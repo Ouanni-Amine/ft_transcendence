@@ -1,8 +1,9 @@
 "use client";
 
+import type { FormResponse } from "@/types/forms.types";
+
 import { Button } from "@/components/ui/button";
 import { capitalizeFirstChar } from "@/lib/utils";
-import { FormResponse } from "@/server/actions/form.actions";
 import { ExternalLink } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SubmissionsTab from "./SubmissionsTab";
@@ -12,9 +13,11 @@ import Link from "next/link";
 export const FormsSubClientPage = ({
   form,
   visits,
+  canDelete,
 }: {
   form: FormResponse;
   visits: number;
+  canDelete: boolean;
 }) => {
   return (
     <main data-full-width className="space-y-6">
@@ -49,7 +52,7 @@ export const FormsSubClientPage = ({
           </TabsList>
         </Tabs>
       </div>
-      <SubmissionsTab form={form} visits={visits} />
+      <SubmissionsTab form={form} visits={visits} canDelete={canDelete} />
     </main>
   );
 };

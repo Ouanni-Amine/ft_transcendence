@@ -1,13 +1,10 @@
+import type { FormWithQuestions } from "@/types/forms.types";
 import { useForm } from "@/contexts/FormActionsContext";
 import { FormStatus, QuestionType } from "@/generated/prisma/enums";
-import { createQuestion, downloadFile, validateQuestion } from "@/lib/utils";
-import { QuestionsArraySchema, QuestionSchema } from "@/schemas/form.schema";
-import {
-  FormWithQuestions,
-  saveForm,
-  updateFormStatus,
-} from "@/server/actions/form.actions";
+import { createQuestion, validateQuestion } from "@/lib/utils";
+import { saveForm, updateFormStatus } from "@/server/actions/form.actions";
 import { EditableQuestion } from "@/schemas/form.schema";
+import { MAX_QUESTIONS } from "@/types/forms.types";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -87,11 +84,11 @@ export const useFormActions = ({
     };
 
     const handleSave = async () => {
-      setSaving(true);
-      if (questions.length >= 125) {
-        toast.error("Too many qiestions");
+      if (questions.length > MAX_QUESTIONS) {
+        toast.error(`Too many questions (max ${MAX_QUESTIONS})`);
         return;
       }
+      setSaving(true);
       if (await saveChanges()) toast.success("Saved");
       setSaving(false);
     };
@@ -127,30 +124,6 @@ export const useFormActions = ({
       setPublishing(false);
     };
 
-    const handleExport = () => {
-      const exportedJson = JSON.stringify(
-        questions.map((question) => ({ ...question, id: "###" })),
-      );
-      downloadFile({
-        data: exportedJson,
-        fileName: `${form.title}-${form.id}.json`,
-        mimeType: "Application/json",
-      });
-      console.log("Exported : ", exportedJson);
-    };
-
-    const handleImport = () => {
-      const JSON_TMP = `[{"label":"Name (optional)","required":false,"id":"###","options":[],"type":"TEXT","placeholder":""},{"label":"Which module did you finish last?","required":true,"id":"###","options":["HTML & CSS","JavaScript","React","Node.js","Databases","Final project"],"type":"SELECT","placeholder":""},{"label":"Pace of the course","required":true,"id":"###","options":["Too slow","Just right","Too fast"],"type":"RADIO","placeholder":""},{"label":"Hours per week you studied","required":false,"id":"###","options":[],"type":"NUMBER","placeholder":""},{"label":"Most useful parts","required":false,"id":"###","options":["Lectures","Live coding","Projects","Code reviews","Mentoring"],"type":"CHECKBOX","placeholder":""},{"label":"Would you recommend this course?","required":true,"id":"###","options":["Yes","Maybe","No"],"type":"RADIO","placeholder":""},{"label":"Comments for the instructors","required":false,"id":"###","options":[],"type":"TEXTAREA","placeholder":""}]`;
-      const parsed: unknown = JSON.parse(JSON_TMP);
-      const result = QuestionsArraySchema.safeParse(parsed);
-      if (!result.success) {
-        toast.error("Invalid data imported");
-        return;
-      }
-      setQuestions(
-        result.data.map((q, i) => ({ ...q, id: `quest-${Date.now()}-${i}` })),
-      );
-    };
     setActions({
       page: "editor",
       saving,
@@ -161,8 +134,6 @@ export const useFormActions = ({
       status: formStatus,
       onUnpublish: handleUnpublish,
       isDirty,
-      onExport: handleExport,
-      onImport: handleImport,
     });
   }, [
     title,

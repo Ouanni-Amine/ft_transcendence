@@ -1,7 +1,6 @@
-import FormsList, {
-  type FormsStatusWithAll,
-} from "@/components/forms/FormList";
-import { type FormItem, getFormsByOrg } from "@/server/actions/form.actions";
+import type { FormItem, FormsStatusWithAll } from "@/types/forms.types";
+import FormsList from "@/components/forms/FormList";
+import { getFormsByOrg, getMyRole } from "@/server/actions/form.actions";
 
 export default async function FormsPage({
   params,
@@ -17,12 +16,18 @@ export default async function FormsPage({
 }) {
   const { organizationId } = await params;
   const { status, q, page, date } = await searchParams;
-  const forms: FormItem[] = await getFormsByOrg({
-    page: Number(page) || 1,
-    date: date || "desc",
-    orgId: organizationId,
-    status: (status || "ALL") as FormsStatusWithAll,
-    q: q || "",
-  });
-  return <FormsList forms={forms} orgId={organizationId}></FormsList>;
+  const [forms, role]: [FormItem[], Awaited<ReturnType<typeof getMyRole>>] =
+    await Promise.all([
+      getFormsByOrg({
+        page: Number(page) || 1,
+        date: date || "desc",
+        orgId: organizationId,
+        status: (status || "ALL") as FormsStatusWithAll,
+        q: q || "",
+      }),
+      getMyRole(organizationId),
+    ]);
+  return (
+    <FormsList forms={forms} orgId={organizationId} isAdmin={role === "ADMIN"} />
+  );
 }

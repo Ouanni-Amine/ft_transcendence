@@ -1,6 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Same layout as the submissions page: header, tab, stat cards, toolbar, edge-to-edge table
 export default function Loading() {
   return (
     <div data-full-width className="space-y-6">

@@ -1,7 +1,7 @@
+import type { QuestionWithOptions } from "@/types/forms.types";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { QuestionType } from "@/generated/prisma/enums";
-import { QuestionWithOptions } from "@/server/actions/form.actions";
 
 const INPUT_TYPE: Partial<Record<QuestionType, string>> = {
   TEXT: "text",

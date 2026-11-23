@@ -14,7 +14,7 @@ export const RadioResponse = ({
 }) => {
   return (
     <RadioGroup value={value} onValueChange={onChange} className="w-fit">
-      {options.map((option, i) => (
+      {options.map((option) => (
         <Label
           key={option.id}
           htmlFor={option.id}
