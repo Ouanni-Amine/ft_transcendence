@@ -20,6 +20,9 @@
 # production
 /build
 
+# docs
+discussion-resume.md
+
 #design
 /.design
 
