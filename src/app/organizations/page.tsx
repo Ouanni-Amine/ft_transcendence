@@ -43,6 +43,7 @@ export default async function OrganizationsPage() {
         {organizations.map((org) => (
           <ListRow
             key={org.id}
+            href={`/organizations/${org.id}/dashboard`}
             avatar={<AvatarCircle>{initials(org.name)}</AvatarCircle>}
             title={org.name}
             subtitle={org.description ?? "No description"}

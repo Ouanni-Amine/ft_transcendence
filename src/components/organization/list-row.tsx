@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ReactNode } from "react";
 import type { OrganizationRole } from "@/generated/prisma/enums";
 import { ROLE_STYLES } from "@/lib/organization";
@@ -9,6 +10,7 @@ type ListRowProps = {
   role: OrganizationRole;
   meta?: ReactNode;
   action?: ReactNode;
+  href?: string;
 };
 
 export default function ListRow({
@@ -18,16 +20,33 @@ export default function ListRow({
   role,
   meta,
   action,
+  href,
 }: ListRowProps) {
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-4 p-4">
-      <div className="flex flex-1 items-center min-w-0 gap-3">
-        {avatar}
-        <div className="min-w-0">
-          <p className="text-sm font-medium truncate">{title}</p>
-          <p className="text-xs text-muted-foreground truncate">{subtitle}</p>
-        </div>
+  const content = (
+    <>
+      {avatar}
+      <div className="min-w-0">
+        <p className="text-sm font-medium truncate">{title}</p>
+        <p className="text-xs text-muted-foreground truncate">{subtitle}</p>
       </div>
+    </>
+  );
+
+  return (
+    <li
+      className={
+        href
+          ? "flex flex-wrap items-center justify-between gap-4 p-4 hover:bg-accent"
+          : "flex flex-wrap items-center justify-between gap-4 p-4"
+      }
+    >
+      {href ? (
+        <Link href={href} className="flex flex-1 items-center min-w-0 gap-3">
+          {content}
+        </Link>
+      ) : (
+        <div className="flex flex-1 items-center min-w-0 gap-3">{content}</div>
+      )}
 
       <div className="flex items-center shrink-0 gap-4 text-xs text-muted-foreground">
         <RoleBadge role={role} />
