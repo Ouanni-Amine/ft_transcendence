@@ -5,6 +5,7 @@ import { organizationSchema } from "@/schemas/organization.schema";
 import type { OrganizationInput } from "@/schemas/organization.schema";
 import { getCurrentUserId } from "@/lib/auth";
 import { requireAdmin } from "@/lib/permissions";
+import type { OrganizationRole } from "@/generated/prisma/enums";
 
 import {
   OrganizationSummary,
@@ -232,6 +233,119 @@ export async function getOrganizationInvitations(
     };
   } catch (error) {
     console.error("getOrganizationInvitations:", error);
+    return { success: false, message: "Internal server error" };
+  }
+}
+
+export async function handleAddMember(
+  organizationId: string,
+  email: string,
+  role: OrganizationRole = "EDITOR",
+): Promise<ActionResult<null>> {
+  try {
+    const access = await requireAdmin(organizationId);
+    if (!access.success) return { success: false, message: access.message };
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) return { success: false, message: "Email is required" };
+
+    if (role !== "ADMIN" && role !== "EDITOR") {
+      return { success: false, message: "Invalid role" };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: cleanEmail },
+      select: { id: true },
+    });
+    if (!user) return { success: false, message: "No user with this email" };
+
+    const existing = await prisma.orgMember.findUnique({
+      where: { userId_organizationId: { userId: user.id, organizationId } },
+      select: { role: true },
+    });
+    if (existing) return { success: false, message: "User is already a member" };
+
+    await prisma.orgMember.create({
+      data: { userId: user.id, organizationId, role },
+    });
+
+    return { success: true, data: null };
+  } catch (error) {
+    console.error("handleAddMember:", error);
+    return { success: false, message: "Internal server error" };
+  }
+}
+
+export async function handleRemoveMember(
+  organizationId: string,
+  memberUserId: string,
+): Promise<ActionResult<null>> {
+  try {
+    const access = await requireAdmin(organizationId);
+    if (!access.success) return { success: false, message: access.message };
+
+    const target = await prisma.orgMember.findUnique({
+      where: { userId_organizationId: { userId: memberUserId, organizationId } },
+      select: { role: true },
+    });
+    if (!target) return { success: false, message: "Member not found" };
+
+    if (target.role === "ADMIN") {
+      const adminCount = await prisma.orgMember.count({
+        where: { organizationId, role: "ADMIN" },
+      });
+      if (adminCount <= 1) {
+        return { success: false, message: "Cannot remove the last admin" };
+      }
+    }
+
+    await prisma.orgMember.delete({
+      where: { userId_organizationId: { userId: memberUserId, organizationId } },
+    });
+
+    return { success: true, data: null };
+  } catch (error) {
+    console.error("handleRemoveMember:", error);
+    return { success: false, message: "Internal server error" };
+  }
+}
+
+export async function handleChangeMemberRole(
+  organizationId: string,
+  memberUserId: string,
+  role: OrganizationRole,
+): Promise<ActionResult<null>> {
+  try {
+    const access = await requireAdmin(organizationId);
+    if (!access.success) return { success: false, message: access.message };
+
+    if (role !== "ADMIN" && role !== "EDITOR") {
+      return { success: false, message: "Invalid role" };
+    }
+
+    const target = await prisma.orgMember.findUnique({
+      where: { userId_organizationId: { userId: memberUserId, organizationId } },
+      select: { role: true },
+    });
+    if (!target) return { success: false, message: "Member not found" };
+
+    if (target.role === "ADMIN" && role === "EDITOR") {
+      const adminCount = await prisma.orgMember.count({
+        where: { organizationId, role: "ADMIN" },
+      });
+      if (adminCount <= 1) {
+        return { success: false, message: "Cannot demote the last admin" };
+      }
+    }
+
+    await prisma.orgMember.update({
+      where: { userId_organizationId: { userId: memberUserId, organizationId } },
+      data: { role },
+    });
+
+    return { success: true, data: null };
+  } catch (error) {
+    console.error("handleChangeMemberRole:", error);
     return { success: false, message: "Internal server error" };
   }
 }
