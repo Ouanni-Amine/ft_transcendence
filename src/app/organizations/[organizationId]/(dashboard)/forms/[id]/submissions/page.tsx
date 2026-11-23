@@ -24,7 +24,6 @@ const page = async ({
     getMyRole(organizationId),
   ]);
 
-  // A form from another organization must not open here
   if (!result || result.organizationId !== organizationId)
     return <FormNotFound />;
 

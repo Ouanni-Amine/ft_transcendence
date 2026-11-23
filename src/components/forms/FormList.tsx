@@ -39,7 +39,7 @@ const FormsList = ({
 }: {
   forms: FormItem[];
   orgId: string;
-  isAdmin: boolean; // only admins can create, edit and delete forms
+  isAdmin: boolean;
 }) => {
   const router = useRouter();
 
@@ -48,7 +48,6 @@ const FormsList = ({
 
   const [filtering, startTransition] = useTransition();
 
-  // The URL is the source of truth for the filters, so Back/Forward work too
   const activeFilter = searchParams.get("status") ?? "ALL";
   const searchQuery = searchParams.get("q");
   const page = Number(searchParams.get("page")) || 1;
@@ -120,7 +119,6 @@ const FormsList = ({
             value={val ?? ""}
             onChange={(e) => {
               setVal(e.target.value);
-              // Clearing the box shows all forms again
               if (e.target.value === "" && searchQuery) updateUrl("q", "");
             }}
             onKeyDown={(k) => {

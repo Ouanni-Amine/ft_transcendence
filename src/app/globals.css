@@ -179,6 +179,26 @@
     @apply bg-background text-foreground text-sm font-medium;
   }
 
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([data-disabled]),
+  [role="menuitemcheckbox"]:not([data-disabled]),
+  [role="menuitemradio"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]),
+  [role="tab"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="switch"],
+  select,
+  summary,
+  label[for],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  a[href] {
+    cursor: pointer;
+  }
+
   /* Bolder icons, like Tally (beats the strokeWidth={1.75} props) */
   svg.lucide {
     stroke-width: 2;

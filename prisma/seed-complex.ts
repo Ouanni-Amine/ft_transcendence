@@ -1,9 +1,3 @@
-// Adds 5 bigger forms (every question type, many options, real answers)
-// to an organization, dated today.
-// Run with: npx tsx prisma/seed-complex.ts <organizationId> <userId>
-//
-// Safe to run many times: a form is skipped if its title already exists.
-
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
@@ -13,8 +7,6 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
 });
 
-// Usage: npx tsx prisma/seed-complex.ts <organizationId> <userId>
-// (IDs change after a database reset, so they are passed in, not hardcoded)
 const [ORG_ID, USER_ID] = process.argv.slice(2);
 if (!ORG_ID || !USER_ID) {
   console.error("Usage: npx tsx prisma/seed-complex.ts <organizationId> <userId>");
@@ -115,7 +107,6 @@ const FORMS: SeedForm[] = [
   },
 ];
 
-// Sample values used to fill the free-text answers
 const NAMES = ["Sara Bennani", "Youssef Alami", "Imane Tazi", "Omar Idrissi", "Lina Haddad", "Karim Fassi", "Nora Chraibi", "Adam Berrada"];
 const COMPANIES = ["Acme Inc.", "Globex", "Initech", "Umbrella Labs", "Stark Studio"];
 const TEXTS = [
@@ -127,7 +118,6 @@ const TEXTS = [
   "More examples in the docs would help.",
 ];
 
-// Builds one answer row for a question, using `n` so each run gives the same data
 const answerFor = (q: { id: string; type: QuestionType; label: string; options: { label: string }[] }, n: number) => {
   const opts = q.options.map((o) => o.label);
   const name = NAMES[n % NAMES.length];
@@ -152,7 +142,6 @@ const answerFor = (q: { id: string; type: QuestionType; label: string; options: 
     case "RADIO":
       return { value: opts[n % opts.length] };
     case "CHECKBOX":
-      // 1 to 3 options per answer
       return { valueJson: opts.filter((_, i) => (i + n) % 3 === 0).slice(0, 3) };
   }
 };
@@ -169,7 +158,6 @@ async function main() {
       continue;
     }
 
-    // 1. The form and its questions (with options)
     const created = await prisma.form.create({
       data: {
         title: form.title,
@@ -193,8 +181,6 @@ async function main() {
       include: { questions: { include: { options: true }, orderBy: { position: "asc" } } },
     });
 
-    // 2. Submissions with an answer for every required question
-    //    (optional ones are skipped every third time, like real people do)
     for (let s = 0; s < form.submissions; s++) {
       const answers = created.questions
         .filter((q, i) => q.required || (s + i) % 3 !== 0)
@@ -203,7 +189,7 @@ async function main() {
       await prisma.submission.create({
         data: {
           formId: created.id,
-          submittedAt: new Date(now.getTime() - s * 20 * 60 * 1000), // every 20 min back
+          submittedAt: new Date(now.getTime() - s * 20 * 60 * 1000),
           answers: { create: answers },
         },
       });

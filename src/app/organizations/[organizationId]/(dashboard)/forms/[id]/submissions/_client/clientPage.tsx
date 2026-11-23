@@ -17,7 +17,7 @@ export const FormsSubClientPage = ({
 }: {
   form: FormResponse;
   visits: number;
-  canDelete: boolean; // only admins can delete submissions
+  canDelete: boolean;
 }) => {
   return (
     <main data-full-width className="space-y-6">

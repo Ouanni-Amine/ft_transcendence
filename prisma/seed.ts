@@ -1,6 +1,4 @@
 // Demo data for local development.
-// Run with: npx prisma db seed
-//
 // This seed replaces data for the demo organization only. Run it after
 // `npx prisma migrate reset`, or against a database whose schema already
 // matches prisma/schema.prisma.

@@ -39,7 +39,7 @@ const FormCard = ({
 }: {
   form: FormItem;
   orgId: string;
-  isAdmin: boolean; // authors only get Export and Copy link
+  isAdmin: boolean;
 }): JSX.Element => {
   const [isPending, setIsPending] = useState(false);
 
@@ -58,7 +58,6 @@ const FormCard = ({
   const handleUpdateStatus = async (newStatus: FormStatus) => {
     setIsPending(true);
     const ok = await updateFormStatus(form.id, newStatus);
-    // Publishing fails when the form has no questions
     if (!ok)
       toast.error(
         newStatus === "PUBLISHED"

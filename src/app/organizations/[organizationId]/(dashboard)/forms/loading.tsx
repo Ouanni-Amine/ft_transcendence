@@ -1,7 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { PAGE_SIZE } from "@/types/forms.types";
 
-// Same layout as FormList: title, search + sort, status tabs, form cards, pagination
 export default function Loading() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">

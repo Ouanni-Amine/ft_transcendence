@@ -7,13 +7,10 @@ export const CHOICE_TYPE: QuestionType[] = ["SELECT", "RADIO", "CHECKBOX"];
 
 export const PAGE_SIZE = 10;
 
-// Most questions a form can have (used by the editor, zod and the server)
 export const MAX_QUESTIONS = 100;
 
-// The status filter on the forms list ("ALL" = no filter)
 export type FormsStatusWithAll = FormStatus | "ALL";
 
-// One row of the forms list
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
   createdBy: string;
@@ -36,7 +33,6 @@ export type QuestionWithOptions = Prisma.QuestionGetPayload<{
   };
 }>;
 
-// Everything the submissions page gets from getFormResponses
 export type FormResponse = NonNullable<
   Awaited<ReturnType<typeof getFormResponses>>
 >;
