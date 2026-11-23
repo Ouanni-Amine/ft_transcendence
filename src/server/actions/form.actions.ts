@@ -54,7 +54,7 @@ const isFormMember = async (formId: string) => {
 const isFormAdmin = async (formId: string) => {
   const orgId = await getFormOrgId(formId);
   if (!orgId) return false;
-  return !("error" in (await requireAdmin(orgId)));
+  return (await requireAdmin(orgId)).success;
 };
 
 export const getMyRole = async (
@@ -179,8 +179,8 @@ export const createNewForm = async ({
   orgId: string;
 }): Promise<{ status: boolean; form: Form | null }> => {
   const admin = await requireAdmin(orgId);
-  if ("error" in admin) return { status: false, form: null };
-  const userId = admin.userId;
+  if (!admin.success) return { status: false, form: null };
+  const userId = admin.data.userId;
   try {
     const form = await prisma.form.create({
       data: {
@@ -219,8 +219,9 @@ export const getFormById = async (
         },
       },
     });
-    if (form && needAuth && !(await getAccess(form.organizationId)))
-      return null;
+    if (form && !(await getAccess(form.organizationId))) {
+      if (needAuth || form.status === "DRAFT") return null;
+    }
     return form;
   } catch (error) {
     console.log(error);
