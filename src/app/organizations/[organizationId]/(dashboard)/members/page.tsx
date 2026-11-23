@@ -1,40 +1,19 @@
-import { ShieldCheck, UserMinus, UserPlus } from "lucide-react";
-
+import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
 
-import OrganizationPageHeader from "@/components/organization/organization-page-header";
-import OrganizationSection from "@/components/organization/organization-section";
+import PageHeader from "@/components/organization/page-header";
+import Section from "@/components/organization/section";
 import ListRow from "@/components/organization/list-row";
-import RowActionsMenu from "@/components/organization/row-actions-menu";
+import AvatarCircle from "@/components/organization/avatar-circle";
+import ErrorMessage from "@/components/organization/error-message";
+import { initials, formatDate } from "@/lib/format";
 
 import {
   getMembers,
   getOrganizationInvitations,
 } from "@/server/actions/organization.actions";
-
-function initials(name: string) {
-  if (!name) return "";
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
-
-function formatJoinDate(dateInput: string | Date) {
-  const date = new Date(dateInput);
-  return `Joined ${date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  })}`;
-}
+import InviteMember from "./invite-member";
+import MemberActions from "./member-actions";
 
 export default async function MembersPage({
   params,
@@ -43,121 +22,94 @@ export default async function MembersPage({
 }) {
   const { organizationId } = await params;
 
-  const membersRes = await getMembers(organizationId);
-  const invitationsRes = await getOrganizationInvitations(organizationId);
+  const [membersRes, invitationsRes] = await Promise.all([
+    getMembers(organizationId),
+    getOrganizationInvitations(organizationId),
+  ]);
 
-  if (!membersRes.success) {
-    return (
-      <div className="flex flex-col items-center justify-center p-10">
-        <div className="rounded-md border border-destructive/30 bg-destructive/15 p-4 text-center text-xs text-destructive">
-          {membersRes.message}
-        </div>
-      </div>
-    );
-  }
+  if (!membersRes.success) return <ErrorMessage message={membersRes.message} />;
 
-  const { members, myUserId } = membersRes.data;
-  const pendingInvitations = invitationsRes.success ? invitationsRes.data : [];
+  const { members, myUserId, myRole } = membersRes.data;
+  const canManage = myRole === "ADMIN";
+  const invitations = invitationsRes.success ? invitationsRes.data : [];
 
   return (
-    <div className="space-y-8 pb-10">
-      <header className="flex flex-col gap-4 border-b pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <OrganizationPageHeader
-          eyebrow=""
-          title="Members"
-          description="manage access for your workspace."
-        />
-        <Button
-          type="button"
-          size="sm"
-          className="h-8 px-4 text-xs font-medium"
-          // onClick={}
-        >
-          <UserPlus strokeWidth={2} className="mr-1.5 size-3.5" />
-          Invite member
-        </Button>
-      </header>
-
-      <OrganizationSection
+    <div className="pb-10 space-y-6">
+      <PageHeader
         title="Members"
-        titleExtra={
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs">
-            {members.length}
-          </span>
+        description={
+          canManage
+            ? "Manage access for your workspace."
+            : "View the members of this workspace."
         }
-        rightContent={
-          <p className="text-xs text-muted-foreground">
-            Admins can manage access
-          </p>
-        }
+        action={canManage && <InviteMember organizationId={organizationId} />}
+      />
+
+      <Section
+        title="All members"
+        count={members.length}
         emptyText="No members found."
-        isEmpty={members.length === 0}
+        action={
+          canManage && (
+            <p className="text-xs text-muted-foreground">
+              Admins can manage access
+            </p>
+          )
+        }
       >
         {members.map((member) => (
           <ListRow
             key={member.userId}
-            avatarText={initials(member.user.name)}
+            avatar={<AvatarCircle>{initials(member.user.name)}</AvatarCircle>}
             title={member.user.name}
             subtitle={member.user.email}
             role={member.role}
-            metaText={formatJoinDate(member.createdAt)}
+            meta={`Joined ${formatDate(member.createdAt)}`}
             action={
               member.userId === myUserId ? (
                 <span className="text-xs text-muted-foreground">You</span>
               ) : (
-                <RowActionsMenu menuLabel="Member actions">
-                  <DropdownMenuItem className="cursor-pointer text-xs">
-                    <ShieldCheck className="mr-2 size-3.5" />
-                    {member.role === "ADMIN" ? "Make editor" : "Make admin"}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="cursor-pointer text-xs"
-                  >
-                    <UserMinus className="mr-2 size-3.5" />
-                    Remove member
-                  </DropdownMenuItem>
-                </RowActionsMenu>
+                canManage && (
+                  <MemberActions
+                    organizationId={organizationId}
+                    userId={member.userId}
+                    name={member.user.name}
+                    role={member.role}
+                  />
+                )
               )
             }
           />
         ))}
-      </OrganizationSection>
+      </Section>
 
-      <OrganizationSection
-        title="Pending invitations"
-        description="Invitations expire automatically after seven days."
-        rightContent={
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs">
-            {pendingInvitations.length} pending
-          </span>
-        }
-        emptyText="No pending invitations."
-        isEmpty={pendingInvitations.length === 0}
-      >
-        {pendingInvitations.map((invitation) => (
-          <ListRow
-            key={invitation.id}
-            showMailIcon
-            title={invitation.email}
-            subtitle="Invitation pending"
-            role={invitation.role}
-            metaText="Expires soon"
-            showClockIcon
-            action={
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="text-destructive hover:bg-destructive/50 hover:text-destructive"
-              >
-                Revoke
-              </Button>
-            }
-          />
-        ))}
-      </OrganizationSection>
+      {canManage && (
+        <Section
+          title="Pending invitations"
+          description="Invitations expire automatically after seven days."
+          count={invitations.length}
+          emptyText="No pending invitations."
+        >
+          {invitations.map((invitation) => (
+            <ListRow
+              key={invitation.id}
+              avatar={
+                <AvatarCircle>
+                  <Mail className="size-4" />
+                </AvatarCircle>
+              }
+              title={invitation.email}
+              subtitle="Invitation pending"
+              role={invitation.role}
+              action={
+                <Button variant="ghost" size="sm" className="text-destructive">
+                  Revoke
+                </Button>
+              }
+            />
+          ))}
+        </Section>
+      )}
     </div>
   );
 }
