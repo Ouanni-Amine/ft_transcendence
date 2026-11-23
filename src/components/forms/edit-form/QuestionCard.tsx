@@ -25,7 +25,6 @@ import { CHOICE_TYPE } from "@/types/forms.types";
 import { useQuestions } from "@/hooks/useQuestions";
 import { EditableQuestion } from "@/schemas/form.schema";
 
-
 export const iconClass =
   "absolute left-3 size-4 text-muted-foreground pointer-events-none";
 
@@ -126,7 +125,7 @@ export const QuestionCard = ({
   }, [question]);
 
   return (
-    <div className={cn("group pl-6.5 md:pl-0")}>
+    <div className="group pl-6.5 md:pl-0">
       {error && (
         <span className="flex px-4 p-2 border-2 border-red-300 w-fit rounded-full items-center gap-2 font-semibold">
           <Info /> {error}
@@ -224,7 +223,6 @@ export const QuestionCard = ({
             </Button>
           </div>
         ) : null}
-        <div className="flex items-center justify-between"></div>
       </div>
     </div>
   );

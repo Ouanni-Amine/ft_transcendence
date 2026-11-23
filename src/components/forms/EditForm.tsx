@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Import, Plus, SwatchBook } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "../ui/button";
 import { useState } from "react";
 
@@ -57,8 +57,7 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
         onSelect={handleSelect}
       />
 
-   
-      <div className={cn("flex flex-col gap-1")}>
+      <div className="flex flex-col gap-1">
         <EditableText
           value={title}
           onChange={setTitle}
@@ -78,7 +77,7 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
           error={errors[q.id]}
           removeError={(qId: string) =>
             setErrors((prev) => {
-              if (!(qId in prev)) return prev
+              if (!(qId in prev)) return prev;
               const copy = { ...prev };
               delete copy[qId];
               return copy;
@@ -87,16 +86,13 @@ const EditForm = ({ form }: { form: FormWithQuestions }) => {
         />
       ))}
 
-  
-      {1 && (
-        <Button
-          onClick={() => setOpenQuestionSelector(true)}
-          className="shadow h-10 shadow-foreground/5"
-        >
-          <Plus className="size-4" />
-         {questions.length > 0 ?  "Add question" : "Add your first question" }
-        </Button>
-      )}
+      <Button
+        onClick={() => setOpenQuestionSelector(true)}
+        className="shadow h-10 shadow-foreground/5"
+      >
+        <Plus className="size-4" />
+        {questions.length > 0 ? "Add question" : "Add your first question"}
+      </Button>
     </div>
   );
 };

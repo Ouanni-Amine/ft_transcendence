@@ -12,16 +12,23 @@ export const QuestionSchema = z.object({
     .max(200, "Question title is too long (max 200 characters)"),
   type: z.enum(QuestionType),
   required: z.boolean(),
-  placeholder: z.string().max(200, "Placeholder is too long (max 200 characters)"),
+  placeholder: z
+    .string()
+    .max(200, "Placeholder is too long (max 200 characters)"),
   options: z
-    .array(z.string().trim().max(100, "An option is too long (max 100 characters)"))
+    .array(
+      z.string().trim().max(100, "An option is too long (max 100 characters)"),
+    )
     .max(50, "Too many options (max 50)"),
 });
 
 export const saveFormSchema = z.object({
   formId: z.string().min(1),
   data: z.object({
-    title: z.string().trim().max(100, "Form title is too long (max 100 characters)"),
+    title: z
+      .string()
+      .trim()
+      .max(100, "Form title is too long (max 100 characters)"),
     questions: z
       .array(QuestionSchema)
       .max(MAX_QUESTIONS, `Too many questions (max ${MAX_QUESTIONS})`),
@@ -37,6 +44,10 @@ export const submissionSchema = z.object({
     .refine((a) => Object.keys(a).length <= 120, "Too many answers"),
 });
 
-export const QuestionsArraySchema = z.array(QuestionSchema);
+// Shape of an exported form file: no ids, new ones are given on import
+export const QuestionsArraySchema = z.object({
+  title: z.string(),
+  questions: z.array(QuestionSchema.omit({ id: true })),
+});
 
 export type EditableQuestion = z.infer<typeof QuestionSchema>;

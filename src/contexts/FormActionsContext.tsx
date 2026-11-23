@@ -9,8 +9,6 @@ type EditorActions = {
   page: "editor";
   onSave: () => void;
   onPublish: () => void;
-  onExport: () => void;
-  onImport: () => void;
   onUnpublish: () => void;
   saving: boolean;
   publishing: boolean;
@@ -23,6 +21,8 @@ type FormsListActions = {
   page: "list";
   onCreate: () => void;
   creating: boolean;
+  orgId: string;
+  canCreate: boolean; // false for authors: no New form / Import buttons
 };
 
 type FormActions = EditorActions | FormsListActions;

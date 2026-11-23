@@ -10,11 +10,10 @@ import {
   ArrowUpWideNarrow,
   Calendar,
   Download,
-  File,
   Search,
   Trash,
 } from "lucide-react";
-import React, { JSX, useEffect, useState, useTransition } from "react";
+import { JSX, useState, useTransition } from "react";
 
 import {
   Drawer,
@@ -24,7 +23,6 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
-  DrawerTrigger,
 } from "@/components/ui/drawer";
 
 import {
@@ -35,12 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Answer,
-  Question,
-  QuestionType,
-  Submission,
-} from "@/generated/prisma/client";
+import { Answer, QuestionType } from "@/generated/prisma/client";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/ui-custom/ConfirmationModal";
@@ -64,7 +57,9 @@ const SubmissionDetails = ({
   answers,
   setAnswers,
   setDeleted,
+  canDelete,
 }: {
+  canDelete: boolean;
   setAnswers: (a: FormResponse["submissions"][number] | null) => void;
   form: FormResponse;
   questions: FormResponse["questions"];
@@ -72,7 +67,7 @@ const SubmissionDetails = ({
   setDeleted: (id: string | null) => void;
 }) => {
   const { confirmAction, ConfirmationDialog } = useConfirm({
-    text: "Are you sure you want to delete this submissions?",
+    text: "Are you sure you want to delete this submission?",
   });
 
   const [deleting, setDeleting] = useState(false);
@@ -140,7 +135,7 @@ const SubmissionDetails = ({
                   </dt>
                   <dd
                     className={cn(
-                      "wrap-break-words",
+                      "wrap-break-word",
                       empty ? "text-muted-foreground" : "font-medium",
                     )}
                   >
@@ -153,14 +148,18 @@ const SubmissionDetails = ({
         </div>
 
         <DrawerFooter className="flex-row justify-between border-t">
-          <Button
-            onClick={handleDelete}
-            variant="ghost"
-            disabled={deleting}
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-          >
-            {deleting ? <Spinner /> : <Trash />} Delete
-          </Button>
+          {canDelete ? (
+            <Button
+              onClick={handleDelete}
+              variant="ghost"
+              disabled={deleting}
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              {deleting ? <Spinner /> : <Trash />} Delete
+            </Button>
+          ) : (
+            <span />
+          )}
           <DrawerClose asChild>
             <Button variant="outline">Close</Button>
           </DrawerClose>
@@ -200,9 +199,11 @@ const getIcon = (type: QuestionType): JSX.Element => {
 export const SubmissionsTab = ({
   form,
   visits,
+  canDelete,
 }: {
   form: FormResponse;
   visits: number;
+  canDelete: boolean;
 }) => {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -222,7 +223,7 @@ export const SubmissionsTab = ({
   const initialDate: "asc" | "desc" = filterDate === "asc" ? "asc" : "desc";
   const [dateFilter, setDateFilter] = useState<"desc" | "asc">(initialDate);
 
-  const [filtering, startTranition] = useTransition();
+  const [filtering, startTransition] = useTransition();
   const pathname = usePathname();
 
   const [deletedId, setDeletedId] = useState<string | null>(null);
@@ -247,7 +248,7 @@ export const SubmissionsTab = ({
 
     if (key !== "page") params.delete("page");
 
-    startTranition(() => {
+    startTransition(() => {
       router.push(pathname + "?" + params.toString());
     });
   };
@@ -298,6 +299,7 @@ export const SubmissionsTab = ({
     <section className={cn("space-y-6 min-w-0", filtering && "opacity-50")}>
       <SubmissionDetails
         setDeleted={setDeletedId}
+        canDelete={canDelete}
         setAnswers={setActiveSubmission}
         form={form}
         questions={form.questions}
@@ -359,10 +361,9 @@ export const SubmissionsTab = ({
           <TableHeader>
             <TableRow className="font-bold">
               <TableHead className={cn("py-4 border-r font-semibold", EDGE)}>
-                {" "}
                 <span className="flex items-center gap-2">
                   <Calendar className="size-4 shrink-0 text-muted-foreground" />
-                  Submited
+                  Submitted
                 </span>
               </TableHead>
               {form.questions.map((question) => (
@@ -370,10 +371,19 @@ export const SubmissionsTab = ({
                   key={question.id}
                   className={cn("border-r font-semibold", EDGE)}
                 >
-                  <span className="flex items-center gap-2">
-                    {getIcon(question.type)} {question.label}
+                  {/* Long titles are cut; the full title shows on hover */}
+                  <span
+                    className="flex max-w-60 items-center gap-2"
+                    title={question.label}
+                  >
+                    {getIcon(question.type)}
+                    <span className="truncate">{question.label}</span>
+                    {question.deletedAt && (
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        (Deleted)
+                      </span>
+                    )}
                   </span>
-                  {question.deletedAt ? "(Deleted)" : ""}
                 </TableHead>
               ))}
             </TableRow>

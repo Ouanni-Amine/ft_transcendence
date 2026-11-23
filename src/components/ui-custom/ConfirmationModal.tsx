@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -39,26 +38,24 @@ export const useConfirm = ({ text }: { text: string }) => {
         if (!val) handleClose(false);
       }}
     >
-      <form>
-        <DialogContent className="sm:max-w-sm bg-background">
-          <DialogHeader>
-            <DialogTitle>Are you sure</DialogTitle>
-            <DialogDescription>{text}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="border-0 bg-background">
-            <Button onClick={() => handleClose(false)} variant={"ghost"}>
-              Cancel
-            </Button>
-            <Button
-              variant={"destructive"}
-              className="border border-destructive"
-              onClick={() => handleClose(true)}
-            >
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </form>
+      <DialogContent className="sm:max-w-sm bg-background">
+        <DialogHeader>
+          <DialogTitle>Are you sure</DialogTitle>
+          <DialogDescription>{text}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="border-0 bg-background">
+          <Button onClick={() => handleClose(false)} variant={"ghost"}>
+            Cancel
+          </Button>
+          <Button
+            variant={"destructive"}
+            className="border border-destructive"
+            onClick={() => handleClose(true)}
+          >
+            Delete
+          </Button>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 

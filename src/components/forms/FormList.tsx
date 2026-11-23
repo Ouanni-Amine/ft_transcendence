@@ -5,11 +5,7 @@ import { Button } from "../ui/button";
 import {
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
-  ClockArrowDown,
-  ClockArrowUp,
-  Filter,
   Plus,
-  Search,
   SearchIcon,
 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
@@ -24,7 +20,6 @@ import type { FormStatus } from "@/generated/prisma/enums";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "cn";
 import { toast } from "sonner";
-import { Form } from "@/generated/prisma/client";
 import { useForm } from "@/contexts/FormActionsContext";
 import FormCard from "./form-list/FormCard";
 import { PaginationSection } from "./form-list/Pagination";
@@ -32,28 +27,33 @@ import { Spinner } from "../ui/spinner";
 import { Skeleton } from "../ui/skeleton";
 import { PAGE_SIZE } from "@/types/forms.types";
 import { capitalizeFirstChar } from "@/lib/utils";
-import Input, { InputCustom } from "../ui-custom/InputCustom";
-import { iconClass } from "./edit-form/QuestionCard";
+import { Input } from "../ui/input";
+
 const statusArr = ["ALL", "DRAFT", "PUBLISHED", "CLOSED"];
 export type FormsStatusWithAll = FormStatus | "ALL";
 
-const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
+const FormsList = ({
+  forms,
+  orgId,
+  isAdmin,
+}: {
+  forms: FormItem[];
+  orgId: string;
+  isAdmin: boolean; // only admins can create, edit and delete forms
+}) => {
   const router = useRouter();
 
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [filtering, startTranition] = useTransition();
-  const activeFilter = searchParams.get("status") ?? "ALL";
-  const initialPressed: Record<string, boolean> = { [activeFilter]: true };
-  const [pressedFilter, setPressed] =
-    useState<Record<string, boolean>>(initialPressed);
-  const searchQuery = searchParams.get("q");
-  const page = Number(searchParams.get("page") ?? "1");
-  const filterDate = searchParams.get("date");
+  const [filtering, startTransition] = useTransition();
 
-  const initialDate: "asc" | "desc" = filterDate === "asc" ? "asc" : "desc";
-  const [dateFilter, setDateFilter] = useState<"desc" | "asc">(initialDate);
+  // The URL is the source of truth for the filters, so Back/Forward work too
+  const activeFilter = searchParams.get("status") ?? "ALL";
+  const searchQuery = searchParams.get("q");
+  const page = Number(searchParams.get("page")) || 1;
+  const dateFilter = searchParams.get("date") === "asc" ? "asc" : "desc";
+
   const [loading, setLoading] = useState(false);
   const [val, setVal] = useState(searchQuery ?? "");
 
@@ -64,7 +64,7 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
 
     if (key !== "page") params.delete("page");
 
-    startTranition(() => {
+    startTransition(() => {
       router.push(pathname + "?" + params.toString());
     });
   };
@@ -75,7 +75,7 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
       orgId: orgId,
     });
     if (!res.status) {
-      toast("Failed to create the form");
+      toast.error("Failed to create the form");
     } else {
       router.push(pathname + "/" + res.form?.id + "/edit");
     }
@@ -85,31 +85,31 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
   const { setActions } = useForm();
 
   useEffect(() => {
-    setActions({ page: "list", onCreate: handleNewForm, creating: loading });
+    setActions({
+      page: "list",
+      onCreate: handleNewForm,
+      creating: loading,
+      orgId: orgId,
+      canCreate: isAdmin,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, orgId, pathname]);
+  }, [loading, orgId, pathname, isAdmin]);
 
   useEffect(() => {
     return () => setActions(null);
   }, [setActions]);
-
-  useEffect(() => {
-    if (val.length == 0) {
-      updateUrl("q", "");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [val]);
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl mx-auto">
       <div className="flex flex-row justify-between items-center">
         <div className="flex items-center gap-2">
           <span className="text-xl font-semibold">Organization forms</span>
-          <Button variant={"ghost"} className="" onClick={handleNewForm}>
-            {loading ? <Spinner /> : <Plus />}
-          </Button>
+          {isAdmin && (
+            <Button variant={"ghost"} onClick={handleNewForm}>
+              {loading ? <Spinner /> : <Plus />}
+            </Button>
+          )}
 
-          <span className="text-sm font-light"></span>
         </div>
       </div>
 
@@ -118,7 +118,11 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
           <Input
             placeholder="Search..."
             value={val ?? ""}
-            onChange={(e) => setVal(e.target.value)}
+            onChange={(e) => {
+              setVal(e.target.value);
+              // Clearing the box shows all forms again
+              if (e.target.value === "" && searchQuery) updateUrl("q", "");
+            }}
             onKeyDown={(k) => {
               if (k.key == "Enter") {
                 updateUrl("q", val);
@@ -137,11 +141,9 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
             <TooltipTrigger asChild>
               <Button
                 variant={"ghost"}
-                onClick={() => {
-                  const next = dateFilter === "desc" ? "asc" : "desc";
-                  setDateFilter(next);
-                  updateUrl("date", next);
-                }}
+                onClick={() =>
+                  updateUrl("date", dateFilter === "desc" ? "asc" : "desc")
+                }
               >
                 {dateFilter != "desc" ? (
                   <ArrowDownWideNarrow />
@@ -156,17 +158,14 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
         </div>
         <div className="flex h-9 w-full sm:w-fit items-center gap-0.5 rounded-lg bg-muted p-1">
           {statusArr.map((status) => {
-            const isActive = pressedFilter[status];
+            const isActive = activeFilter === status;
 
             return (
               <button
                 key={status}
                 type="button"
                 disabled={filtering}
-                onClick={() => {
-                  setPressed({ [status]: true });
-                  updateUrl("status", status);
-                }}
+                onClick={() => updateUrl("status", status)}
                 className={cn(
                   "relative flex h-7 flex-1 sm:flex-none justify-center items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-all",
                   "text-muted-foreground hover:text-foreground",
@@ -182,8 +181,6 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
         </div>
       </div>
 
-      <div className="flex justify-between"></div>
-
       {forms.length === 0 && !filtering && (
         <div className="text-2xl font font-semibold flex items-center justify-center">
           No form found
@@ -196,16 +193,16 @@ const FormsList = ({ forms, orgId }: { forms: FormItem[]; orgId: string }) => {
             {forms.map((form) => {
               return (
                 <div key={form.id}>
-                  <FormCard form={form} orgId={orgId} />
+                  <FormCard form={form} orgId={orgId} isAdmin={isAdmin} />
                 </div>
               );
             })}
-          </div>{" "}
+          </div>
           <PaginationSection
             addPagination={updateUrl}
             page={page}
             total={forms[0]?.totalPages ?? 0}
-          />{" "}
+          />
         </div>
       )}
 

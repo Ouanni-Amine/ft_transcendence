@@ -12,9 +12,11 @@ import Link from "next/link";
 export const FormsSubClientPage = ({
   form,
   visits,
+  canDelete,
 }: {
   form: FormResponse;
   visits: number;
+  canDelete: boolean; // only admins can delete submissions
 }) => {
   return (
     <main data-full-width className="space-y-6">
@@ -49,7 +51,7 @@ export const FormsSubClientPage = ({
           </TabsList>
         </Tabs>
       </div>
-      <SubmissionsTab form={form} visits={visits} />
+      <SubmissionsTab form={form} visits={visits} canDelete={canDelete} />
     </main>
   );
 };

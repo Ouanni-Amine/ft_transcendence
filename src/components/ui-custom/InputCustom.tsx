@@ -1,4 +1,4 @@
-import React, { JSX, ReactNode } from "react";
+import React from "react";
 import { Input } from "../ui/input";
 
 type InputCustomProps = {
@@ -14,4 +14,4 @@ export const InputCustom = ({ iconUsed, ...props }: InputCustomProps) => {
   );
 };
 
-export default Input;
+export default InputCustom;

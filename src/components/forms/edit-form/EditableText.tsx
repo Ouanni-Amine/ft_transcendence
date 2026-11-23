@@ -41,31 +41,33 @@ export const EditableTextField = ({
   questionId,
   newQuestion,
 }: {
-  newQuestion : string | null;
+  newQuestion: string | null;
   value: string;
   onChange: (questionId: string, value: string) => void;
   className?: string;
   questionId: string;
 }) => {
   const fieldClasses = cn(
-    "w-fit max-w-80 resize-none rounded-md bg-transparent py-1 text-lg font-semibold   outline-none transition-colors h-12",
+    "w-fit max-w-80 resize-none rounded-md bg-transparent py-1 text-lg font-semibold outline-none transition-colors h-12",
     "field-sizing-content",
     "placeholder:text-muted-foreground/30",
     className,
   );
 
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const isNew = newQuestion === questionId; // only the question just added
 
   useEffect(() => {
-    if (inputRef.current && newQuestion){ inputRef.current.focus();
-    inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }
-  }, [newQuestion]);
+    if (!isNew) return;
+    inputRef.current?.focus();
+    inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [isNew]);
 
   return (
     <div className="">
       <input
         ref={inputRef}
-        autoFocus={newQuestion ? true : false}
+        autoFocus={isNew}
         value={value}
         placeholder={"Type your question..."}
         maxLength={200}

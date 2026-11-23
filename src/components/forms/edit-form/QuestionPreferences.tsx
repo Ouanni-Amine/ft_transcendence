@@ -7,8 +7,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-} from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { ArrowDown, ArrowUp, Asterisk, Trash } from "lucide-react";
 import { ReactNode } from "react";
@@ -75,7 +73,6 @@ export function QuestionPreferences({
             <Trash className="size-4" />
             Delete
           </DropdownMenuItem>
-
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

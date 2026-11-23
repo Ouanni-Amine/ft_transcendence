@@ -72,12 +72,6 @@ export const createQuestion = (type?: QuestionType): EditableQuestion => {
   };
 };
 
-export const getDiffDate = (date1: Date, date2: Date) => {
-  const diffInMs = Math.abs(date2.getTime() - date1.getTime());
-  const diffInDays = Math.round(diffInMs / (1000 * 60 * 60 * 24));
-  return diffInDays;
-};
-
 export const shortAge = (days: number) =>
   days < 7
     ? `${days}d`

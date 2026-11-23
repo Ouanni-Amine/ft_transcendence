@@ -2,20 +2,21 @@ import { FormStatus } from "@/generated/prisma/enums";
 import {
   deleteForm,
   FormItem,
+  getFormById,
   updateFormStatus,
 } from "@/server/actions/form.actions";
-import { cn, getDiffDate, shortAge } from "@/lib/utils";
+import { cn, downloadFile, timeAgo } from "@/lib/utils";
 import {
   ArrowUp,
-  Check,
   CircleX,
   Ellipsis,
   Link as LinkIcon,
   Pen,
   PenBoxIcon,
+  Share,
   Trash,
 } from "lucide-react";
-import { JSX, useEffect, useState } from "react";
+import { JSX, useState } from "react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -38,9 +39,11 @@ import CopyButton from "@/components/ui-custom/CopyButton";
 const FormCard = ({
   form,
   orgId,
+  isAdmin,
 }: {
   form: FormItem;
   orgId: string;
+  isAdmin: boolean; // authors only get Export and Copy link
 }): JSX.Element => {
   const [isPending, setIsPending] = useState(false);
 
@@ -49,24 +52,50 @@ const FormCard = ({
   });
 
   const handleDelete = async (id: string) => {
+    if (!(await confirmAction())) return;
     setIsPending(true);
-    const confirmation = await confirmAction();
-    if (confirmation) {
-      const ok = await deleteForm(id);
-      if (!ok) {
-        toast.error("Could not delete the form");
-      }
-    }
+    const ok = await deleteForm(id);
+    if (!ok) toast.error("Could not delete the form");
     setIsPending(false);
   };
 
   const handleUpdateStatus = async (newStatus: FormStatus) => {
     setIsPending(true);
-    await updateFormStatus(form.id, newStatus);
+    const ok = await updateFormStatus(form.id, newStatus);
+    // Publishing fails when the form has no questions
+    if (!ok)
+      toast.error(
+        newStatus === "PUBLISHED"
+          ? "Add at least one question before publishing"
+          : "Could not update the form",
+      );
     setIsPending(false);
   };
 
-  const age = shortAge(getDiffDate(new Date(), new Date(form.updatedAt)));
+  const handleExport = async () => {
+    const formWidthQuestion = await getFormById(form.id);
+    if (!formWidthQuestion) {
+      toast.error("Can not export this form");
+      return;
+    }
+    const exportedJson = JSON.stringify({
+      title: form.title,
+      questions: formWidthQuestion.questions.map((question) => ({
+        label: question.label,
+        type: question.type,
+        required: question.required,
+        placeholder: question.placeholder ?? "",
+        options: question.options.map((option) => option.label),
+      })),
+    });
+    downloadFile({
+      data: exportedJson,
+      fileName: `${form.title || "form"}-${form.id}.json`,
+      mimeType: "application/json",
+    });
+  };
+
+  const age = timeAgo(new Date(form.updatedAt));
 
   const statusText =
     form.status === "DRAFT" ? (
@@ -144,26 +173,38 @@ const FormCard = ({
         </span>
         <div className="ml-auto hidden md:block">
           <div className="gap-1 items-center text-muted-foreground hidden group-hover:flex group-focus-within:flex">
-            <Button
-              variant={"ghost"}
-              onClick={() =>
-                router.push(`/organizations/${orgId}/forms/${form.id}/edit`)
-              }
-            >
-              <PenBoxIcon /> Edit
-            </Button>
-            {STATUS_ACTION[form.status].action}
-            <Tooltip>
-              <TooltipTrigger asChild>
+            {isAdmin && (
+              <>
                 <Button
                   variant={"ghost"}
-                  size="icon"
-                  onClick={() => handleDelete(form.id)}
+                  onClick={() =>
+                    router.push(`/organizations/${orgId}/forms/${form.id}/edit`)
+                  }
                 >
-                  <Trash />
+                  <PenBoxIcon /> Edit
+                </Button>
+                {STATUS_ACTION[form.status].action}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant={"ghost"}
+                      size="icon"
+                      onClick={() => handleDelete(form.id)}
+                    >
+                      <Trash />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Delete form</TooltipContent>
+                </Tooltip>
+              </>
+            )}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant={"ghost"} size="icon" onClick={handleExport}>
+                  <Share />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Delete form</TooltipContent>
+              <TooltipContent>Export form as JSON</TooltipContent>
             </Tooltip>
             {form.status === "PUBLISHED" && (
               <Tooltip>
@@ -202,28 +243,42 @@ const FormCard = ({
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem className="gap-2">
-                  <Pen className="size-4" /> Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="gap-2"
-                  onClick={() =>
-                    handleUpdateStatus(STATUS_ACTION[form.status].next)
-                  }
-                >
-                  {form.status === "PUBLISHED" ? (
-                    <CircleX className="size-4" />
-                  ) : (
-                    <ArrowUp className="size-4" />
-                  )}
-                  {STATUS_ACTION[form.status].label}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="gap-2 text-destructive focus:text-destructive"
-                  onClick={() => handleDelete(form.id)}
-                >
-                  <Trash className="size-4" /> Delete
+                {isAdmin && (
+                  <>
+                    <DropdownMenuItem
+                      className="gap-2"
+                      onClick={() =>
+                        router.push(
+                          `/organizations/${orgId}/forms/${form.id}/edit`,
+                        )
+                      }
+                    >
+                      <Pen className="size-4" /> Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="gap-2"
+                      onClick={() =>
+                        handleUpdateStatus(STATUS_ACTION[form.status].next)
+                      }
+                    >
+                      {form.status === "PUBLISHED" ? (
+                        <CircleX className="size-4" />
+                      ) : (
+                        <ArrowUp className="size-4" />
+                      )}
+                      {STATUS_ACTION[form.status].label}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="gap-2 text-destructive focus:text-destructive"
+                      onClick={() => handleDelete(form.id)}
+                    >
+                      <Trash className="size-4" /> Delete
+                    </DropdownMenuItem>
+                  </>
+                )}
+                <DropdownMenuItem className="gap-2" onClick={handleExport}>
+                  <Share className="size-4" /> Export JSON
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
