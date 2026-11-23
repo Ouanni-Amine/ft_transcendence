@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
-import { getCurrentUser } from "@/_temp_utils_/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { handleGetMyOrganizations } from "@/server/actions/organization.actions";
 
 

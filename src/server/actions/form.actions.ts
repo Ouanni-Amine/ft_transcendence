@@ -1,14 +1,17 @@
 "use server";
 
-import { CHOICE_TYPE, PAGE_SIZE } from "@/types/forms.types";
-
-import type { FormsStatusWithAll } from "@/components/forms/FormList";
+import {
+  CHOICE_TYPE,
+  PAGE_SIZE,
+  type FormItem,
+  type FormsStatusWithAll,
+  type FormWithQuestions,
+} from "@/types/forms.types";
 import { isEmpty, isValidEmail, validateQuestion } from "@/lib/utils";
 import type {
   Form,
   FormStatus,
   OrganizationRole,
-  Prisma,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -17,18 +20,11 @@ import {
   saveFormSchema,
   submissionSchema,
 } from "@/schemas/form.schema";
-import { getCurrentUserId } from "@/_temp_utils_/auth";
+import { getCurrentUserId } from "@/lib/auth";
+import { requireAdmin } from "@/lib/permissions";
 import { H_POT, OPENED_AT } from "@/lib/constants";
 import { isRateLimited } from "../rate-limit/rateLimiter";
 import { publishSubmissionCreated } from "../events/submission.events";
-
-export type FormItem = Pick<Form, "id" | "title" | "status"> & {
-  responses: number;
-  createdBy: string;
-  updatedAt: string;
-  totalPages: number;
-  totalForms: number;
-};
 
 // ---------------------------------------------------------------------------
 // Access rules
@@ -50,13 +46,26 @@ const getAccess = async (organizationId: string): Promise<Access> => {
   return member ? { userId, role: member.role } : null;
 };
 
-// Same, starting from a form id
-const getFormAccess = async (formId: string): Promise<Access> => {
+// The organization a form belongs to (null = no such form)
+const getFormOrgId = async (formId: string) => {
   const form = await prisma.form.findUnique({
     where: { id: formId },
     select: { organizationId: true },
   });
-  return form ? getAccess(form.organizationId) : null;
+  return form?.organizationId ?? null;
+};
+
+// Any member of the form's organization
+const isFormMember = async (formId: string) => {
+  const orgId = await getFormOrgId(formId);
+  return orgId !== null && (await getAccess(orgId)) !== null;
+};
+
+// An admin of the form's organization (uses the shared requireAdmin)
+const isFormAdmin = async (formId: string) => {
+  const orgId = await getFormOrgId(formId);
+  if (!orgId) return false;
+  return !("error" in (await requireAdmin(orgId)));
 };
 
 // The current user's role in an organization, so pages can hide buttons
@@ -120,7 +129,7 @@ export const getFormsByOrg = async ({
 };
 
 export const deleteForm = async (formId: string): Promise<boolean> => {
-  if ((await getFormAccess(formId))?.role !== "ADMIN") return false;
+  if (!(await isFormAdmin(formId))) return false;
   try {
     const [, form] = await prisma.$transaction([
       prisma.answer.deleteMany({
@@ -148,7 +157,7 @@ export const updateFormStatus = async (
   formId: string,
   newStatus: FormStatus,
 ) => {
-  if ((await getFormAccess(formId))?.role !== "ADMIN") return false;
+  if (!(await isFormAdmin(formId))) return false;
   try {
     if (newStatus == "PUBLISHED") {
       const countOfQuestions = await prisma.question.count({
@@ -181,9 +190,9 @@ export const createNewForm = async ({
 }: {
   orgId: string;
 }): Promise<{ status: boolean; form: Form | null }> => {
-  const access = await getAccess(orgId);
-  if (access?.role !== "ADMIN") return { status: false, form: null };
-  const userId = access.userId;
+  const admin = await requireAdmin(orgId);
+  if ("error" in admin) return { status: false, form: null };
+  const userId = admin.userId;
   try {
     const form = await prisma.form.create({
       data: {
@@ -198,14 +207,6 @@ export const createNewForm = async ({
     return { status: false, form: null };
   }
 };
-
-export type FormWithQuestions = Prisma.FormGetPayload<{
-  include: {
-    questions: {
-      include: { options: true };
-    };
-  };
-}>;
 
 export const getFormById = async (
   formId: string,
@@ -266,7 +267,7 @@ export const saveForm = async ({
   formId: string;
   data: { title: string; questions: EditableQuestion[] };
 }) => {
-  if ((await getFormAccess(formId))?.role !== "ADMIN")
+  if (!(await isFormAdmin(formId)))
     return { ok: false, error: "Only admins can edit forms" };
 
   const result = saveFormSchema.safeParse({ formId, data });
@@ -359,12 +360,6 @@ export const saveForm = async ({
     return { ok: false, error: "Could not save your form" };
   }
 };
-
-export type QuestionWithOptions = Prisma.QuestionGetPayload<{
-  include: {
-    options: true;
-  };
-}>;
 
 export const saveSubmission = async (
   formId: string,
@@ -488,12 +483,8 @@ export const saveSubmission = async (
   }
 };
 
-export type FormResponse = NonNullable<
-  Awaited<ReturnType<typeof getFormResponses>>
->;
-
 export const getFormResponses = async (formId: string, filterDate: string) => {
-  if (!(await getFormAccess(formId))) return null; // any member can view
+  if (!(await isFormMember(formId))) return null; // any member can view
 
   const order = filterDate === "asc" ? "asc" : "desc";
 
@@ -562,7 +553,7 @@ export const deleteSubmission = async (submissionId: string) => {
     select: { formId: true },
   });
   if (!submission) return false;
-  if ((await getFormAccess(submission.formId))?.role !== "ADMIN") return false;
+  if (!(await isFormAdmin(submission.formId))) return false;
 
   try {
     await prisma.submission.delete({

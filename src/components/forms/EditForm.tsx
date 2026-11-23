@@ -1,11 +1,12 @@
 "use client";
 
+import type { FormWithQuestions } from "@/types/forms.types";
+
 import { Plus } from "lucide-react";
 import { Button } from "../ui/button";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
-import { FormWithQuestions } from "@/server/actions/form.actions";
 import { EditableText } from "./edit-form/EditableText";
 import { QuestionCard } from "./edit-form/QuestionCard";
 import QuestionTypeSelector from "./edit-form/QuestionTypeSelector";

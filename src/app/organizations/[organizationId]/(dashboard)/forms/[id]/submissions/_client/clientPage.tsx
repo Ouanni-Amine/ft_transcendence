@@ -1,8 +1,9 @@
 "use client";
 
+import type { FormResponse } from "@/types/forms.types";
+
 import { Button } from "@/components/ui/button";
 import { capitalizeFirstChar } from "@/lib/utils";
-import { FormResponse } from "@/server/actions/form.actions";
 import { ExternalLink } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SubmissionsTab from "./SubmissionsTab";

@@ -1,10 +1,8 @@
 "use client";
 
-import {
-  FormWithQuestions,
-  saveSubmission,
-  updateFormInsight,
-} from "@/server/actions/form.actions";
+import type { FormWithQuestions } from "@/types/forms.types";
+
+import { saveSubmission, updateFormInsight } from "@/server/actions/form.actions";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";

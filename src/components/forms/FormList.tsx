@@ -1,6 +1,8 @@
 "use client";
 
-import { createNewForm, type FormItem } from "@/server/actions/form.actions";
+import type { FormItem } from "@/types/forms.types";
+
+import { createNewForm } from "@/server/actions/form.actions";
 import { Button } from "../ui/button";
 import {
   ArrowDownWideNarrow,
@@ -16,7 +18,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-import type { FormStatus } from "@/generated/prisma/enums";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "cn";
 import { toast } from "sonner";
@@ -30,7 +31,6 @@ import { capitalizeFirstChar } from "@/lib/utils";
 import { Input } from "../ui/input";
 
 const statusArr = ["ALL", "DRAFT", "PUBLISHED", "CLOSED"];
-export type FormsStatusWithAll = FormStatus | "ALL";
 
 const FormsList = ({
   forms,

@@ -1,9 +1,10 @@
+import type { FormResponse } from "@/types/forms.types";
 import { iconClass } from "@/components/forms/edit-form/QuestionCard";
 import { TYPE_INFO } from "@/components/forms/edit-form/QuestionTypeSelector";
 import { InputCustom } from "@/components/ui-custom/InputCustom";
 import { Button } from "@/components/ui/button";
 import { cn, downloadFile, timeAgo } from "@/lib/utils";
-import { deleteSubmission, FormResponse } from "@/server/actions/form.actions";
+import { deleteSubmission } from "@/server/actions/form.actions";
 import {
   ArrowDownWideNarrow,
   ArrowLeft,

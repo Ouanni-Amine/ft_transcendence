@@ -1,11 +1,6 @@
-import FormsList, {
-  type FormsStatusWithAll,
-} from "@/components/forms/FormList";
-import {
-  type FormItem,
-  getFormsByOrg,
-  getMyRole,
-} from "@/server/actions/form.actions";
+import type { FormItem, FormsStatusWithAll } from "@/types/forms.types";
+import FormsList from "@/components/forms/FormList";
+import { getFormsByOrg, getMyRole } from "@/server/actions/form.actions";
 
 export default async function FormsPage({
   params,

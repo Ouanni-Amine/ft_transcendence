@@ -19,11 +19,7 @@ import {
 import { ChangeEvent, useRef, useState } from "react";
 import { QuestionsArraySchema } from "@/schemas/form.schema";
 import { toast } from "sonner";
-import {
-  createNewForm,
-  deleteForm,
-  saveForm,
-} from "@/server/actions/form.actions";
+import { createNewForm, deleteForm, saveForm } from "@/server/actions/form.actions";
 import { useRouter } from "next/navigation";
 
 // Import a form from a JSON file made by "Export form as JSON".

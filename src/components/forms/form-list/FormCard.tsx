@@ -1,10 +1,6 @@
+import type { FormItem } from "@/types/forms.types";
 import { FormStatus } from "@/generated/prisma/enums";
-import {
-  deleteForm,
-  FormItem,
-  getFormById,
-  updateFormStatus,
-} from "@/server/actions/form.actions";
+import { deleteForm, getFormById, updateFormStatus } from "@/server/actions/form.actions";
 import { cn, downloadFile, timeAgo } from "@/lib/utils";
 import {
   ArrowUp,
