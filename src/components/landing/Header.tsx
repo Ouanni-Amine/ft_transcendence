@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { getCurrentUser } from "@/_temp_utils_/auth";
 
 const navItems = [
   { label: "Features", href: "#features" },
   { label: "Status", href: "/status" },
 ];
 
-function Header() {
+async function Header() {
+  const user = await getCurrentUser();
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="max-w-content mx-auto md:px-0 px-2 flex h-18 items-center justify-between">
@@ -22,7 +25,7 @@ function Header() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-dense text-muted-foreground transition-colors duration-fast ease-snap hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="text-dense text-muted-foreground hover:text-foreground"
               >
                 {item.label}
               </Link>
@@ -30,19 +33,30 @@ function Header() {
           </nav>
 
           <div className="flex items-center gap-4">
-            <Link
-              href="/login"
-              className="text-dense text-muted-foreground transition-colors duration-fast ease-snap hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Log in
-            </Link>
-            <span aria-hidden className="hidden h-3.5 w-px bg-border/80 sm:block" />
-            <Link
-              href="/register"
-              className="inline-flex h-7 items-center justify-center rounded-full bg-foreground px-3.5 text-dense font-medium text-background transition-colors duration-fast ease-snap hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              Sign up
-            </Link>
+            {user ? (
+              <Link
+                href="/organizations"
+                className="inline-flex h-7 items-center justify-center rounded-full bg-foreground px-3.5 text-dense font-medium text-background hover:opacity-90 "
+              >
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="text-dense text-muted-foreground hover:text-foreground"
+                >
+                  Log in
+                </Link>
+                <span aria-hidden className="hidden h-3.5 w-px bg-border/80 sm:block" />
+                <Link
+                  href="/register"
+                  className="inline-flex h-7 items-center justify-center rounded-full bg-foreground px-3.5 text-dense font-medium text-background hover:opacity-90 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  Sign up
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
