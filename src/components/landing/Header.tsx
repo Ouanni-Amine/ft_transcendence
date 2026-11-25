@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/_temp_utils_/auth";
-
+import { getCurrentUser } from "@/lib/auth";
 const navItems = [
   { label: "Features", href: "#features" },
   { label: "Status", href: "/status" },

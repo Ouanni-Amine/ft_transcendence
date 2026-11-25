@@ -7,6 +7,17 @@ import { Answer } from "@/generated/prisma/client";
 import { JSX } from "react/jsx-runtime";
 import { TYPE_INFO } from "@/components/forms/edit-form/QuestionTypeSelector";
 
+export function initials(name: string) {
+  if (!name) return "";
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
 export const isEmpty = (value: string | string[] | undefined) =>
   value == undefined ||
   (Array.isArray(value) ? value.length == 0 : value.trim().length == 0);

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
+import { prisma } from "./prisma";
 
 export async function getCurrentUser() {
   const cookieStore = await cookies();
@@ -22,4 +23,16 @@ export async function getCurrentUserId() {
   const user = await getCurrentUser();
   if (!user) return null;
   return user.userId;
+}
+
+export async function isOrganizationMember(
+userId: string,
+organizationId: string,
+) {
+const membership = await prisma.orgMember.findFirst({
+    where: { userId, organizationId },
+    select: { id: true },
+  });
+
+  return membership !== null;
 }

@@ -20,7 +20,7 @@ import {
   saveFormSchema,
   submissionSchema,
 } from "@/schemas/form.schema";
-import { getCurrentUserId } from "@/lib/auth";
+import { getCurrentUserId, isOrganizationMember } from "@/lib/auth";
 import { requireAdmin } from "@/lib/permissions";
 import { H_POT, OPENED_AT } from "@/lib/constants";
 import { isRateLimited } from "../rate-limit/rateLimiter";
@@ -115,6 +115,26 @@ export const getFormsByOrg = async ({
     return [];
   }
 };
+
+export async function getRecentFormsForOrganization(organizationId: string) {
+  const userId = await getCurrentUserId();
+  if (!userId) return [];
+
+  const organization = await isOrganizationMember(userId, organizationId);
+
+  if (!organization) return [];
+
+  return prisma.form.findMany({
+    where: { organizationId },
+    orderBy: { updatedAt: "desc" },
+    take: 5,
+    select: {
+      id: true,
+      title: true,
+      status: true,
+    },
+  });
+}
 
 export const deleteForm = async (formId: string): Promise<boolean> => {
   if (!(await isFormAdmin(formId))) return false;

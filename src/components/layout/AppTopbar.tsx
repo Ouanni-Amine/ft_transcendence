@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useTheme } from "next-themes";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Menu, Moon, PanelLeft, Sun } from "lucide-react";
+import { ChevronRight, Menu, PanelLeft } from "lucide-react";
 import { FormStatusBadge } from "./FormStatusBadge";
 import type { AppShellProps } from "./types";
 import TopBarFormActions from "../forms/edit-form/TopBarFormActions";
-import { Button } from "../ui/button";
 
 type AppTopbarProps = Pick<
   AppShellProps,

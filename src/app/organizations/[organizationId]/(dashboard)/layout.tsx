@@ -3,29 +3,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { getCurrentUser } from "@/lib/auth";
 import { handleGetMyOrganizations } from "@/server/actions/organization.actions";
-
-
-const demoRecentForms = [
-  {
-    id: "event-registration",
-    title: "Event Registration",
-    slug: "event-registration",
-    status: "PUBLISHED" as const,
-  },
-  {
-    id: "product-feedback",
-    title: "Product Feedback Survey",
-    slug: "product-feedback",
-    status: "DRAFT" as const,
-  },
-  {
-    id: "bug-report",
-    title: "Engineering Bug Report",
-    slug: "bug-report",
-    status: "CLOSED" as const,
-  },
-];
-
+import { getRecentFormsForOrganization } from "@/server/actions/form.actions";
 
 export default async function DashboardLayout({
   params,
@@ -61,6 +39,8 @@ export default async function DashboardLayout({
     redirect("/organizations");
   }
 
+  const recentForms = await getRecentFormsForOrganization(organizationId);
+
   return (
     <AppShell
       user={{
@@ -72,7 +52,7 @@ export default async function DashboardLayout({
       activeOrganization={activeOrganization}
       unreadNotificationsCount={3}
       pendingFriendRequestsCount={2}
-      recentForms={demoRecentForms}
+      recentForms={recentForms}
     >
       {children}
     </AppShell>

@@ -22,16 +22,13 @@ import {
   Moon,
   Plus,
   Settings,
-  Settings2,
   Shield,
   SlidersHorizontal,
   SquarePen,
   Sun,
-  User,
-  UserCheck,
   Users,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, initials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -42,37 +39,27 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import type { AppShellProps, FormStatus, ShellOrganization } from "./types";
+import type {
+  FormStatus,
+  ShellActiveForm,
+  ShellOrganization,
+  ShellUser,
+} from "./types";
 import { Button } from "../ui/button";
 import { useTheme } from "next-themes";
 import { handleLogout } from "@/server/actions/auth.actions";
-
-type AppSidebarProps = Pick<
-  AppShellProps,
-  | "user"
-  | "organizations"
-  | "activeOrganization"
-  | "activeForm"
-  | "recentForms"
-  | "unreadNotificationsCount"
-  | "pendingFriendRequestsCount"
-  | "onSwitchOrganization"
-> & {
+type AppSidebarProps = {
+  user: ShellUser;
+  organizations: ShellOrganization[];
+  activeOrganization: ShellOrganization;
+  activeForm?: ShellActiveForm | null;
+  recentForms?: ShellActiveForm[];
+  unreadNotificationsCount?: number;
+  onSwitchOrganization?: (organizationId: string) => void | Promise<void>;
   collapsed: boolean;
   mobileOpen: boolean;
   onMobileOpenChange: (open: boolean) => void;
-  onOpenSearch?: () => void;
 };
-
-function initials(name: string) {
-  return name
-    .split("\s+")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
 
 function roleName(role: ShellOrganization["role"]) {
   return role === "ADMIN" ? "Admin" : "Editor";
@@ -150,8 +137,6 @@ function NavItem({
 function SectionLabel({
   label,
   collapsed,
-  actionHref,
-  onNavigate,
 }: {
   label: string;
   collapsed: boolean;
@@ -167,15 +152,6 @@ function SectionLabel({
       <span className="text-micro font-medium text-muted-foreground/80">
         {label}
       </span>
-      {actionHref && (
-        <Link
-          href={actionHref}
-          onClick={onNavigate}
-          className="rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
-        >
-          <Plus className="size-3" strokeWidth={1.75} />
-        </Link>
-      )}
     </div>
   );
 }
@@ -246,10 +222,9 @@ function SidebarContents({
     activeForm && !recentForms.some((f) => f.id === activeForm.id)
       ? [activeForm, ...recentForms]
       : recentForms;
-
+    
   return (
     <div className="flex h-full min-h-0 flex-col bg-background px-2.5 py-2.5 text-sidebar-foreground">
-      {/* Top Workspace Header */}
       <div
         className={cn(
           "mb-3 flex h-control items-center justify-between gap-1",
@@ -287,7 +262,7 @@ function SidebarContents({
             className="w-60 rounded-lg border-border bg-popover p-1 shadow-popover"
           >
             <DropdownMenuLabel className="px-2 py-1 text-micro font-normal text-muted-foreground">
-              Transcendence Forms · {roleName(activeOrganization.role)}
+              {activeOrganization.name} · {roleName(activeOrganization.role)}
             </DropdownMenuLabel>
             {organizations.map((org) => (
               <DropdownMenuItem
@@ -322,7 +297,7 @@ function SidebarContents({
               asChild
               className="h-control-sm rounded-md px-2 text-dense"
             >
-              <Link href="/organizations/new" onClick={onNavigate}>
+              <Link href="/organizations/new" onClick={() => onNavigate}>
                 <Plus
                   className="size-3.5 text-muted-foreground"
                   strokeWidth={1.75}
@@ -336,7 +311,7 @@ function SidebarContents({
         {!collapsed && (
           <div className="flex shrink-0 items-center gap-1">
             <Link
-              href="/forms/new"
+              href={`/organizations/${activeOrganization.id}/forms/new`}
               onClick={onNavigate}
               aria-label="Create new form"
               className="flex size-7 items-center justify-center rounded-md border border-border/70 bg-secondary/60 text-foreground-secondary transition-colors duration-fast hover:border-border-strong hover:bg-sidebar-accent hover:text-foreground"
@@ -378,15 +353,10 @@ function SidebarContents({
 
         {!collapsed && (
           <section aria-label="Your forms">
-            <SectionLabel
-              label="Your forms"
-              collapsed={collapsed}
-              actionHref="/forms/new"
-              onNavigate={onNavigate}
-            />
+            <SectionLabel label="Your forms" collapsed={collapsed} />
             {formsList.length === 0 ? (
               <Link
-                href="/forms/new"
+                href={`/organizations/${activeOrganization.id}/forms/new`}
                 onClick={onNavigate}
                 className="flex h-[30px] items-center gap-2 rounded-md px-2 text-dense text-muted-foreground transition-colors hover:bg-sidebar-accent/70 hover:text-foreground"
               >
@@ -401,28 +371,23 @@ function SidebarContents({
                   const subLinks = [
                     {
                       label: "Builder",
-                      href: `/forms/${form.id}/edit`,
+                      href: `/organizations/${activeOrganization.id}/forms/${form.id}/edit`,
                       icon: SlidersHorizontal,
                     },
                     {
                       label: "Preview",
-                      href: `/forms/${form.id}/preview`,
+                      href: `/organizations/${activeOrganization.id}/forms/${form.id}/preview`,
                       icon: Eye,
                     },
                     {
                       label: "Responses",
-                      href: `/forms/${form.id}/responses`,
+                      href: `/organizations/${activeOrganization.id}/forms/${form.id}/submissions`,
                       icon: Inbox,
                     },
                     {
                       label: "Analytics",
-                      href: `/forms/${form.id}/analytics`,
+                      href: `/organizations/${activeOrganization.id}/forms/${form.id}/analytics`,
                       icon: LineChart,
-                    },
-                    {
-                      label: "Settings",
-                      href: `/forms/${form.id}/settings`,
-                      icon: Settings2,
                     },
                   ];
 
@@ -464,8 +429,7 @@ function SidebarContents({
                                   data-active={active}
                                   className={cn(
                                     "group flex h-7 items-center gap-2 rounded-md px-2 text-dense text-muted-foreground transition-colors duration-fast",
-                                    "hover:bg-sidebar-accent/70 hover:text-foreground",
-                                    "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground",
+                                    "hover:bg-sidebar-accent/70 hover:text-foreground"
                                   )}
                                 >
                                   <SubIcon

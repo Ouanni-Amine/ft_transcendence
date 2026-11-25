@@ -19,7 +19,6 @@ export interface ShellUser {
 export interface ShellActiveForm {
   id: string;
   title: string;
-  slug: string;
   status: FormStatus;
 }
 
@@ -30,7 +29,7 @@ export interface AppShellProps {
   activeForm?: ShellActiveForm | null;
   unreadNotificationsCount?: number;
   pendingFriendRequestsCount?: number;
-  recentForms?: Pick<ShellActiveForm, "id" | "slug" | "status" | "title">[];
+  recentForms?: Pick<ShellActiveForm, "id" | "status" | "title">[];
   onSwitchOrganization?: (orgId: string) => void | Promise<void>;
   onLogout?: () => Promise<{success: boolean, message: string }>;
   fullWidth?: boolean;
