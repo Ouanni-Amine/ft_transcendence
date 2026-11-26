@@ -1,18 +1,63 @@
 import { prisma } from "@/lib/prisma";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
-
 import { NextRequest, NextResponse } from "next/server";
+import type { ActionResult } from "@/types/organization.types";
+
+type GoogleProfile = {
+  sub: string;
+  email: string;
+  email_verified: boolean;
+  name?: string;
+};
+
+type LoginUser = { id: string; name: string; email: string };
+
+async function findOrCreateGoogleUser(
+  profile: GoogleProfile,
+): Promise<ActionResult<LoginUser>> {
+  const account = await prisma.account.findUnique({
+    where: {
+      provider_providerAccountId: {
+        provider: "google",
+        providerAccountId: profile.sub,
+      },
+    },
+    include: { user: true },
+  });
+
+  if (account) return { success: true, data: account.user };
+
+  const email = profile.email.toLowerCase();
+  const existingUser = await prisma.user.findUnique({ where: { email } });
+
+  if (existingUser) {
+    return { success: false, message: "EmailAlreadyRegistered" };
+  }
+
+  const user = await prisma.user.create({
+    data: {
+      email,
+      name: profile.name ?? email.split("@")[0],
+      accounts: {
+        create: { provider: "google", providerAccountId: profile.sub },
+      },
+    },
+  });
+
+  return { success: true, data: user };
+}
 
 export async function GET(req: NextRequest) {
+  const url = new URL(req.url);
+
+  const code = url.searchParams.get("code");
+
+  if (!code) {
+    return NextResponse.redirect(new URL("/login?error=NoCode", url.origin));
+  }
+
   try {
-    const url = new URL(req.url);
-    const code = url.searchParams.get("code");
-
-    if (!code) {
-      return NextResponse.redirect(new URL("/login?error=NoCode", req.url));
-    }
-
     const body = new URLSearchParams({
       code: code,
       client_id: process.env.CLIENT_ID as string,
@@ -29,27 +74,45 @@ export async function GET(req: NextRequest) {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
     });
 
-    const data = await response.json();
+    if (!response.ok) {
+      return NextResponse.redirect(
+        new URL("/login?error=GoogleTokenError", url.origin),
+      );
+    }
 
-    const accessToken = data.access_token;
+    const tokenData = await response.json();
 
-    const userResoponse = await fetch(
+    const userResponse = await fetch(
       "https://www.googleapis.com/oauth2/v3/userinfo",
-      { headers: { Authorization: `Bearer ${accessToken}` } },
+      { headers: { Authorization: `Bearer ${tokenData.access_token}` } },
     );
 
-    const userData = await userResoponse.json();
+    if (!userResponse.ok) {
+      return NextResponse.redirect(
+        new URL("/login?error=GoogleUserError", url.origin),
+      );
+    }
 
-    const user = await prisma.user.upsert({
-      where: { email: userData.email },
-      create: { email: userData.email, name: userData.name },
-      update: { name: userData.name },
-    });
+    const profile: GoogleProfile = await userResponse.json();
+
+    if (!profile.sub || !profile.email || !profile.email_verified) {
+      return NextResponse.redirect(
+        new URL("/login?error=EmailNotVerified", url.origin),
+      );
+    }
+
+    const user = await findOrCreateGoogleUser(profile);
+
+    if (!user.success) {
+      return NextResponse.redirect(
+        new URL(`/login?error=${user.message}`, url.origin),
+      );
+    }
 
     const payLoad = {
-      userId: user.id,
-      username: user.name,
-      email: user.email,
+      userId: user.data.id,
+      username: user.data.name,
+      email: user.data.email,
     };
 
     const token = jwt.sign(payLoad, process.env.JWT_SECRET as string, {
@@ -68,12 +131,11 @@ export async function GET(req: NextRequest) {
       path: "/",
     });
 
-    return NextResponse.redirect(new URL("/organizations", req.url));
+    return NextResponse.redirect(new URL("/organizations", url.origin));
   } catch (error) {
     console.error("handleGoogle:", error);
-    return NextResponse.json(
-      { message: "Internal server error" },
-      { status: 500 },
+    return NextResponse.redirect(
+      new URL("/login?error=ServerError", url.origin),
     );
   }
 }
