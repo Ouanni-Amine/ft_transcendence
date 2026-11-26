@@ -30,14 +30,7 @@ export const registerSchema = z
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
-  })
-  .refine(
-    (data) => !data.password.toLowerCase().includes(data.email.split("@")[0]),
-    {
-      message: "Password must not contain your email",
-      path: ["password"],
-    },
-  );
+  });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
