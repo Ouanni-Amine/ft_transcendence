@@ -6,14 +6,14 @@ import PageHeader from "@/components/organization/page-header";
 import Section from "@/components/organization/section";
 import ListRow from "@/components/organization/list-row";
 import AvatarCircle from "@/components/organization/avatar-circle";
-import ErrorMessage from "@/components/organization/error-message";
+import ErrorCard from "@/components/organization/error-card";
 import OrganizationActions from "./organization-actions";
 import { initials } from "@/lib/utils";
 
 export default async function OrganizationsPage() {
   const res = await handleGetMyOrganizations();
 
-  if (!res.success) return <ErrorMessage message={res.message} />;
+  if (!res.success) return <ErrorCard message={res.message} />;
 
   const organizations = res.data;
 
@@ -63,6 +63,7 @@ export default async function OrganizationsPage() {
                 organizationId={org.id}
                 name={org.name}
                 description={org.description}
+                canManage={org.role === "ADMIN"}
               />
             }
           />

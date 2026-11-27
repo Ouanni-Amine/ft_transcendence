@@ -14,20 +14,24 @@ import {
   handleUpdateOrganization,
   handleDeleteOrganization,
 } from "@/server/actions/organization.actions";
+import PermissionNotice from "@/components/organization/permission-notice";
 
 type OrganizationActionsProps = {
   organizationId: string;
   name: string;
   description: string | null;
+  canManage: boolean;
 };
 
 export default function OrganizationActions({
   organizationId,
   name,
   description,
+  canManage,
 }: OrganizationActionsProps) {
   const update = useAction();
   const remove = useAction();
+  const [denied, setDenied] = useState(false);
   const [form, setForm] = useState({ name, description: description ?? "" });
 
   function openUpdate() {
@@ -35,19 +39,36 @@ export default function OrganizationActions({
     update.open();
   }
 
+  function guard(action: () => void) {
+    return () => {
+      if (!canManage) {
+        setDenied(true);
+        return;
+      }
+      action();
+    };
+  }
+
   return (
     <>
       <RowMenu label="Organization actions">
-        <DropdownMenuItem onSelect={openUpdate}>
+        <DropdownMenuItem onSelect={guard(openUpdate)}>
           <Pencil className="size-3.5 mr-2" />
           Update
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onSelect={remove.open}>
+        <DropdownMenuItem variant="destructive" onSelect={guard(remove.open)}>
           <Trash2 className="size-3.5 mr-2" />
           Delete organization
         </DropdownMenuItem>
       </RowMenu>
+
+      {denied && (
+        <PermissionNotice
+          message="You need admin permissions to manage this organization."
+          onClose={() => setDenied(false)}
+        />
+      )}
 
       <ActionDialog
         dialog={update}
