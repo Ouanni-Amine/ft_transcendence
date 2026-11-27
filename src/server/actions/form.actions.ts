@@ -352,7 +352,7 @@ export const saveSubmission = async (
 ) => {
   if (answers_[H_POT]) return { ok: true };
   const duration = Number(answers_[OPENED_AT]);
-  if (!duration || duration < 3000) return { ok: true };
+  if (!duration || duration < 1000) return { ok: true };
 
   const blocked = await isRateLimited(formId);
   if (blocked)
