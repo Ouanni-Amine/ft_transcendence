@@ -13,10 +13,6 @@ import { initials } from "@/lib/utils";
 export default async function OrganizationsPage() {
   const res = await handleGetMyOrganizations();
 
-  if (!res.success) return <ErrorCard message={res.message} />;
-
-  const organizations = res.data;
-
   return (
     <div className="mx-auto w-full max-w-content px-4 py-8 md:px-6 space-y-6">
       <PageHeader
@@ -33,42 +29,46 @@ export default async function OrganizationsPage() {
         }
       />
 
-      <Section
-        title="All organizations"
-        count={organizations.length}
-        emptyText="No organizations found."
-      >
-        {organizations.map((org) => (
-          <ListRow
-            key={org.id}
-            href={`/organizations/${org.id}/dashboard`}
-            avatar={<AvatarCircle>{initials(org.name)}</AvatarCircle>}
-            title={org.name}
-            subtitle={org.description ?? "No description"}
-            role={org.role}
-            meta={
-              <span className="flex items-center gap-4 tabular-nums">
-                <span className="flex items-center gap-1">
-                  <span className="w-6 text-end">{org.memberCount}</span>
-                  members
+      {res.success ? (
+        <Section
+          title="All organizations"
+          count={res.data.length}
+          emptyText="No organizations found."
+        >
+          {res.data.map((org) => (
+            <ListRow
+              key={org.id}
+              href={`/organizations/${org.id}/dashboard`}
+              avatar={<AvatarCircle>{initials(org.name)}</AvatarCircle>}
+              title={org.name}
+              subtitle={org.description ?? "No description"}
+              role={org.role}
+              meta={
+                <span className="flex items-center gap-4 tabular-nums">
+                  <span className="flex items-center gap-1">
+                    <span className="w-6 text-end">{org.memberCount}</span>
+                    members
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="w-6 text-end">{org.formCount}</span>
+                    forms
+                  </span>
                 </span>
-                <span className="flex items-center gap-1">
-                  <span className="w-6 text-end">{org.formCount}</span>
-                  forms
-                </span>
-              </span>
-            }
-            action={
-              <OrganizationActions
-                organizationId={org.id}
-                name={org.name}
-                description={org.description}
-                canManage={org.role === "ADMIN"}
-              />
-            }
-          />
-        ))}
-      </Section>
+              }
+              action={
+                <OrganizationActions
+                  organizationId={org.id}
+                  name={org.name}
+                  description={org.description}
+                  canManage={org.role === "ADMIN"}
+                />
+              }
+            />
+          ))}
+        </Section>
+      ) : (
+        <ErrorCard message={res.message} />
+      )}
     </div>
   );
 }

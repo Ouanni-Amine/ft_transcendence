@@ -27,10 +27,7 @@ export default async function MembersPage({
     getOrganizationInvitations(organizationId),
   ]);
 
-  if (!membersRes.success) return <ErrorCard message={membersRes.message} />;
-
-  const { members, myUserId, myRole } = membersRes.data;
-  const canManage = myRole === "ADMIN";
+  const canManage = membersRes.success && membersRes.data.myRole === "ADMIN";
   const invitations = invitationsRes.success ? invitationsRes.data : [];
 
   return (
@@ -47,69 +44,81 @@ export default async function MembersPage({
         }
       />
 
-      <Section
-        title="All members"
-        count={members.length}
-        emptyText="No members found."
-        action={
-          canManage && (
-            <p className="text-xs text-muted-foreground">
-              Admins can manage access
-            </p>
-          )
-        }
-      >
-        {members.map((member) => (
-          <ListRow
-            key={member.userId}
-            avatar={<AvatarCircle>{initials(member.user.name)}</AvatarCircle>}
-            title={member.user.name}
-            subtitle={member.user.email}
-            role={member.role}
-            meta={`Joined ${formatDate(member.createdAt)}`}
+      {membersRes.success ? (
+        <>
+          <Section
+            title="All members"
+            count={membersRes.data.members.length}
+            emptyText="No members found."
             action={
-              member.userId === myUserId ? (
-                <span className="text-xs text-muted-foreground">You</span>
-              ) : (
-                <MemberActions
-                  organizationId={organizationId}
-                  userId={member.userId}
-                  name={member.user.name}
-                  role={member.role}
-                  canManage={canManage}
-                />
+              canManage && (
+                <p className="text-xs text-muted-foreground">
+                  Admins can manage access
+                </p>
               )
             }
-          />
-        ))}
-      </Section>
+          >
+            {membersRes.data.members.map((member) => (
+              <ListRow
+                key={member.userId}
+                avatar={
+                  <AvatarCircle>{initials(member.user.name)}</AvatarCircle>
+                }
+                title={member.user.name}
+                subtitle={member.user.email}
+                role={member.role}
+                meta={`Joined ${formatDate(member.createdAt)}`}
+                action={
+                  member.userId === membersRes.data.myUserId ? (
+                    <span className="text-xs text-muted-foreground">You</span>
+                  ) : (
+                    <MemberActions
+                      organizationId={organizationId}
+                      userId={member.userId}
+                      name={member.user.name}
+                      role={member.role}
+                      canManage={canManage}
+                    />
+                  )
+                }
+              />
+            ))}
+          </Section>
 
-      {canManage && (
-        <Section
-          title="Pending invitations"
-          description="Invitations expire automatically after seven days."
-          count={invitations.length}
-          emptyText="No pending invitations."
-        >
-          {invitations.map((invitation) => (
-            <ListRow
-              key={invitation.id}
-              avatar={
-                <AvatarCircle>
-                  <Mail className="size-4" />
-                </AvatarCircle>
-              }
-              title={invitation.email}
-              subtitle="Invitation pending"
-              role={invitation.role}
-              action={
-                <Button variant="ghost" size="sm" className="text-destructive">
-                  Revoke
-                </Button>
-              }
-            />
-          ))}
-        </Section>
+          {canManage && (
+            <Section
+              title="Pending invitations"
+              description="Invitations expire automatically after seven days."
+              count={invitations.length}
+              emptyText="No pending invitations."
+            >
+              {invitations.map((invitation) => (
+                <ListRow
+                  key={invitation.id}
+                  avatar={
+                    <AvatarCircle>
+                      <Mail className="size-4" />
+                    </AvatarCircle>
+                  }
+                  title={invitation.email}
+                  subtitle="Invitation pending"
+                  role={invitation.role}
+                  action={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                    >
+                      Revoke
+                    </Button>
+                  }
+                />
+              ))}
+            </Section>
+          )}
+        </>
+      ) : (
+        <ErrorCard message={membersRes.message} />
       )}
     </div>
   );
