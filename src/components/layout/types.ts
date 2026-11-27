@@ -30,7 +30,6 @@ export interface AppShellProps {
   unreadNotificationsCount?: number;
   pendingFriendRequestsCount?: number;
   recentForms?: Pick<ShellActiveForm, "id" | "status" | "title">[];
-  onSwitchOrganization?: (orgId: string) => void | Promise<void>;
   onLogout?: () => Promise<{success: boolean, message: string }>;
   fullWidth?: boolean;
   children: ReactNode;

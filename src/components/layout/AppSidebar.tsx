@@ -21,7 +21,6 @@ import {
   Plus,
   Settings,
   SlidersHorizontal,
-  SquarePen,
   Sun,
   Users,
 } from "lucide-react";
@@ -52,7 +51,6 @@ type AppSidebarProps = {
   activeForm?: ShellActiveForm | null;
   recentForms?: ShellActiveForm[];
   unreadNotificationsCount?: number;
-  onSwitchOrganization?: (organizationId: string) => void | Promise<void>;
   collapsed: boolean;
   mobileOpen: boolean;
   onMobileOpenChange: (open: boolean) => void;
@@ -256,19 +254,21 @@ function SidebarContents({
             {organizations.map((org) => (
               <DropdownMenuItem
                 key={org.id}
+                asChild
                 className="flex h-control-sm items-center gap-2 rounded-md px-2 text-dense"
-                onSelect={() => {
-                  void props.onSwitchOrganization?.(org.id);
-                  onNavigate();
-                }}
               >
-                <span className="flex size-4 shrink-0 items-center justify-center rounded-sm bg-secondary font-mono text-[10px] font-medium text-foreground">
-                  {initials(org.name)}
-                </span>
-                <span className="min-w-0 flex-1 truncate">{org.name}</span>
-                {org.id === activeOrganization.id && (
-                  <Check className="size-3.5 text-primary" strokeWidth={1.75} />
-                )}
+                <Link
+                  href={`/organizations/${org.id}/dashboard`}
+                  onClick={onNavigate}
+                >
+                  <span className="flex size-4 shrink-0 items-center justify-center rounded-sm bg-secondary font-mono text-[10px] font-medium text-foreground">
+                    {initials(org.name)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{org.name}</span>
+                  {org.id === activeOrganization.id && (
+                    <Check className="size-3.5 text-primary" strokeWidth={1.75} />
+                  )}
+                </Link>
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator className="my-1 bg-border/60" />
@@ -286,7 +286,7 @@ function SidebarContents({
               asChild
               className="h-control-sm rounded-md px-2 text-dense"
             >
-              <Link href="/organizations/new" onClick={() => onNavigate}>
+              <Link href="/organizations/new" onClick={onNavigate}>
                 <Plus
                   className="size-3.5 text-muted-foreground"
                   strokeWidth={1.75}
@@ -298,16 +298,20 @@ function SidebarContents({
         </DropdownMenu>
 
         {!collapsed && (
-          <div className="flex shrink-0 items-center gap-1">
-            <Link
-              href={`/organizations/${activeOrganization.id}/forms/new`}
-              onClick={onNavigate}
-              aria-label="Create new form"
-              className="flex size-7 items-center justify-center rounded-md border border-border/70 bg-secondary/60 text-foreground-secondary transition-colors duration-fast hover:border-border-strong hover:bg-sidebar-accent hover:text-foreground"
-            >
-              <SquarePen className="size-3.5" strokeWidth={1.75} />
-            </Link>
-          </div>
+           <Button
+          variant={"ghost"}
+          onClick={() => setTheme(resolvedTheme === "light" ? "dark" : "light")}
+        >
+          {resolvedTheme === "dark" ? (
+            <span className="flex fap-2 items-center">
+              <Sun />{" "}
+            </span>
+          ) : (
+            <span className="flex fap-2 items-center">
+              <Moon />
+            </span>
+          )}
+        </Button>
         )}
       </div>
 
@@ -332,7 +336,7 @@ function SidebarContents({
             <SectionLabel label="Your forms" collapsed={collapsed} />
             {formsList.length === 0 ? (
               <Link
-                href={`/organizations/${activeOrganization.id}/forms/new`}
+                href={`/organizations/${activeOrganization.id}/forms`}
                 onClick={onNavigate}
                 className="flex h-[30px] items-center gap-2 rounded-md px-2 text-dense text-muted-foreground transition-colors hover:bg-sidebar-accent/70 hover:text-foreground"
               >
@@ -429,20 +433,6 @@ function SidebarContents({
       </nav>
 
       <div className="mt-auto space-y-0.5 pt-2">
-        <Button
-          variant={"ghost"}
-          onClick={() => setTheme(resolvedTheme === "light" ? "dark" : "light")}
-        >
-          {resolvedTheme === "dark" ? (
-            <span className="flex fap-2 items-center">
-              <Sun />{" "}
-            </span>
-          ) : (
-            <span className="flex fap-2 items-center">
-              <Moon />
-            </span>
-          )}
-        </Button>
         <NavItem
           href="/status"
           label="System status"
