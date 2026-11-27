@@ -42,7 +42,9 @@ export default async function MembersPage({
             ? "Manage access for your workspace."
             : "View the members of this workspace."
         }
-        action={canManage && <InviteMember organizationId={organizationId} />}
+        action={
+          <InviteMember organizationId={organizationId} canManage={canManage} />
+        }
       />
 
       <Section

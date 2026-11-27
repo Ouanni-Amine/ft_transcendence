@@ -16,18 +16,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import PermissionNotice from "@/components/organization/permission-notice";
 
 const INITIAL_FORM = { email: "", role: "EDITOR" as OrganizationRole };
 
 export default function InviteMember({
   organizationId,
+  canManage,
 }: {
   organizationId: string;
+  canManage: boolean;
 }) {
   const invite = useAction();
   const [form, setForm] = useState(INITIAL_FORM);
+  const [denied, setDenied] = useState(false);
 
   function openInvite() {
+    if (!canManage) {
+      setDenied(true);
+      return;
+    }
     setForm(INITIAL_FORM);
     invite.open();
   }
@@ -38,6 +46,13 @@ export default function InviteMember({
         <UserPlus className="size-3.5 mr-2" />
         Invite member
       </Button>
+
+      {denied && (
+        <PermissionNotice
+          message="You need admin permissions to invite members."
+          onClose={() => setDenied(false)}
+        />
+      )}
 
       <ActionDialog
         dialog={invite}
