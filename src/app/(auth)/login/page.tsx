@@ -39,32 +39,27 @@ export default function LoginPage() {
     <div className="dark flex min-h-screen items-center justify-center bg-background px-4 py-8">
       <div className="w-full max-w-sm space-y-6 text-center">
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <h1 className="text-2xl font-semibold text-foreground">
             Welcome back
           </h1>
-          <p className="text-sm text-foreground-secondary">
+          <p className="text-sm text-muted-foreground">
             Enter your credentials to sign in to your account
           </p>
         </div>
 
         <GoogleAuthButton />
 
-        <div className="relative py-1">
-          <Separator className="bg-border" />
-        </div>
+        <Separator />
 
         <form onSubmit={handleSubmit} className="space-y-4 text-left">
           {error && (
-            <div className="p-3 text-sm text-destructive bg-destructive/15 border border-destructive/30 rounded-md text-center">
+            <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-center text-xs text-destructive">
               {error}
-            </div>
+            </p>
           )}
 
-          <div className="space-y-1.5">
-            <Label
-              htmlFor="email"
-              className="text-foreground font-medium text-xs"
-            >
+          <div className="space-y-2">
+            <Label htmlFor="email" className="text-xs">
               Email
             </Label>
             <Input
@@ -74,59 +69,39 @@ export default function LoginPage() {
               placeholder="m@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-10 border-input bg-card text-foreground focus-visible:ring-ring"
               required
             />
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <Label
-                htmlFor="password"
-                className="text-foreground font-medium text-xs"
-              >
-                Password
-              </Label>
-              <Link
-                href="/forgot-password"
-                className="text-xs text-foreground-secondary hover:text-foreground underline"
-              >
-                Forgot password?
-              </Link>
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="password" className="text-xs">
+              Password
+            </Label>
             <Input
               id="password"
               type="password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="h-10 border-input bg-card text-foreground focus-visible:ring-ring"
               required
             />
           </div>
 
-          <Button
-            type="submit"
-            disabled={isLoading}
-            className="w-full h-10 font-medium bg-foreground text-background hover:bg-foreground/90 transition-colors mt-2"
-          >
-            {isLoading ? "SIGNING IN..." : "SIGN IN"}
+          <Button type="submit" disabled={isLoading} className="w-full h-9">
+            {isLoading ? "Signing in..." : "Sign in"}
           </Button>
         </form>
 
-        {/* Footer Links */}
-        <div className="space-y-2 text-xs text-foreground-secondary pt-1">
-          <p>
-            Don&apos;t have an account?{" "}
-            <Link
-              href="/register"
-              className="underline font-medium text-foreground hover:text-primary"
-            >
-              Sign up
-            </Link>
-            .
-          </p>
-        </div>
+        <p className="text-xs text-muted-foreground">
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/register"
+            className="font-medium underline text-foreground hover:text-primary"
+          >
+            Sign up
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );
