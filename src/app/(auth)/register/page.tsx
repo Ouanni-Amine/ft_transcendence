@@ -1,3 +1,9 @@
+// const errorMessages: Record<string, string> = {
+//   "Email already in use":
+//     "This email is already in use. Sign in with your password or Google.",
+//   "Internal server error": "Something went wrong. Please try again later.",
+// };
+
 "use client";
 
 import { useState } from "react";
@@ -49,32 +55,27 @@ export default function RegisterPage() {
     <div className="dark flex min-h-screen items-center justify-center bg-background px-4 py-8">
       <div className="w-full max-w-sm space-y-6 text-center">
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <h1 className="text-2xl font-semibold text-foreground">
             Create your account
           </h1>
-          <p className="text-sm text-foreground-secondary">
+          <p className="text-sm text-muted-foreground">
             Create, share, and manage your forms with your team.
           </p>
         </div>
 
         <GoogleAuthButton />
 
-        <div className="relative py-1">
-          <Separator className="bg-border" />
-        </div>
+        <Separator />
 
         <form onSubmit={handleSubmit} className="space-y-4 text-left">
           {error && (
-            <div className="p-3 text-sm text-destructive bg-destructive/15 border border-destructive/30 rounded-md text-center">
+            <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-center text-xs text-destructive">
               {error}
-            </div>
+            </p>
           )}
 
-          <div className="space-y-1.5">
-            <Label
-              htmlFor="name"
-              className="text-foreground font-medium text-xs"
-            >
+          <div className="space-y-2">
+            <Label htmlFor="name" className="text-xs">
               Full Name
             </Label>
             <Input
@@ -84,16 +85,12 @@ export default function RegisterPage() {
               placeholder="John Doe"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-10 border-input bg-card text-foreground focus-visible:ring-ring"
               required
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label
-              htmlFor="email"
-              className="text-foreground font-medium text-xs"
-            >
+          <div className="space-y-2">
+            <Label htmlFor="email" className="text-xs">
               Email
             </Label>
             <Input
@@ -103,16 +100,12 @@ export default function RegisterPage() {
               placeholder="m@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-10 border-input bg-card text-foreground focus-visible:ring-ring"
               required
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label
-              htmlFor="password"
-              className="text-foreground font-medium text-xs"
-            >
+          <div className="space-y-2">
+            <Label htmlFor="password" className="text-xs">
               Password
             </Label>
             <Input
@@ -122,23 +115,19 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               aria-describedby="password-requirements"
-              className="h-10 border-input bg-card text-foreground focus-visible:ring-ring"
               required
             />
             <p
               id="password-requirements"
-              className="text-xs text-foreground-secondary"
+              className="text-xs text-muted-foreground"
             >
               At least 8 characters, with an uppercase letter, a lowercase
               letter, a number, and a symbol.
             </p>
           </div>
 
-          <div className="space-y-1.5">
-            <Label
-              htmlFor="confirmPassword"
-              className="text-foreground font-medium text-xs"
-            >
+          <div className="space-y-2">
+            <Label htmlFor="confirmPassword" className="text-xs">
               Confirm Password
             </Label>
             <Input
@@ -147,21 +136,19 @@ export default function RegisterPage() {
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="h-10 border-input bg-card text-foreground focus-visible:ring-ring"
               required
             />
           </div>
 
-          <div className="flex items-center space-x-2 pt-1">
+          <div className="flex items-center gap-2">
             <Checkbox
               id="terms"
               checked={agreed}
               onCheckedChange={(checked) => setAgreed(checked === true)}
-              className="border-input bg-card data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
             />
             <Label
               htmlFor="terms"
-              className="text-xs font-normal cursor-pointer text-foreground-secondary"
+              className="cursor-pointer text-xs font-normal text-muted-foreground"
             >
               I agree to the{" "}
               <Link
@@ -173,27 +160,21 @@ export default function RegisterPage() {
             </Label>
           </div>
 
-          <Button
-            type="submit"
-            disabled={isLoading}
-            className="w-full h-10 font-medium bg-foreground text-background hover:bg-foreground/90 transition-colors"
-          >
-            {isLoading ? "CREATING ACCOUNT..." : "SIGN UP"}
+          <Button type="submit" disabled={isLoading} className="w-full h-9">
+            {isLoading ? "Creating account..." : "Sign up"}
           </Button>
         </form>
 
-        <div className="space-y-2 text-xs text-foreground-secondary pt-1">
-          <p>
-            Already have an account?{" "}
-            <Link
-              href="/login"
-              className="underline font-medium text-foreground hover:text-primary"
-            >
-              Log in
-            </Link>
-            .
-          </p>
-        </div>
+        <p className="text-xs text-muted-foreground">
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="font-medium underline text-foreground hover:text-primary"
+          >
+            Log in
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );
