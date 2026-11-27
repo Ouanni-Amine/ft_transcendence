@@ -3,8 +3,10 @@
 import { ChevronDown } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import type { DateRange } from "react-day-picker";
 import type { AnalyticsRange } from "@/schemas/analytics.schema";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
   PopoverContent,
@@ -57,6 +59,16 @@ export default function DateRangePicker({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [calendarRange, setCalendarRange] = useState<DateRange | undefined>();
+
+  function changeOpen(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setShowCalendar(false);
+      setCalendarRange(undefined);
+    }
+  }
 
   function choosePreset(nextRange: Exclude<AnalyticsRange, "custom">) {
     const params = new URLSearchParams(searchParams.toString());
@@ -67,10 +79,30 @@ export default function DateRangePicker({
 
     router.push(`${pathname}?${params.toString()}`);
     setOpen(false);
+    setShowCalendar(false);
+    setCalendarRange(undefined);
+  }
+
+  function chooseCustomRange(selectedRange: DateRange | undefined) {
+    setCalendarRange(selectedRange);
+
+    if (!selectedRange?.from || !selectedRange.to) return;
+    if (selectedRange.from.getTime() === selectedRange.to.getTime()) return;
+
+    const params = new URLSearchParams(searchParams.toString());
+
+    params.set("range", "custom");
+    params.set("from", toUrlDate(selectedRange.from));
+    params.set("to", toUrlDate(selectedRange.to));
+
+    router.push(`${pathname}?${params.toString()}`);
+    setOpen(false);
+    setShowCalendar(false);
+    setCalendarRange(undefined);
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm">
           {rangeLabel(range, from, to)}
@@ -78,7 +110,7 @@ export default function DateRangePicker({
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-52 p-1">
+      <PopoverContent align="end" className="w-fit min-w-56 p-1">
         <div className="space-y-0.5">
           {presets.map((preset) => (
             <button
@@ -92,12 +124,22 @@ export default function DateRangePicker({
           ))}
           <button
             type="button"
-            disabled
-            className="flex h-8 w-full items-center rounded-md px-2 text-left text-sm text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => {
+              setCalendarRange(undefined);
+              setShowCalendar(true);
+            }}
+            className="flex h-8 w-full items-center rounded-md px-2 text-left text-sm text-foreground hover:bg-accent"
           >
             Custom range
           </button>
         </div>
+        {showCalendar && (
+          <Calendar
+            mode="range"
+            selected={calendarRange}
+            onSelect={chooseCustomRange}
+          />
+        )}
       </PopoverContent>
     </Popover>
   );
