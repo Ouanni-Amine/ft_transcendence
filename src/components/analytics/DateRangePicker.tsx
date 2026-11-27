@@ -2,8 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import type { DateRange } from "react-day-picker";
+import { useState } from "react";
 import type { AnalyticsRange } from "@/schemas/analytics.schema";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,7 +31,7 @@ function rangeLabel(range: AnalyticsRange, from?: string, to?: string) {
   return presets.find((preset) => preset.value === range)?.label ?? "Custom range";
 }
 
-function toCalendarDate(value?: string) {
+export function toCalendarDate(value?: string) {
   if (!value) return undefined;
 
   const [year, month, day] = value.split("-").map(Number);
@@ -41,14 +40,12 @@ function toCalendarDate(value?: string) {
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
-function toDraftRange(from?: string, to?: string): DateRange | undefined {
-  const fromDate = toCalendarDate(from);
-  if (!fromDate) return undefined;
+export function toUrlDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
 
-  return {
-    from: fromDate,
-    to: toCalendarDate(to),
-  };
+  return `${year}-${month}-${day}`;
 }
 
 export default function DateRangePicker({
@@ -60,18 +57,9 @@ export default function DateRangePicker({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
-  const [draftRange, setDraftRange] = useState<DateRange | undefined>(() =>
-    toDraftRange(from, to),
-  );
-
-  useEffect(() => {
-    setDraftRange(toDraftRange(from, to));
-  }, [from, to]);
 
   function choosePreset(nextRange: Exclude<AnalyticsRange, "custom">) {
     const params = new URLSearchParams(searchParams.toString());
-
-    if (draftRange) setDraftRange(undefined);
 
     params.set("range", nextRange);
     params.delete("from");

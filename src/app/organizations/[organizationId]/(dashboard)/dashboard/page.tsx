@@ -16,6 +16,8 @@ import {
   getSubmissionsSummary,
 } from "@/server/actions/analytics.actions";
 import { connection } from "next/server";
+import { Suspense } from "react";
+import DateRangePicker from "@/components/analytics/DateRangePicker";
 
 type DashboardPageProps = {
   params: Promise<{
@@ -46,21 +48,38 @@ export default async function DashboardPage({
   const chartData = await getSubmissionBuckets(analyticsInput);
   const latestSubmissions = await getLatestSubmissions(analyticsInput);
 
-  return (
+return (
     <div className="flex flex-col space-y-8 pb-10">
       <DashboardRealtimeRefresh organizationId={organizationId} />
-      <header className="flex flex-col gap-2">
-        <div className="flex items-center gap-2 font-mono text-[11px] font-medium tracking-widest text-muted-foreground/70 uppercase">
-          <span>Overview</span>
-          <span className="text-border-strong">•</span>
-          <span>Last {resolvedFilters.dayCount} days</span>
+
+      <header className="flex flex-col gap-4 border-b border-border/40 pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2 font-mono text-[10px] font-medium tracking-widest text-muted-foreground/70 uppercase">
+            <span>Overview</span>
+            <span className="text-border-strong">•</span>
+            <span>Last {resolvedFilters.dayCount} days</span>
+          </div>
+          <h1
+            id="dashboard-heading"
+            className="text-2xl font-medium tracking-tight text-foreground md:text-3xl"
+          >
+            Dashboard
+          </h1>
         </div>
-        <h1
-          id="dashboard-heading"
-          className="text-2xl font-medium tracking-tight text-foreground md:text-3xl"
-        >
-          Dashboard
-        </h1>
+
+        <div className="self-start sm:self-auto">
+          <Suspense
+            fallback={
+              <div className="h-8 w-36 animate-pulse rounded-md bg-secondary/40" />
+            }
+          >
+            <DateRangePicker
+              range={parsedSearchParams.range}
+              from={parsedSearchParams.from}
+              to={parsedSearchParams.to}
+            />
+          </Suspense>
+        </div>
       </header>
 
       <DashboardMetricCards
@@ -70,7 +89,9 @@ export default async function DashboardPage({
         activeForms={formsSummary.activeFormsCount}
         totalForms={formsSummary.totalFormsCount}
       />
+
       <ResponsesOverTimeChart data={chartData} />
+
       <DashboardActivityTables
         organizationId={organizationId}
         topForms={formsSummary.topForms}
