@@ -10,39 +10,6 @@ import ErrorMessage from "@/components/organization/error-message";
 import OrganizationActions from "./organization-actions";
 import { initials } from "@/lib/utils";
 
-type OrganizationRole = "ADMIN" | "EDITOR";
-
-type MyOrganization = {
-  id: string;
-  name: string;
-  description: string | null;
-  role: OrganizationRole;
-  memberCount: number;
-  formCount: number;
-};
-
-function roleLabel(role: OrganizationRole) {
-  return role === "ADMIN" ? "Admin" : "Editor";
-}
-
-function RoleMarker({ role }: { role: OrganizationRole }) {
-  const isAdmin = role === "ADMIN";
-
-  return (
-    <span className="inline-flex items-center gap-1.5 text-dense text-foreground-secondary">
-      <span
-        aria-hidden="true"
-        className={
-          isAdmin
-            ? "size-1.5 rounded-full bg-primary"
-            : "size-1.5 rounded-full bg-muted-foreground/40"
-        }
-      />
-      {roleLabel(role)}
-    </span>
-  );
-}
-
 export default async function OrganizationsPage() {
   const res = await handleGetMyOrganizations();
 

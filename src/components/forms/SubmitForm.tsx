@@ -126,7 +126,7 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
         </span>
       </div>
       <div className="flex flex-col gap-8">
-        <div aria-hidden="true" className="absolute left-[-9999px]">
+        <div aria-hidden="true" className="hidden">
           <input
             name="website"
             autoComplete="off"

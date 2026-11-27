@@ -9,14 +9,12 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { QuestionType } from "@/generated/prisma/enums";
 import { cn, showAnswer } from "@/lib/utils";
 import { deleteSubmission } from "@/server/actions/form.actions";
 import { FormResponse } from "@/types/forms.types";
 import { ArrowLeft, Trash } from "lucide-react";
-import { JSX, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { TYPE_INFO } from "../edit-form/QuestionTypeSelector";
 import { Spinner } from "@/components/ui/spinner";
 import { getIcon } from "@/lib/clientUtils";
 
