@@ -32,6 +32,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export const SubmissionsTab = ({
   form,
@@ -154,7 +159,7 @@ export const SubmissionsTab = ({
           <TableHeader className="sticky top-0 z-10 bg-background">
             <TableRow className="font-bold">
               {selecting && (
-                <TableHead className="w-14 py-4 px-4 border-r font-semibold">
+                <TableHead className="w-14 py-4 pl-5 md:pl-8 pr-4 [&:has([role=checkbox])]:pr-4 border-r font-semibold">
                   <span className="flex items-center justify-center">
                     <Checkbox
                       className="cursor-pointer"
@@ -184,12 +189,16 @@ export const SubmissionsTab = ({
                     "first:pl-5 md:first:pl-8 last:pr-5 md:last:pr-8",
                   )}
                 >
-                  <span
-                    className="flex max-w-60 items-center gap-2"
-                    title={question.label}
-                  >
+                  <span className="flex max-w-60 items-center gap-2">
                     {getIcon(question.type)}
-                    <span className="truncate">{question.label}</span>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="truncate">{question.label}</span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-80 whitespace-normal">
+                        {question.label}
+                      </TooltipContent>
+                    </Tooltip>
                     {question.deletedAt && (
                       <span className="shrink-0 text-xs text-muted-foreground">
                         (Deleted)
@@ -218,7 +227,7 @@ export const SubmissionsTab = ({
                 }}
               >
                 {selecting && (
-                  <TableCell className="w-14 px-4 border-r">
+                  <TableCell className="w-14 pl-5 md:pl-8 pr-4 [&:has([role=checkbox])]:pr-4 border-r">
                     <span className="flex items-center justify-center">
                       <Checkbox
                         checked={selectedIds[submission.id]}
