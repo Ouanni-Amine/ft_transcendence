@@ -8,7 +8,7 @@ const records: Record<string, number[]> = {};
 
 const getIp = async () => {
   const forwarded = (await headers()).get("x-forwarded-for");
-  return forwarded?.split(",")[0].trim() || "unknown";
+  return forwarded?.split(",").at(-1)?.trim() || "unknown";
 };
 
 export const isRateLimited = async (formId: string) => {
