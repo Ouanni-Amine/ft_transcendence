@@ -5,7 +5,7 @@ import PageHeader from "@/components/organization/page-header";
 import Section from "@/components/organization/section";
 import ListRow from "@/components/organization/list-row";
 import AvatarCircle from "@/components/organization/avatar-circle";
-import ErrorMessage from "@/components/organization/error-message";
+import ErrorCard from "@/components/organization/error-card";
 import { initials, formatDate } from "@/lib/format";
 
 import {
@@ -27,7 +27,7 @@ export default async function MembersPage({
     getOrganizationInvitations(organizationId),
   ]);
 
-  if (!membersRes.success) return <ErrorMessage message={membersRes.message} />;
+  if (!membersRes.success) return <ErrorCard message={membersRes.message} />;
 
   const { members, myUserId, myRole } = membersRes.data;
   const canManage = myRole === "ADMIN";
@@ -69,14 +69,13 @@ export default async function MembersPage({
               member.userId === myUserId ? (
                 <span className="text-xs text-muted-foreground">You</span>
               ) : (
-                canManage && (
-                  <MemberActions
-                    organizationId={organizationId}
-                    userId={member.userId}
-                    name={member.user.name}
-                    role={member.role}
-                  />
-                )
+                <MemberActions
+                  organizationId={organizationId}
+                  userId={member.userId}
+                  name={member.user.name}
+                  role={member.role}
+                  canManage={canManage}
+                />
               )
             }
           />
