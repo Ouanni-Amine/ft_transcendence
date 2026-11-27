@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
 import { FaGoogle } from "react-icons/fa6";
 
 export function GoogleAuthButton() {
@@ -13,17 +13,16 @@ export function GoogleAuthButton() {
 
     window.location.href = googleAuthUrl;
   }
+
   return (
-    <div className="space-y-3">
-      <Button
-        variant="outline"
-        className="w-full h-10 font-medium border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
-        type="button"
-        onClick={redirectToGoogle}
-      >
-        <FaGoogle className="w-5 h-5" />
-        Continue with Google
-      </Button>
-    </div>
+    <Button
+      type="button"
+      variant="outline"
+      className="w-full h-9"
+      onClick={redirectToGoogle}
+    >
+      <FaGoogle className="size-4 mr-2" />
+      Continue with Google
+    </Button>
   );
 }
