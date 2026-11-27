@@ -13,6 +13,7 @@ import { handleCreateOrganization } from "@/server/actions/organization.actions"
 
 import { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
+import ErrorCard from "@/components/organization/error-card";
 
 type FieldProps = {
   id: string;
@@ -95,9 +96,7 @@ export default function NewOrganizationPage() {
           </div>
 
           <div className="divide-y">
-            {error && (
-              <p className="px-6 pt-6 text-xs text-destructive">{error}</p>
-            )}
+            {error && <ErrorCard message={error} />}
 
             <Field
               id="org-name"

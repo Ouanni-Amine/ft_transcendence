@@ -4,6 +4,7 @@ import { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { ActionState } from "@/hooks/use-action";
 import type { ActionResult } from "@/types/organization.types";
+import ErrorCard from "@/components/organization/error-card";
 
 type ActionDialogProps = {
   dialog: ActionState;
@@ -46,9 +47,7 @@ export default function ActionDialog({
 
         {children}
 
-        {dialog.error && (
-          <p className="text-xs text-destructive">{dialog.error}</p>
-        )}
+        {dialog.error && <ErrorCard message={dialog.error} />}
 
         <div className="flex justify-end gap-2">
           <Button
