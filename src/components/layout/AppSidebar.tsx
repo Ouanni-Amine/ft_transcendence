@@ -13,16 +13,13 @@ import {
   ChevronRight,
   Eye,
   FileText,
-  FileUp,
   Inbox,
   LayoutDashboard,
   LineChart,
-  Lock,
   LogOut,
   Moon,
   Plus,
   Settings,
-  Shield,
   SlidersHorizontal,
   SquarePen,
   Sun,
@@ -201,22 +198,14 @@ function SidebarContents({
       active: pathname === "/notifications",
       count: props.unreadNotificationsCount,
     },
-  ];
-
-  const workspaceLinks = [
-    {
+        {
       label: "Members",
       href: `/organizations/${activeOrganization.id}/members`,
       icon: Users,
       active: pathname === `/organizations/${activeOrganization.id}/members`,
-    },
-    {
-      label: "Import form",
-      href: `/organizations/${activeOrganization.id}/forms/import`,
-      icon: FileUp,
-      active: pathname === "/forms/import",
-    },
+    }
   ];
+
 
   const formsList =
     activeForm && !recentForms.some((f) => f.id === activeForm.id)
@@ -328,19 +317,6 @@ function SidebarContents({
       >
         <ul className="space-y-0.5">
           {mainLinks.map((item) => (
-            <li key={item.href}>
-              <NavItem
-                {...item}
-                collapsed={collapsed}
-                onNavigate={onNavigate}
-              />
-            </li>
-          ))}
-        </ul>
-
-        <SectionLabel label="Workspace" collapsed={collapsed} />
-        <ul className="space-y-0.5">
-          {workspaceLinks.map((item) => (
             <li key={item.href}>
               <NavItem
                 {...item}
@@ -476,7 +452,7 @@ function SidebarContents({
           onNavigate={onNavigate}
         />
         <NavItem
-          href="/settings/profile"
+          href="/settings"
           label="Settings"
           icon={Settings}
           active={pathname.startsWith("/settings/")}
@@ -532,40 +508,6 @@ function SidebarContents({
                   {user.email}
                 </span>
               </DropdownMenuLabel>
-              <DropdownMenuSeparator className="my-1 bg-border/60" />
-              <DropdownMenuItem asChild className="h-control-sm rounded-md px-2 text-dense">
-                <Link href="/settings/security" onClick={onNavigate}>
-                  <Shield
-                    className="size-3.5 text-muted-foreground"
-                    strokeWidth={1.75}
-                  />
-                  Security
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                asChild
-                className="h-control-sm rounded-md px-2 text-dense"
-              >
-                <Link href="/settings/privacy" onClick={onNavigate}>
-                  <Lock
-                    className="size-3.5 text-muted-foreground"
-                    strokeWidth={1.75}
-                  />
-                  Privacy
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                asChild
-                className="h-control-sm rounded-md px-2 text-dense"
-              >
-                <Link href="/settings/notifications" onClick={onNavigate}>
-                  <Bell
-                    className="size-3.5 text-muted-foreground"
-                    strokeWidth={1.75}
-                  />
-                  Notifications
-                </Link>
-              </DropdownMenuItem>
               <DropdownMenuSeparator className="my-1 bg-border/60" />
               <DropdownMenuItem
                 variant="destructive"
