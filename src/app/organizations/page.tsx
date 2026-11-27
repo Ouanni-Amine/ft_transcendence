@@ -34,8 +34,7 @@ export default async function OrganizationsPage() {
       />
 
       <Section
-        title="Your organizations"
-        description="Organizations you belong to"
+        title="All organizations"
         count={organizations.length}
         emptyText="No organizations found."
       >
@@ -47,7 +46,18 @@ export default async function OrganizationsPage() {
             title={org.name}
             subtitle={org.description ?? "No description"}
             role={org.role}
-            meta={`${org.memberCount} members · ${org.formCount} forms`}
+            meta={
+              <span className="flex items-center gap-4 tabular-nums">
+                <span className="flex items-center gap-1">
+                  <span className="w-6 text-end">{org.memberCount}</span>
+                  members
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="w-6 text-end">{org.formCount}</span>
+                  forms
+                </span>
+              </span>
+            }
             action={
               <OrganizationActions
                 organizationId={org.id}
