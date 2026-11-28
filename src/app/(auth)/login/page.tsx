@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { handleLogin } from "@/server/actions/auth.actions";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
+import { loginSchema } from "@/schemas/auth.schema";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,6 +24,14 @@ export default function LoginPage() {
     setError("");
     setIsLoading(true);
 
+    const parsed = loginSchema.safeParse({ email, password });
+
+    if (!parsed.success) {
+      setIsLoading(false);
+      setError(parsed.error.issues[0].message);
+      return;
+    }
+
     const res = await handleLogin({ email, password });
 
     setIsLoading(false);
@@ -31,7 +40,7 @@ export default function LoginPage() {
       router.push("/organizations");
       router.refresh();
     } else {
-      setError(res.message || "Login failed");
+      setError(res.message);
     }
   }
 
@@ -51,7 +60,11 @@ export default function LoginPage() {
 
         <Separator />
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-left">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-4 text-left"
+        >
           {error && (
             <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-center text-xs text-destructive">
               {error}

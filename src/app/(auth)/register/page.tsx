@@ -1,9 +1,3 @@
-// const errorMessages: Record<string, string> = {
-//   "Email already in use":
-//     "This email is already in use. Sign in with your password or Google.",
-//   "Internal server error": "Something went wrong. Please try again later.",
-// };
-
 "use client";
 
 import { useState } from "react";
@@ -16,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { handleRegister } from "@/server/actions/auth.actions";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
+import { registerSchema } from "@/schemas/auth.schema";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -33,13 +28,23 @@ export default function RegisterPage() {
     setError("");
     setIsLoading(true);
 
-    const res = await handleRegister({
+    const formData = {
       name,
       email,
       password,
       confirmPassword,
       acceptedTerms: agreed as true,
-    });
+    };
+
+    const parsed = registerSchema.safeParse(formData);
+
+    if (!parsed.success) {
+      setIsLoading(false);
+      setError(parsed.error.issues[0].message);
+      return;
+    }
+
+    const res = await handleRegister(formData);
 
     setIsLoading(false);
 
@@ -67,7 +72,11 @@ export default function RegisterPage() {
 
         <Separator />
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-left">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-4 text-left"
+        >
           {error && (
             <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-center text-xs text-destructive">
               {error}
