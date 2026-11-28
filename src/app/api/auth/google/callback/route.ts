@@ -16,36 +16,48 @@ type LoginUser = { id: string; name: string; email: string };
 async function findOrCreateGoogleUser(
   profile: GoogleProfile,
 ): Promise<ActionResult<LoginUser>> {
-  const account = await prisma.account.findUnique({
-    where: {
-      provider_providerAccountId: {
-        provider: "google",
-        providerAccountId: profile.sub,
+  try {
+    const account = await prisma.account.findUnique({
+      where: {
+        provider_providerAccountId: {
+          provider: "google",
+          providerAccountId: profile.sub,
+        },
       },
-    },
-    include: { user: true },
-  });
+      include: { user: true },
+    });
 
-  if (account) return { success: true, data: account.user };
+    if (account) return { success: true, data: account.user };
 
-  const email = profile.email.toLowerCase();
-  const existingUser = await prisma.user.findUnique({ where: { email } });
+    const email = profile.email.toLowerCase();
+    const existingUser = await prisma.user.findUnique({ where: { email } });
 
-  if (existingUser) {
-    return { success: false, message: "EmailAlreadyRegistered" };
+    if (existingUser) {
+      await prisma.account.create({
+        data: {
+          provider: "google",
+          providerAccountId: profile.sub,
+          userId: existingUser.id,
+        },
+      });
+      return { success: true, data: existingUser };
+    }
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        name: profile.name ?? email.split("@")[0],
+        accounts: {
+          create: { provider: "google", providerAccountId: profile.sub },
+        },
+      },
+    });
+
+    return { success: true, data: user };
+  } catch (error) {
+    console.error("findOrCreateGoogleUser:", error);
+    return { success: false, message: "Failed to find or create user" };
   }
-
-  const user = await prisma.user.create({
-    data: {
-      email,
-      name: profile.name ?? email.split("@")[0],
-      accounts: {
-        create: { provider: "google", providerAccountId: profile.sub },
-      },
-    },
-  });
-
-  return { success: true, data: user };
 }
 
 export async function GET(req: NextRequest) {
@@ -54,7 +66,7 @@ export async function GET(req: NextRequest) {
   const code = url.searchParams.get("code");
 
   if (!code) {
-    return NextResponse.redirect(new URL("/login?error=NoCode", url.origin));
+    return NextResponse.redirect(new URL("/login", url.origin));
   }
 
   try {
@@ -75,9 +87,7 @@ export async function GET(req: NextRequest) {
     });
 
     if (!response.ok) {
-      return NextResponse.redirect(
-        new URL("/login?error=GoogleTokenError", url.origin),
-      );
+      return NextResponse.redirect(new URL("/login", url.origin));
     }
 
     const tokenData = await response.json();
@@ -88,25 +98,19 @@ export async function GET(req: NextRequest) {
     );
 
     if (!userResponse.ok) {
-      return NextResponse.redirect(
-        new URL("/login?error=GoogleUserError", url.origin),
-      );
+      return NextResponse.redirect(new URL("/login", url.origin));
     }
 
     const profile: GoogleProfile = await userResponse.json();
 
     if (!profile.sub || !profile.email || !profile.email_verified) {
-      return NextResponse.redirect(
-        new URL("/login?error=EmailNotVerified", url.origin),
-      );
+      return NextResponse.redirect(new URL("/login", url.origin));
     }
 
     const user = await findOrCreateGoogleUser(profile);
 
     if (!user.success) {
-      return NextResponse.redirect(
-        new URL(`/login?error=${user.message}`, url.origin),
-      );
+      return NextResponse.redirect(new URL("/login", url.origin));
     }
 
     const payLoad = {
@@ -134,8 +138,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL("/organizations", url.origin));
   } catch (error) {
     console.error("handleGoogle:", error);
-    return NextResponse.redirect(
-      new URL("/login?error=ServerError", url.origin),
-    );
+    return NextResponse.redirect(new URL("/login", url.origin));
   }
 }
