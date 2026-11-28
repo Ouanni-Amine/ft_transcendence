@@ -33,6 +33,7 @@ export default function ActionDialog({
       onClick={dialog.close}
     >
       <form
+        noValidate
         className="w-full max-w-md space-y-4 p-6 rounded-lg border bg-card"
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {

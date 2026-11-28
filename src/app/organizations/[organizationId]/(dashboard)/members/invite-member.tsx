@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import PermissionNotice from "@/components/organization/permission-notice";
+import { inviteMemberSchema } from "@/schemas/organization.schema";
 
 const INITIAL_FORM = { email: "", role: "EDITOR" as OrganizationRole };
 
@@ -59,11 +60,19 @@ export default function InviteMember({
         title="Invite member"
         description="Send an invitation by email and choose the role."
         submitLabel="Send invitation"
-        onAction={() => handleAddMember(organizationId, form.email, form.role)}
+        onAction={async () => {
+          const parsed = inviteMemberSchema.safeParse({ email: form.email });
+
+          if (!parsed.success)
+            return { success: false, message: parsed.error.issues[0].message };
+
+          return handleAddMember(organizationId, form.email, form.role);
+        }}
       >
         <Input
           type="email"
           required
+          maxLength={200}
           placeholder="Email"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}

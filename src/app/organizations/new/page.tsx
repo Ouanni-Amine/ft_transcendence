@@ -14,6 +14,7 @@ import { handleCreateOrganization } from "@/server/actions/organization.actions"
 import { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import ErrorCard from "@/components/organization/error-card";
+import { organizationSchema } from "@/schemas/organization.schema";
 
 type FieldProps = {
   id: string;
@@ -48,20 +49,20 @@ export default function NewOrganizationPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const trimmedName = name.trim();
-  const isValid = trimmedName.length >= 2;
-
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!isValid || isLoading) return;
-
     setError("");
     setIsLoading(true);
 
-    const res = await handleCreateOrganization({
-      name: trimmedName,
-      description: description.trim() || undefined,
-    });
+    const parsed = organizationSchema.safeParse({ name, description });
+
+    if (!parsed.success) {
+      setIsLoading(false);
+      setError(parsed.error.issues[0].message);
+      return;
+    }
+
+    const res = await handleCreateOrganization({ name, description });
 
     setIsLoading(false);
 
@@ -90,7 +91,7 @@ export default function NewOrganizationPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="rounded-lg border">
+        <form onSubmit={handleSubmit} noValidate className="rounded-lg border">
           <div className="border-b px-6 py-3 text-xs text-muted-foreground">
             General Information
           </div>
@@ -141,7 +142,7 @@ export default function NewOrganizationPage() {
               <Link href="/organizations">Cancel</Link>
             </Button>
 
-            <Button type="submit" size="sm" disabled={!isValid || isLoading}>
+            <Button type="submit" size="sm" disabled={isLoading}>
               {isLoading ? (
                 <>
                   <Loader2 className="size-3.5 mr-2 animate-spin" />

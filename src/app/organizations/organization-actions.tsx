@@ -15,6 +15,7 @@ import {
   handleDeleteOrganization,
 } from "@/server/actions/organization.actions";
 import PermissionNotice from "@/components/organization/permission-notice";
+import { organizationSchema } from "@/schemas/organization.schema";
 
 type OrganizationActionsProps = {
   organizationId: string;
@@ -75,7 +76,15 @@ export default function OrganizationActions({
         title="Update organization"
         description="Edit your organization name and description."
         submitLabel="Save changes"
-        onAction={() => handleUpdateOrganization(organizationId, form)}
+        onAction={async () => {
+          const parsed = organizationSchema.safeParse(form);
+
+          if (!parsed.success) {
+            return { success: false, message: parsed.error.issues[0].message };
+          }
+
+          return handleUpdateOrganization(organizationId, form);
+        }}
       >
         <Input
           required
