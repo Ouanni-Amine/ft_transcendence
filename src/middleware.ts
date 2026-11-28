@@ -37,7 +37,7 @@ export async function middleware(req: NextRequest) {
   }
 
   if (isAuthRoute && isAuthenticated) {
-    const next = getSafeNext(searchParams.get("next")) ?? "/";
+    const next = getSafeNext(searchParams.get("next")) ?? "/organizations";
     return NextResponse.redirect(new URL(next, req.url));
   }
 
