@@ -16,6 +16,8 @@ import {
 } from "@/server/actions/organization.actions";
 import PermissionNotice from "@/components/organization/permission-notice";
 import { organizationSchema } from "@/schemas/organization.schema";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 type OrganizationActionsProps = {
   organizationId: string;
@@ -86,14 +88,39 @@ export default function OrganizationActions({
           return handleUpdateOrganization(organizationId, form);
         }}
       >
+        <div className="flex items-center justify-between">
+          <Label htmlFor="org-edit-name" className="text-xs font-medium">
+            Name
+          </Label>
+
+          <span className="text-xs text-muted-foreground">
+            {form.name.length}/48
+          </span>
+        </div>
+
         <Input
+          id="org-edit-name"
           required
-          placeholder="Name"
+          maxLength={48}
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
-        <Input
-          placeholder="Description"
+
+        <div className="flex items-center justify-between">
+          <Label htmlFor="org-edit-description" className="text-xs font-medium">
+            Description
+          </Label>
+
+          <span className="text-xs text-muted-foreground">
+            {form.description.length}/140
+          </span>
+        </div>
+
+        <Textarea
+          id="org-edit-description"
+          rows={3}
+          maxLength={140}
+          className="resize-none"
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
