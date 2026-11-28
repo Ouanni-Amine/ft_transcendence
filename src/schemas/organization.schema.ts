@@ -14,3 +14,13 @@ export const organizationSchema = z.object({
 });
 
 export type OrganizationInput = z.infer<typeof organizationSchema>;
+
+export const inviteMemberSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(5, "Email must be at least 5 characters")
+    .max(200, "Email must be at most 200 characters")
+    .email("Please enter a valid email"),
+});

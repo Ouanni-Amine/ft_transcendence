@@ -1,7 +1,10 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { organizationSchema } from "@/schemas/organization.schema";
+import {
+  inviteMemberSchema,
+  organizationSchema,
+} from "@/schemas/organization.schema";
 import type { OrganizationInput } from "@/schemas/organization.schema";
 import { getCurrentUserId } from "@/lib/auth";
 import { requireAdmin } from "@/lib/permissions";
@@ -246,15 +249,17 @@ export async function handleAddMember(
     const access = await requireAdmin(organizationId);
     if (!access.success) return { success: false, message: access.message };
 
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail) return { success: false, message: "Email is required" };
+    const parsed = inviteMemberSchema.safeParse({ email });
+    if (!parsed.success) {
+      return { success: false, message: parsed.error.issues[0].message };
+    }
 
     if (role !== "ADMIN" && role !== "EDITOR") {
       return { success: false, message: "Invalid role" };
     }
 
     const user = await prisma.user.findUnique({
-      where: { email: cleanEmail },
+      where: { email: parsed.data.email },
       select: { id: true },
     });
     if (!user) return { success: false, message: "No user with this email" };
@@ -263,7 +268,8 @@ export async function handleAddMember(
       where: { userId_organizationId: { userId: user.id, organizationId } },
       select: { role: true },
     });
-    if (existing) return { success: false, message: "User is already a member" };
+    if (existing)
+      return { success: false, message: "User is already a member" };
 
     await prisma.orgMember.create({
       data: { userId: user.id, organizationId, role },
@@ -285,7 +291,9 @@ export async function handleRemoveMember(
     if (!access.success) return { success: false, message: access.message };
 
     const target = await prisma.orgMember.findUnique({
-      where: { userId_organizationId: { userId: memberUserId, organizationId } },
+      where: {
+        userId_organizationId: { userId: memberUserId, organizationId },
+      },
       select: { role: true },
     });
     if (!target) return { success: false, message: "Member not found" };
@@ -300,7 +308,9 @@ export async function handleRemoveMember(
     }
 
     await prisma.orgMember.delete({
-      where: { userId_organizationId: { userId: memberUserId, organizationId } },
+      where: {
+        userId_organizationId: { userId: memberUserId, organizationId },
+      },
     });
 
     return { success: true, data: null };
@@ -324,7 +334,9 @@ export async function handleChangeMemberRole(
     }
 
     const target = await prisma.orgMember.findUnique({
-      where: { userId_organizationId: { userId: memberUserId, organizationId } },
+      where: {
+        userId_organizationId: { userId: memberUserId, organizationId },
+      },
       select: { role: true },
     });
     if (!target) return { success: false, message: "Member not found" };
@@ -339,7 +351,9 @@ export async function handleChangeMemberRole(
     }
 
     await prisma.orgMember.update({
-      where: { userId_organizationId: { userId: memberUserId, organizationId } },
+      where: {
+        userId_organizationId: { userId: memberUserId, organizationId },
+      },
       data: { role },
     });
 
