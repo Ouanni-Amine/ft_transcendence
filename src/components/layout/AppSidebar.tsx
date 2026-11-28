@@ -356,18 +356,13 @@ function SidebarContents({
                     },
                     {
                       label: "Preview",
-                      href: `/organizations/${activeOrganization.id}/forms/${form.id}/preview`,
+                      href: `/f/${form.id}?preview=1`,
                       icon: Eye,
                     },
                     {
                       label: "Responses",
                       href: `/organizations/${activeOrganization.id}/forms/${form.id}/submissions`,
                       icon: Inbox,
-                    },
-                    {
-                      label: "Analytics",
-                      href: `/organizations/${activeOrganization.id}/forms/${form.id}/analytics`,
-                      icon: LineChart,
                     },
                   ];
 

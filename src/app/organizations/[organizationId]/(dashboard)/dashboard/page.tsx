@@ -49,10 +49,10 @@ export default async function DashboardPage({
   const latestSubmissions = await getLatestSubmissions(analyticsInput);
 
 return (
-    <div className="flex flex-col space-y-8 pb-10">
+    <div className="flex flex-col space-y-5 pb-6">
       <DashboardRealtimeRefresh organizationId={organizationId} />
 
-      <header className="flex flex-col gap-4 border-b border-border/40 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-2 font-mono text-[10px] font-medium tracking-widest text-muted-foreground/70 uppercase">
             <span>Overview</span>
