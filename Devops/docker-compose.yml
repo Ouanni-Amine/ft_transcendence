@@ -1,7 +1,7 @@
 services:
   nginx:
-    build: ./nginx/
     image: nginx:42
+    build: ./nginx/
     container_name: transcendence-nginx
     restart: on-failure
     ports:
@@ -15,10 +15,10 @@ services:
       - nextjs
   
   nextjs:
+    image: nextjs:42
     build:
       context: ..
       dockerfile: Devops/nextjs/Dockerfile
-    image: nextjs:42
     container_name: transcendence-nextjs
     restart: on-failure
     env_file:
@@ -93,11 +93,11 @@ services:
       DATA_SOURCE_URI: "postgres:5432/${POSTGRES_DB}?sslmode=disable"
       DATA_SOURCE_USER: ${POSTGRES_USER}
       DATA_SOURCE_PASS: ${POSTGRES_PASSWORD}
+    networks:
+      - transcendence
     depends_on:
       postgres:
         condition: service_healthy
-    networks:
-      - transcendence
   
   nginx-exporter:
     image: nginx/nginx-prometheus-exporter:1.5.1
@@ -137,6 +137,7 @@ services:
       - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
     networks:
       - transcendence
+
 volumes:
   postgres_data:
   prometheus_data:
