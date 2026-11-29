@@ -74,8 +74,6 @@ services:
     command:
       - "--docker_only=true"
       - "--housekeeping_interval=15s"
-    devices:
-      - /dev/kmsg:/dev/kmsg
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
