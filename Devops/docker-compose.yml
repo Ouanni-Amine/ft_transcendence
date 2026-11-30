@@ -123,11 +123,9 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?set GRAFANA_ADMIN_USER in Devops/.env}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in Devops/.env}
-      GF_SERVER_ROOT_URL: https://${DOMAIN_NAME}/status/  
-      GF_SERVER_SERVE_FROM_SUB_PATH: "true"              
-      GF_AUTH_ANONYMOUS_ENABLED: "false"                   
-      GF_USERS_ALLOW_SIGN_UP: "false"                     
-      GF_SECURITY_COOKIE_SECURE: "true"   
+      GF_SERVER_ROOT_URL: https://${DOMAIN_NAME}/status/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_COOKIE_SECURE: "true"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
