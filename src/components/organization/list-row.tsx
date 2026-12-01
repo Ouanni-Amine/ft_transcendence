@@ -31,21 +31,31 @@ export default function ListRow({
       </div>
     </>
   );
-
   return (
-    <li className="flex flex-wrap items-center justify-between gap-4 p-4 hover:bg-accent">
-      {href ? (
-        <Link href={href} className="flex flex-1 items-center min-w-0 gap-4">
-          {content}
-        </Link>
-      ) : (
-        <div className="flex flex-1 items-center min-w-0 gap-4">{content}</div>
-      )}
+    <li className="p-4 hover:bg-accent">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(0,1fr)_6rem_10rem_2.5rem] lg:gap-6">
+        {href ? (
+          <Link href={href} className="flex min-w-0 items-center gap-4">
+            {content}
+          </Link>
+        ) : (
+          <div className="flex min-w-0 items-center gap-4">{content}</div>
+        )}
 
-      <div className="flex items-center shrink-0 gap-4 text-xs text-muted-foreground">
-        <RoleBadge role={role} />
-        {meta && <span className="hidden sm:block">{meta}</span>}
-        {action}
+        <div className="hidden md:flex items-center justify-start">
+          <RoleBadge role={role} />
+        </div>
+
+        <div className="hidden lg:block text-xs text-muted-foreground whitespace-nowrap">
+          {meta}
+        </div>
+
+        <div className="flex items-center justify-end gap-3">
+          <span className="md:hidden">
+            <RoleBadge role={role} />
+          </span>
+          {action}
+        </div>
       </div>
     </li>
   );
@@ -54,8 +64,8 @@ export default function ListRow({
 function RoleBadge({ role }: { role: OrganizationRole }) {
   const { label, dot } = ROLE_STYLES[role];
   return (
-    <span className="inline-flex items-center gap-2">
-      <span className={`size-2 rounded-full ${dot}`} />
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span className={`size-2 shrink-0 rounded-full ${dot}`} />
       {label}
     </span>
   );
