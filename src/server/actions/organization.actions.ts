@@ -210,15 +210,14 @@ export async function getOrganizationInvitations(
   organizationId: string,
 ): Promise<ActionResult<OrganizationInvitationItem[]>> {
   try {
-    const membership = await getMembership(organizationId);
-    if (!membership.success) {
-      return { success: false, message: membership.message };
-    }
+    const access = await requireAdmin(organizationId);
+    if (!access.success) return { success: false, message: access.message };
 
     const pendingInvitations = await prisma.organizationInvitation.findMany({
       where: {
         organizationId,
         status: "PENDING",
+        expiresAt: { gt: new Date() },
       },
       select: {
         id: true,
