@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,15 +15,25 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-const account = {
-  name: "Ahmed Errami",
-  email: "aerrami588@gmail.com",
-};
+import {
+  handleGetAccount,
+  handleUpdateName,
+  handleDeleteAccount,
+} from "@/server/actions/account.actions";
 
 export default function SettingsPage() {
-  const [name, setName] = useState(account.name);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [confirmationEmail, setConfirmationEmail] = useState("");
+
+  useEffect(() => {
+    handleGetAccount().then((result) => {
+      if (result.success) {
+        setName(result.data.name);
+        setEmail(result.data.email);
+      }
+    });
+  }, []);
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-12 md:px-6">
@@ -58,11 +68,13 @@ export default function SettingsPage() {
 
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" value={account.email} disabled />
+              <Input id="email" value={email} disabled />
             </div>
 
             <div>
-              <Button type="button">Save changes</Button>
+              <Button type="button" onClick={() => handleUpdateName({ name })}>
+                Save changes
+              </Button>
             </div>
           </div>
         </section>
@@ -88,7 +100,9 @@ export default function SettingsPage() {
 
         <section>
           <div>
-            <h2 className="text-base font-medium text-destructive">Delete account</h2>
+            <h2 className="text-base font-medium text-destructive">
+              Delete account
+            </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Permanently delete your account and personal data.
             </p>
@@ -106,7 +120,8 @@ export default function SettingsPage() {
               <DialogHeader>
                 <DialogTitle>Delete your account?</DialogTitle>
                 <DialogDescription>
-                  This action is permanent. Type <strong>{account.email}</strong> to confirm.
+                  This action is permanent. Type <strong>{email}</strong> to
+                  confirm.
                 </DialogDescription>
               </DialogHeader>
 
@@ -116,7 +131,7 @@ export default function SettingsPage() {
                   id="delete-confirmation"
                   value={confirmationEmail}
                   onChange={(event) => setConfirmationEmail(event.target.value)}
-                  placeholder={account.email}
+                  placeholder={email}
                 />
               </div>
 
@@ -129,7 +144,10 @@ export default function SettingsPage() {
                 <Button
                   type="button"
                   variant="destructive"
-                  disabled={confirmationEmail !== account.email}
+                  disabled={confirmationEmail !== email}
+                  onClick={() => {
+                    handleDeleteAccount(confirmationEmail);
+                  }}
                 >
                   Delete account
                 </Button>
