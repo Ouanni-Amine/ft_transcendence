@@ -7,6 +7,7 @@ import type { RegisterInput, LoginInput } from "@/schemas/auth.schema";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { randomBytes } from "crypto";
 
 export async function handleRegister(input: RegisterInput) {
   const parsed = registerSchema.safeParse(input);
@@ -119,4 +120,23 @@ export async function handleLogout() {
     return { success: false, message: "Internal server error" };
   }
   redirect("/login");
+}
+
+const STATE_MAX_AGE = 10 * 60;
+
+export async function prepareGoogleLogin(): Promise<string> {
+  const state = randomBytes(32).toString("hex");
+
+  const cookieStore = await cookies();
+  cookieStore.set({
+    name: "oauth_state",
+    value: state,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: STATE_MAX_AGE,
+    path: "/",
+  });
+
+  return state;
 }

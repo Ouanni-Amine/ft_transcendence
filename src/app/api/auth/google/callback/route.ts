@@ -69,6 +69,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL("/login", url.origin));
   }
 
+  const state = url.searchParams.get("state");
+  const cookieStore = await cookies();
+  const savedState = cookieStore.get("oauth_state")?.value;
+
+  cookieStore.delete("oauth_state");
+
+  if (!state || !savedState || state !== savedState) {
+    return NextResponse.redirect(new URL("/login", url.origin));
+  }
+
   try {
     const body = new URLSearchParams({
       code: code,
@@ -122,8 +132,6 @@ export async function GET(req: NextRequest) {
     const token = jwt.sign(payLoad, process.env.JWT_SECRET as string, {
       expiresIn: "1d",
     });
-
-    const cookieStore = await cookies();
 
     cookieStore.set({
       name: "token",
