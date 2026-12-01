@@ -22,7 +22,6 @@ export default async function OrganizationsPage() {
 
       <div className="space-y-6">
         <PageHeader
-          eyebrow="Workspace"
           title="Organizations"
           description="Select a workspace to manage its forms and members."
           action={

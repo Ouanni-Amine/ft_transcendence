@@ -84,7 +84,6 @@ export default function NewOrganizationPage() {
       </div>
 
       <PageHeader
-        eyebrow="Workspace"
         title="Create organization"
         description="Set up a dedicated workspace for your team's forms and members."
       />
