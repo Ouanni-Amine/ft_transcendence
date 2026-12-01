@@ -9,3 +9,7 @@ export const updateNameSchema = z.object({
 });
 
 export type UpdateNameInput = z.infer<typeof updateNameSchema>;
+
+export const deleteAccountSchema = z.object({
+  confirmationEmail: z.string().email("Invalid email address"),
+});

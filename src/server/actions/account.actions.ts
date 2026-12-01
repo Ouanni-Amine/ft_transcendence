@@ -1,11 +1,15 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getCurrentUserId } from "@/lib/auth";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/types/organization.types";
-import { UpdateNameInput, updateNameSchema } from "@/schemas/account.schema";
+import {
+  deleteAccountSchema,
+  UpdateNameInput,
+  updateNameSchema,
+} from "@/schemas/account.schema";
+import { getCurrentUser, getCurrentUserId } from "@/lib/auth";
 
 export async function handleUpdateName(
   input: UpdateNameInput,
@@ -32,10 +36,22 @@ export async function handleUpdateName(
   }
 }
 
-export async function handleDeleteAccount(): Promise<ActionResult<null>> {
+export async function handleDeleteAccount(
+  confirmationEmail: string,
+): Promise<ActionResult<null>> {
   try {
-    const userId = await getCurrentUserId();
-    if (!userId) return { success: false, message: "Not authenticated" };
+    const user = await getCurrentUser();
+    if (!user) return { success: false, message: "Not authenticated" };
+
+    const parsed = deleteAccountSchema.safeParse({ confirmationEmail });
+    if (!parsed.success) {
+      return { success: false, message: parsed.error.issues[0].message };
+    }
+
+    if (user.email !== parsed.data.confirmationEmail)
+      return { success: false, message: "Email confirmation does not match" };
+
+    const userId = user.userId;
 
     await prisma.$transaction(
       async (tx) => {
