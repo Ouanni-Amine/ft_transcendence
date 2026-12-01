@@ -11,6 +11,27 @@ import {
 } from "@/schemas/account.schema";
 import { getCurrentUser, getCurrentUserId } from "@/lib/auth";
 
+export async function handleGetAccount(): Promise<
+  ActionResult<{ name: string; email: string }>
+> {
+  try {
+    const userId = await getCurrentUserId();
+    if (!userId) return { success: false, message: "Not authenticated" };
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true, email: true },
+    });
+
+    if (!user) return { success: false, message: "User not found" };
+
+    return { success: true, data: user };
+  } catch (error) {
+    console.error("handleGetAccount:", error);
+    return { success: false, message: "Internal server error" };
+  }
+}
+
 export async function handleUpdateName(
   input: UpdateNameInput,
 ): Promise<ActionResult<{ name: string }>> {
