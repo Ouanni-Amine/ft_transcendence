@@ -1,5 +1,4 @@
 import { Mail } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 import PageHeader from "@/components/organization/page-header";
 import Section from "@/components/organization/section";
@@ -14,6 +13,7 @@ import {
 } from "@/server/actions/organization.actions";
 import InviteMember from "./invite-member";
 import MemberActions from "./member-actions";
+import RevokeInvitationButton from "./revoke-invitation-button";
 
 export default async function MembersPage({
   params,
@@ -88,7 +88,7 @@ export default async function MembersPage({
           {canManage && (
             <Section
               title="Pending invitations"
-              description="Invitations expire automatically after seven days."
+              description="Invitations expire after seven days."
               count={invitations.length}
               emptyText="No pending invitations."
             >
@@ -104,13 +104,11 @@ export default async function MembersPage({
                   subtitle="Invitation pending"
                   role={invitation.role}
                   action={
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                    >
-                      Revoke
-                    </Button>
+                    <RevokeInvitationButton
+                      organizationId={organizationId}
+                      invitationId={invitation.id}
+                      email={invitation.email}
+                    />
                   }
                 />
               ))}
