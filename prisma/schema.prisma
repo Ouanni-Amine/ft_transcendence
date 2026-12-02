@@ -47,10 +47,15 @@ enum InvitationStatus {
 }
 
 enum NotificationType {
-  RESPONSE_RECEIVED
+  SUBMISSION_RECEIVED
+  SUBMISSION_DELETED
   ORGANIZATION_INVITED
   INVITATION_ACCEPTED
   INVITATION_REJECTED
+  FORM_CREATED
+  FORM_UPDATED
+  FORM_DELETED
+  MEMBER_ROLE_CHANGED
 }
 
 // ---------------------------------------------------------------------------
@@ -72,7 +77,6 @@ model User {
   memberships       OrgMember[]
   forms             Form[]
   notifications     Notification[]
-  notificationPrefs NotificationPreference[]
 }
 
 model Account {
@@ -234,26 +238,14 @@ model Insights {
 model Notification {
   id             String           @id @default(cuid())
   userId         String
-  organizationId String?
+  organizationId String
   type           NotificationType
   title          String
   message        String
   href           String?
-  entityType     String?
-  entityId       String?
-  readAt         DateTime?
+  isRead         Boolean          @default(false)
   createdAt      DateTime         @default(now())
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-}
-
-model NotificationPreference {
-  id     String           @id @default(cuid())
-  userId String
-  type   NotificationType
-  inApp  Boolean          @default(true)
-  email  Boolean          @default(false)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
