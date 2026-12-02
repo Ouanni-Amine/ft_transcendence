@@ -11,8 +11,7 @@ export const registerSchema = z
       .string()
       .trim()
       .toLowerCase()
-      .min(5)
-      .max(200)
+      .max(200, "Email must be at most 200 characters")
       .email("Please enter a valid email"),
     password: z
       .string()
@@ -22,7 +21,7 @@ export const registerSchema = z
       .regex(/[a-z]/, "Password must contain at least one lowercase letter")
       .regex(/[0-9]/, "Password must contain at least one number")
       .regex(/[^A-Za-z0-9]/, "Password must contain at least one symbol"),
-    confirmPassword: z.string(),
+    confirmPassword: z.string().min(1, "Please confirm your password"),
     acceptedTerms: z.literal(true, {
       error: "You must accept the terms",
     }),
@@ -39,9 +38,12 @@ export const loginSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .max(200)
+    .max(200, "Email must be at most 200 characters")
     .email("Please enter a valid email"),
-  password: z.string().min(1, "Password is required").max(72),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .max(72, "Password must be at most 72 characters"),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
