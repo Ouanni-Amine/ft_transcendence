@@ -15,7 +15,6 @@ import {
   FileText,
   Inbox,
   LayoutDashboard,
-  LineChart,
   LogOut,
   Moon,
   Plus,
@@ -104,8 +103,6 @@ function NavItem({
   return (
     <Link
       href={href}
-      title={collapsed ? label : undefined}
-      aria-current={active ? "page" : undefined}
       data-active={active}
       onClick={onNavigate}
       className={cn(
@@ -135,8 +132,6 @@ function SectionLabel({
 }: {
   label: string;
   collapsed: boolean;
-  actionHref?: string;
-  actionTitle?: string;
   onNavigate?: () => void;
 }) {
   if (collapsed) {
@@ -171,7 +166,6 @@ function SidebarContents({
 
   const { resolvedTheme, setTheme } = useTheme();
 
-  // Track which form is expanded in the "Your forms" tree
   const [expandedFormId, setExpandedFormId] = useState<string | null>(
     activeForm?.id ?? recentForms[0]?.id ?? null,
   );

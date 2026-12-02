@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { getCurrentUser } from "@/lib/auth";
 import { handleGetMyOrganizations } from "@/server/actions/organization.actions";
 import { getRecentFormsForOrganization } from "@/server/actions/form.actions";
+import { prisma } from "@/lib/prisma";
 
 export default async function DashboardLayout({
   params,
@@ -39,6 +40,12 @@ export default async function DashboardLayout({
     redirect("/organizations");
   }
 
+    const notifications = await prisma.notification.findMany({
+        where: { userId: user.userId, organizationId },
+        orderBy: { createdAt: "desc" },
+    });
+    const unreadCount = notifications.filter((n) => !n.isRead).length;
+
   const recentForms = await getRecentFormsForOrganization(organizationId);
 
   return (
@@ -50,8 +57,7 @@ export default async function DashboardLayout({
       }}
       organizations={organizations}
       activeOrganization={activeOrganization}
-      unreadNotificationsCount={3}
-      pendingFriendRequestsCount={2}
+      unreadNotificationsCount={unreadCount}
       recentForms={recentForms}
     >
       {children}

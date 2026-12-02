@@ -28,7 +28,6 @@ export interface AppShellProps {
   activeOrganization: ShellOrganization;
   activeForm?: ShellActiveForm | null;
   unreadNotificationsCount?: number;
-  pendingFriendRequestsCount?: number;
   recentForms?: Pick<ShellActiveForm, "id" | "status" | "title">[];
   onLogout?: () => Promise<{success: boolean, message: string }>;
   fullWidth?: boolean;

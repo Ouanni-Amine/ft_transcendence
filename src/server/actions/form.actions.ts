@@ -25,6 +25,11 @@ import { requireAdmin } from "@/lib/permissions";
 import { H_POT, OPENED_AT } from "@/lib/constants";
 import { isRateLimited } from "../rate-limit/rateLimiter";
 import { publishSubmissionCreated } from "../events/submission.events";
+import {
+  getRecipientUserIds,
+  Notify,
+  type NotifyInput,
+} from "./notification.actions";
 
 type Access = { userId: string; role: OrganizationRole } | null;
 
@@ -56,6 +61,30 @@ const isFormAdmin = async (formId: string) => {
   if (!orgId) return false;
   return (await requireAdmin(orgId)).success;
 };
+
+async function notifyOrganization(
+  organizationId: string,
+  type: NotifyInput["type"],
+  title: string,
+  message: string,
+  href: string,
+  except?: string,
+) {
+  try {
+    const recipientUserIds = await getRecipientUserIds(organizationId, except);
+
+    await Notify({
+      type,
+      organizationId,
+      recipientUserIds,
+      title,
+      message,
+      href,
+    });
+  } catch (error) {
+    console.error("Could not create notifications:", error);
+  }
+}
 
 export const getMyRole = async (
   organizationId: string,
@@ -154,6 +183,14 @@ export const deleteForm = async (formId: string): Promise<boolean> => {
       }),
     ]);
     revalidatePath(`/organizations/${form.organizationId}/forms`);
+    await notifyOrganization(
+      form.organizationId,
+      "FORM_DELETED",
+      "Form deleted",
+      `${form.title || "Untitled form"} was deleted.`,
+      `/organizations/${form.organizationId}/forms`,
+      (await getCurrentUserId()) ?? undefined,
+    );
     return true;
   } catch (error) {
     console.log(error);
@@ -186,6 +223,14 @@ export const updateFormStatus = async (
       },
     });
     revalidatePath(`/organizations/${f.organizationId}/forms`);
+    await notifyOrganization(
+      f.organizationId,
+      "FORM_UPDATED",
+      "Form status updated",
+      `${f.title || "Untitled form"} is now ${newStatus.toLowerCase()}.`,
+      `/organizations/${f.organizationId}/forms/${f.id}/edit`,
+      (await getCurrentUserId()) ?? undefined,
+    );
     return true;
   } catch (error) {
     console.log(error);
@@ -209,6 +254,14 @@ export const createNewForm = async ({
         title: "",
       },
     });
+    await notifyOrganization(
+      orgId,
+      "FORM_CREATED",
+      "New form created",
+      "A new draft form was created.",
+      `/organizations/${orgId}/forms/${form.id}/edit`,
+      userId,
+    );
     return { status: true, form };
   } catch (error) {
     console.log(error);
@@ -359,6 +412,14 @@ export const saveForm = async ({
       { timeout: 30_000 },
     );
     revalidatePath(`/organizations/${form.organizationId}/forms`);
+    await notifyOrganization(
+      form.organizationId,
+      "FORM_UPDATED",
+      "Form updated",
+      `${form.title || "Untitled form"} was updated.`,
+      `/organizations/${form.organizationId}/forms/${form.id}/edit`,
+      (await getCurrentUserId()) ?? undefined,
+    );
     return { ok: true, data: await getFormById(formId) };
   } catch (error) {
     console.log(error);
@@ -480,6 +541,13 @@ export const saveSubmission = async (
     });
 
     publishSubmissionCreated(form.organizationId);
+    await notifyOrganization(
+      form.organizationId,
+      "SUBMISSION_RECEIVED",
+      "New submission received",
+      `${form.title} received a new submission.`,
+      `/organizations/${form.organizationId}/forms/${form.id}/submissions`,
+    );
 
     return { ok: true };
   } catch (error) {
@@ -555,7 +623,10 @@ export const getFormResponses = async (formId: string, filterDate: string) => {
 export const deleteSubmission = async (submissionId: string) => {
   const submission = await prisma.submission.findUnique({
     where: { id: submissionId },
-    select: { formId: true },
+    select: {
+      formId: true,
+      form: { select: { organizationId: true, title: true } },
+    },
   });
   if (!submission) return false;
   if (!(await isFormAdmin(submission.formId))) return false;
@@ -569,6 +640,14 @@ export const deleteSubmission = async (submissionId: string) => {
     revalidatePath(
       "/organizations/[organizationId]/(dashboard)/forms/[id]/submissions",
       "page",
+    );
+    await notifyOrganization(
+      submission.form.organizationId,
+      "SUBMISSION_DELETED",
+      "Submission deleted",
+      `A submission was deleted from ${submission.form.title}.`,
+      `/organizations/${submission.form.organizationId}/forms/${submission.formId}/submissions`,
+      (await getCurrentUserId()) ?? undefined,
     );
     return true;
   } catch (error) {
