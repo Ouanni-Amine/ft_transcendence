@@ -76,7 +76,8 @@ return (
               <div className="h-8 w-36 animate-pulse rounded-md bg-secondary/40" />
             }
           >
-            <FormFilter
+            <div className="flex gap-2">
+              <FormFilter
               forms={organizationForms}
               selectedFormId={resolvedFilters.formId}
             />
@@ -85,6 +86,7 @@ return (
               from={parsedSearchParams.from}
               to={parsedSearchParams.to}
             />
+            </div>
           </Suspense>
         </div>
       </header>

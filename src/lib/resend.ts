@@ -20,7 +20,7 @@ export async function sendEmail(email: Email) {
   const { error } =  await resend.emails.send({
     from: emailFrom,
     to: email.to,
-    html: email.to,
+    html: email.html,
     subject: email.subject
   })
 
