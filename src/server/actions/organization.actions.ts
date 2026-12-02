@@ -18,6 +18,7 @@ import {
   MembershipResult,
   GetMembersData,
 } from "@/types/organization.types";
+import { Notify } from "./notification.actions";
 
 export async function handleCreateOrganization(
   input: OrganizationInput,
@@ -336,7 +337,10 @@ export async function handleChangeMemberRole(
       where: {
         userId_organizationId: { userId: memberUserId, organizationId },
       },
-      select: { role: true },
+      select: {
+        role: true,
+        user: { select: { email: true } },
+      },
     });
     if (!target) return { success: false, message: "Member not found" };
 
@@ -355,6 +359,20 @@ export async function handleChangeMemberRole(
       },
       data: { role },
     });
+
+      await Notify({
+        type: "MEMBER_ROLE_CHANGED",
+        organizationId,
+        recipientUserIds: [memberUserId],
+        title: "Your role was updated",
+        message: `Your role is now ${role === "ADMIN" ? "Admin" : "Editor"}.`,
+        href: `/organizations/${organizationId}/members`,
+        email: {
+          to: target.user.email,
+          subject: "Your organization role was updated",
+          html: `<p>Your role is now ${role === "ADMIN" ? "Admin" : "Editor"}.</p>`,
+        },
+      });
 
     return { success: true, data: null };
   } catch (error) {

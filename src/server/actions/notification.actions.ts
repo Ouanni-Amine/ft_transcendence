@@ -3,6 +3,7 @@ import type { NotificationType } from "@/generated/prisma/enums";
 import { revalidatePath } from "next/cache";
 import { getCurrentUserId, isOrganizationMember } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { sendEmail } from "@/lib/resend";
 
 export async function markNotificationAsRead(formData: FormData) {
   const notificationId = formData.get("notificationId");
@@ -88,17 +89,30 @@ export async function getRecipientUserIds(
 
 export async function Notify(input: NotifyInput)
 {
-  if (!input.recipientUserIds || input.recipientUserIds.length === 0)
-    return { count: 0 };
+  let count = 0;
 
-  return prisma.notification.createMany({
-    data: input.recipientUserIds.map((userId) => ({
-      userId,
-      organizationId: input.organizationId,
-      type: input.type,
-      title: input.title,
-      message: input.message,
-      href: input.href,
-    }))
-  })
+  if (input.recipientUserIds && input.recipientUserIds.length > 0) {
+    const result = await prisma.notification.createMany({
+      data: input.recipientUserIds.map((userId) => ({
+        userId,
+        organizationId: input.organizationId,
+        type: input.type,
+        title: input.title,
+        message: input.message,
+        href: input.href,
+      })),
+    });
+
+    count = result.count;
+  }
+
+  if (input.email) {
+    try {
+      await sendEmail(input.email);
+    } catch (error) {
+      console.error("Could not send notification email:", error);
+    }
+  }
+
+  return { count };
 }

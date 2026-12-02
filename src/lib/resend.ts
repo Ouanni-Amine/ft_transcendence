@@ -1,16 +1,30 @@
 import "server-only";
 import { Resend } from "resend";
 
-const apiKey = process.env.RESEND_API_KEY;
-const emailFrom = process.env.EMAIL_FROM;
+type Email = {
+  to: string;
+  subject: string;
+  html: string;
+};
 
-if (!apiKey) {
-  throw new Error("RESEND_API_KEY is not configured.");
+export async function sendEmail(email: Email) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const emailFrom = process.env.EMAIL_FROM;
+
+  if (!apiKey || !emailFrom) {
+    console.error("Email is not configured.");
+    return;
+  }
+
+  const resend = new Resend(apiKey);
+  const { error } =  await resend.emails.send({
+    from: emailFrom,
+    to: email.to,
+    html: email.to,
+    subject: email.subject
+  })
+
+  if (error) {
+    console.error("Could not send email:", error);
+  }
 }
-
-if (!emailFrom) {
-  throw new Error("EMAIL_FROM is not configured.");
-}
-
-export const resend = new Resend(apiKey);
-export { emailFrom };
