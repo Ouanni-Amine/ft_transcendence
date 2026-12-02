@@ -47,6 +47,17 @@ export type ChartData = {
   submissions: number,
 }
 
+export async function getOrganizationForms(organizationId: string) {
+  return prisma.form.findMany({
+    where: { organizationId },
+    select: {
+      id: true,
+      title: true,
+    },
+    orderBy: { title: "asc" },
+  });
+}
+
 export async function countSubmissions(
   organizationId: string,
   formId: string | null,

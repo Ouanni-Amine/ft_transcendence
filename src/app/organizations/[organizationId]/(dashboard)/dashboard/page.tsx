@@ -12,6 +12,7 @@ import {
   getFormActivity,
   getFormsSummary,
   getLatestSubmissions,
+  getOrganizationForms,
   getSubmissionBuckets,
   getSubmissionsSummary,
 } from "@/server/actions/analytics.actions";
@@ -45,6 +46,7 @@ export default async function DashboardPage({
 
   const responses = await getSubmissionsSummary(analyticsInput);
   const forms = await getFormActivity(analyticsInput);
+  const organizationForms = await getOrganizationForms(organizationId);
   const formsSummary = await getFormsSummary(forms);
   const chartData = await getSubmissionBuckets(analyticsInput);
   const latestSubmissions = await getLatestSubmissions(analyticsInput);
@@ -74,7 +76,10 @@ return (
               <div className="h-8 w-36 animate-pulse rounded-md bg-secondary/40" />
             }
           >
-            <FormFilter forms={forms} selectedFormId={resolvedFilters.formId} />
+            <FormFilter
+              forms={organizationForms}
+              selectedFormId={resolvedFilters.formId}
+            />
             <DateRangePicker
               range={parsedSearchParams.range}
               from={parsedSearchParams.from}
