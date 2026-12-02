@@ -3,18 +3,15 @@
 import { useEffect, useState } from "react";
 import { Download, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import ActionDialog from "@/components/organization/action-dialog";
+import { useAction } from "@/hooks/use-action";
+import ErrorCard from "@/components/organization/error-card";
+import {
+  deleteAccountSchema,
+  updateNameSchema,
+} from "@/schemas/account.schema";
 import {
   handleGetAccount,
   handleUpdateName,
@@ -25,13 +22,15 @@ export default function SettingsPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [confirmationEmail, setConfirmationEmail] = useState("");
+  const [error, setError] = useState("");
+  const deleteAccount = useAction();
 
   useEffect(() => {
     handleGetAccount().then((result) => {
       if (result.success) {
         setName(result.data.name);
         setEmail(result.data.email);
-      }
+      } else setError(result.message);
     });
   }, []);
 
@@ -71,8 +70,25 @@ export default function SettingsPage() {
               <Input id="email" value={email} disabled />
             </div>
 
+            {error && <ErrorCard message={error} />}
+
             <div>
-              <Button type="button" onClick={() => handleUpdateName({ name })}>
+              <Button
+                type="button"
+                onClick={async () => {
+                  const parsed = updateNameSchema.safeParse({ name });
+
+                  if (!parsed.success) {
+                    setError(parsed.error.issues[0].message);
+                    return;
+                  }
+
+                  setError("");
+
+                  const result = await handleUpdateName({ name });
+                  if (!result.success) setError(result.message);
+                }}
+              >
                 Save changes
               </Button>
             </div>
@@ -108,52 +124,53 @@ export default function SettingsPage() {
             </p>
           </div>
 
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button type="button" variant="destructive" className="mt-6">
-                <Trash2 className="size-3.5" strokeWidth={1.75} />
-                Delete account
-              </Button>
-            </DialogTrigger>
+          <Button
+            type="button"
+            variant="destructive"
+            className="mt-6"
+            onClick={deleteAccount.open}
+          >
+            <Trash2 className="size-3.5" strokeWidth={1.75} />
+            Delete account
+          </Button>
 
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Delete your account?</DialogTitle>
-                <DialogDescription>
-                  This action is permanent. Type <strong>{email}</strong> to
-                  confirm.
-                </DialogDescription>
-              </DialogHeader>
+          <ActionDialog
+            dialog={deleteAccount}
+            title="Delete your account?"
+            description={`This action is permanent. Type ${email} to confirm.`}
+            submitLabel="Delete account"
+            variant="destructive"
+            onAction={async () => {
+              const parsed = deleteAccountSchema.safeParse({
+                confirmationEmail,
+              });
 
-              <div className="grid gap-2">
-                <Label htmlFor="delete-confirmation">Email</Label>
-                <Input
-                  id="delete-confirmation"
-                  value={confirmationEmail}
-                  onChange={(event) => setConfirmationEmail(event.target.value)}
-                  placeholder={email}
-                />
-              </div>
+              if (!parsed.success) {
+                return {
+                  success: false,
+                  message: parsed.error.issues[0].message,
+                };
+              }
 
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button type="button" variant="outline">
-                    Cancel
-                  </Button>
-                </DialogClose>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  disabled={confirmationEmail !== email}
-                  onClick={() => {
-                    handleDeleteAccount(confirmationEmail);
-                  }}
-                >
-                  Delete account
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              if (parsed.data.confirmationEmail !== email) {
+                return {
+                  success: false,
+                  message: "Email confirmation does not match",
+                };
+              }
+              return handleDeleteAccount(confirmationEmail);
+            }}
+          >
+            <div className="grid gap-2">
+              <Label htmlFor="delete-confirmation">Email</Label>
+              <Input
+                id="delete-confirmation"
+                value={confirmationEmail}
+                onChange={(event) => setConfirmationEmail(event.target.value)}
+                placeholder={email}
+              />
+            </div>
+          </ActionDialog>
         </section>
       </div>
     </main>
