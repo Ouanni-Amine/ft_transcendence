@@ -1,7 +1,10 @@
 services:
   nginx:
     image: nginx:42
-    build: ./nginx/
+    build:
+      context: ./nginx/
+      args:
+        DOMAIN_NAME: ${DOMAIN_NAME}
     container_name: transcendence-nginx
     restart: on-failure
     ports:
