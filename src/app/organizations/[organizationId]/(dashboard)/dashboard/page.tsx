@@ -18,6 +18,7 @@ import {
 import { connection } from "next/server";
 import { Suspense } from "react";
 import DateRangePicker from "@/components/analytics/DateRangePicker";
+import FormFilter from "@/components/analytics/FormFilter";
 
 type DashboardPageProps = {
   params: Promise<{
@@ -73,6 +74,7 @@ return (
               <div className="h-8 w-36 animate-pulse rounded-md bg-secondary/40" />
             }
           >
+            <FormFilter forms={forms} selectedFormId={resolvedFilters.formId} />
             <DateRangePicker
               range={parsedSearchParams.range}
               from={parsedSearchParams.from}
