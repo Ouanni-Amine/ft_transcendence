@@ -147,6 +147,25 @@ services:
       - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
     networks:
       - transcendence
+  
+  backup:
+    image: postgres:16-alpine
+    container_name: transcendence-backup
+    restart: on-failure
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+    volumes:
+      - ./backup/conf/backup.sh:/backup.sh:ro
+      - ./backup/files:/backups
+    networks:
+      - transcendence
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["sh", "/backup.sh"]
 
 volumes:
   postgres_data:
