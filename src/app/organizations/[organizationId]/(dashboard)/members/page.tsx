@@ -5,7 +5,8 @@ import Section from "@/components/organization/section";
 import ListRow from "@/components/organization/list-row";
 import AvatarCircle from "@/components/organization/avatar-circle";
 import ErrorCard from "@/components/organization/error-card";
-import { initials, formatDate } from "@/lib/format";
+import TimeMeta from "@/components/organization/time-meta";
+import { initials } from "@/lib/format";
 
 import {
   getMembers,
@@ -67,7 +68,13 @@ export default async function MembersPage({
                 title={member.user.name}
                 subtitle={member.user.email}
                 role={member.role}
-                meta={`Joined ${formatDate(member.createdAt)}`}
+                meta={
+                  <TimeMeta
+                    value={member.createdAt}
+                    prefix="Joined"
+                    suffix="ago"
+                  />
+                }
                 action={
                   member.userId === membersRes.data.myUserId ? (
                     <span className="text-xs text-muted-foreground">You</span>
@@ -103,6 +110,7 @@ export default async function MembersPage({
                   title={invitation.email}
                   subtitle="Invitation pending"
                   role={invitation.role}
+                  meta={<TimeMeta value={invitation.expiresAt} suffix="left" />}
                   action={
                     <RevokeInvitationButton
                       organizationId={organizationId}
