@@ -12,7 +12,7 @@ export async function middleware(req: NextRequest) {
   const token = req.cookies.get("token")?.value;
   const { pathname, searchParams } = req.nextUrl;
 
-  const protectedRoutes = ["/organizations", "/settings"];
+  const protectedRoutes = ["/organizations", "/settings", "/invitations"];
 
   const isProtectedRoute = protectedRoutes.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
@@ -55,5 +55,6 @@ export const config = {
     "/organizations/:path*",
     "/settings",
     "/settings/:path*",
+    "/invitations/:path*",
   ],
 };
