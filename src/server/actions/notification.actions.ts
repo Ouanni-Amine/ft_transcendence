@@ -1,4 +1,5 @@
-"use server"
+import "server-only"
+
 import type { NotificationType } from "@/generated/prisma/enums";
 import { revalidatePath } from "next/cache";
 import { getCurrentUserId, isOrganizationMember } from "@/lib/auth";
