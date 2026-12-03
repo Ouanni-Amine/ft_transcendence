@@ -1,4 +1,4 @@
-import { getCurrentUserId } from "@/lib/auth";
+import { getCurrentUserId, isOrganizationMember } from "@/lib/auth";
 import { subscribeToSubmissionCreated } from "@/server/events/submission.events";
 
 export const runtime = "nodejs";
@@ -14,7 +14,10 @@ export async function GET(
   if (!userId)
     return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  // Check that the user belongs to the requested organization
+  const isMember = await isOrganizationMember(userId, organizationId);
+
+  if (!isMember)
+    return Response.json({ error: "Forbidden" }, { status: 403 });
 
   const encoder = new TextEncoder();
   let keepAlive: ReturnType<typeof setInterval> | undefined;
