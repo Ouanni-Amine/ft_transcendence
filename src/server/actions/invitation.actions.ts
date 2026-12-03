@@ -10,6 +10,7 @@ import {
   OrganizationInvitationItem,
 } from "@/types/organization.types";
 import { randomBytes } from "crypto";
+import { Notify } from "./notification.actions";
 
 export type InvitationPreview = {
   organizationId: string;
@@ -52,7 +53,7 @@ export async function handleRevokeInvitation(
 async function canInvite(
   organizationId: string,
   email: string,
-): Promise<ActionResult<null>> {
+): Promise<ActionResult<{ userId: string }>> {
   const invite = await prisma.user.findUnique({
     where: { email },
     select: { id: true },
@@ -88,7 +89,7 @@ async function canInvite(
     return { success: false, message: "An invitation is already pending" };
   }
 
-  return { success: true, data: null };
+  return { success: true, data: { userId: invite.id } };
 }
 
 export async function handleInviteMember(
@@ -151,6 +152,19 @@ export async function handleInviteMember(
       return { success: false, message: "Failed to send invitation email" };
     }
 
+    try {
+      await Notify({
+        type: "ORGANIZATION_INVITED",
+        organizationId,
+        recipientUserIds: [inviteCheck.data.userId],
+        title: "Organization invitation",
+        message: `${user.username ?? user.email} invited you to join ${organization.name}.`,
+        href: `/invitations/${token}`,
+      });
+    } catch (error) {
+      console.error("Could not create invitation notification:", error);
+    }
+
     return { success: true, data: null };
   } catch (error) {
     console.error("handleInviteMember:", error);
@@ -192,6 +206,21 @@ export async function handleAcceptInvitation(
       }),
     ]);
 
+    if (invitation.invitedById) {
+      try {
+        await Notify({
+          type: "INVITATION_ACCEPTED",
+          organizationId: invitation.organizationId,
+          recipientUserIds: [invitation.invitedById],
+          title: "Invitation accepted",
+          message: `${user.username ?? user.email} accepted your organization invitation.`,
+          href: `/organizations/${invitation.organizationId}/members`,
+        });
+      } catch (error) {
+        console.error("Could not create invitation notification:", error);
+      }
+    }
+
     return { success: true, data: null };
   } catch (error) {
     console.error("handleAcceptInvitation:", error);
@@ -223,6 +252,21 @@ export async function handleRejectInvitation(
       where: { id: invitation.id },
       data: { status: "REJECTED" },
     });
+
+    if (invitation.invitedById) {
+      try {
+        await Notify({
+          type: "INVITATION_REJECTED",
+          organizationId: invitation.organizationId,
+          recipientUserIds: [invitation.invitedById],
+          title: "Invitation declined",
+          message: `${user.username ?? user.email} declined your organization invitation.`,
+          href: `/organizations/${invitation.organizationId}/members`,
+        });
+      } catch (error) {
+        console.error("Could not create invitation notification:", error);
+      }
+    }
 
     return { success: true, data: null };
   } catch (error) {
