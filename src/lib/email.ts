@@ -17,7 +17,7 @@ export async function sendInvitationEmail({
   role,
   token,
 }: InvitationEmailParams): Promise<ActionResult<null>> {
-  const inviteUrl = `${process.env.APP_URL}/invitations/${token}`;
+  const inviteUrl = `${process.env.NEXT_PUBLIC_URL}/invitations/${token}`;
 
   return sendEmail({
     to,
