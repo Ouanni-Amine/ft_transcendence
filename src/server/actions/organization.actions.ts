@@ -1,10 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import {
-  inviteMemberSchema,
-  organizationSchema,
-} from "@/schemas/organization.schema";
+import { organizationSchema } from "@/schemas/organization.schema";
 import type { OrganizationInput } from "@/schemas/organization.schema";
 import { getCurrentUserId } from "@/lib/auth";
 import { requireAdmin } from "@/lib/permissions";
@@ -13,7 +10,6 @@ import type { OrganizationRole } from "@/generated/prisma/enums";
 import {
   OrganizationSummary,
   MyOrganization,
-  OrganizationInvitationItem,
   ActionResult,
   MembershipResult,
   GetMembersData,
@@ -207,81 +203,6 @@ export async function getMembers(
   }
 }
 
-export async function getOrganizationInvitations(
-  organizationId: string,
-): Promise<ActionResult<OrganizationInvitationItem[]>> {
-  try {
-    const access = await requireAdmin(organizationId);
-    if (!access.success) return { success: false, message: access.message };
-
-    const pendingInvitations = await prisma.organizationInvitation.findMany({
-      where: {
-        organizationId,
-        status: "PENDING",
-        expiresAt: { gt: new Date() },
-      },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        expiresAt: true,
-        createdAt: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    return {
-      success: true,
-      data: pendingInvitations,
-    };
-  } catch (error) {
-    console.error("getOrganizationInvitations:", error);
-    return { success: false, message: "Internal server error" };
-  }
-}
-
-export async function handleAddMember(
-  organizationId: string,
-  email: string,
-  role: OrganizationRole = "EDITOR",
-): Promise<ActionResult<null>> {
-  try {
-    const access = await requireAdmin(organizationId);
-    if (!access.success) return { success: false, message: access.message };
-
-    const parsed = inviteMemberSchema.safeParse({ email });
-    if (!parsed.success) {
-      return { success: false, message: parsed.error.issues[0].message };
-    }
-
-    if (role !== "ADMIN" && role !== "EDITOR") {
-      return { success: false, message: "Invalid role" };
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { email: parsed.data.email },
-      select: { id: true },
-    });
-    if (!user) return { success: false, message: "No user with this email" };
-
-    const existing = await prisma.orgMember.findUnique({
-      where: { userId_organizationId: { userId: user.id, organizationId } },
-      select: { role: true },
-    });
-    if (existing)
-      return { success: false, message: "User is already a member" };
-
-    await prisma.orgMember.create({
-      data: { userId: user.id, organizationId, role },
-    });
-
-    return { success: true, data: null };
-  } catch (error) {
-    console.error("handleAddMember:", error);
-    return { success: false, message: "Internal server error" };
-  }
-}
-
 export async function handleRemoveMember(
   organizationId: string,
   memberUserId: string,
@@ -360,19 +281,19 @@ export async function handleChangeMemberRole(
       data: { role },
     });
 
-      await Notify({
-        type: "MEMBER_ROLE_CHANGED",
-        organizationId,
-        recipientUserIds: [memberUserId],
-        title: "Your role was updated",
-        message: `Your role is now ${role === "ADMIN" ? "Admin" : "Editor"}.`,
-        href: `/organizations/${organizationId}/members`,
-        email: {
-          to: target.user.email,
-          subject: "Your organization role was updated",
-          html: `<p>Your role is now ${role === "ADMIN" ? "Admin" : "Editor"}.</p>`,
-        },
-      });
+    await Notify({
+      type: "MEMBER_ROLE_CHANGED",
+      organizationId,
+      recipientUserIds: [memberUserId],
+      title: "Your role was updated",
+      message: `Your role is now ${role === "ADMIN" ? "Admin" : "Editor"}.`,
+      href: `/organizations/${organizationId}/members`,
+      email: {
+        to: target.user.email,
+        subject: "Your organization role was updated",
+        html: `<p>Your role is now ${role === "ADMIN" ? "Admin" : "Editor"}.</p>`,
+      },
+    });
 
     return { success: true, data: null };
   } catch (error) {

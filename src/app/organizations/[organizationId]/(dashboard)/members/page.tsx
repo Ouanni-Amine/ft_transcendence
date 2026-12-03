@@ -8,10 +8,8 @@ import ErrorCard from "@/components/organization/error-card";
 import TimeMeta from "@/components/organization/time-meta";
 import { initials } from "@/lib/format";
 
-import {
-  getMembers,
-  getOrganizationInvitations,
-} from "@/server/actions/organization.actions";
+import { getMembers } from "@/server/actions/organization.actions";
+import { getOrganizationInvitations } from "@/server/actions/invitation.actions";
 import InviteMember from "./invite-member";
 import MemberActions from "./member-actions";
 import RevokeInvitationButton from "./revoke-invitation-button";

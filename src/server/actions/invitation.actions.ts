@@ -5,7 +5,10 @@ import { sendInvitationEmail } from "@/lib/email";
 import { requireAdmin } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { inviteMemberSchema } from "@/schemas/organization.schema";
-import { ActionResult } from "@/types/organization.types";
+import {
+  ActionResult,
+  OrganizationInvitationItem,
+} from "@/types/organization.types";
 import { randomBytes } from "crypto";
 
 export type InvitationPreview = {
@@ -277,6 +280,39 @@ export async function getInvitationPreview(
     };
   } catch (error) {
     console.error("getInvitationPreview:", error);
+    return { success: false, message: "Internal server error" };
+  }
+}
+
+export async function getOrganizationInvitations(
+  organizationId: string,
+): Promise<ActionResult<OrganizationInvitationItem[]>> {
+  try {
+    const access = await requireAdmin(organizationId);
+    if (!access.success) return { success: false, message: access.message };
+
+    const pendingInvitations = await prisma.organizationInvitation.findMany({
+      where: {
+        organizationId,
+        status: "PENDING",
+        expiresAt: { gt: new Date() },
+      },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        expiresAt: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return {
+      success: true,
+      data: pendingInvitations,
+    };
+  } catch (error) {
+    console.error("getOrganizationInvitations:", error);
     return { success: false, message: "Internal server error" };
   }
 }
