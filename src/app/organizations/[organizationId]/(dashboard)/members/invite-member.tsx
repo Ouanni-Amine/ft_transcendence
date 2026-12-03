@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import ActionDialog from "@/components/organization/action-dialog";
 import { useAction } from "@/hooks/use-action";
 import type { OrganizationRole } from "@/generated/prisma/enums";
-import { handleAddMember } from "@/server/actions/organization.actions";
+import { handleInviteMember } from "@/server/actions/invitation.actions";
 
 import {
   Select,
@@ -66,7 +66,7 @@ export default function InviteMember({
           if (!parsed.success)
             return { success: false, message: parsed.error.issues[0].message };
 
-          return handleAddMember(organizationId, form.email, form.role);
+          return handleInviteMember(organizationId, form.email, form.role);
         }}
       >
         <Input
