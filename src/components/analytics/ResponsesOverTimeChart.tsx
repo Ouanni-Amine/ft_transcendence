@@ -1,10 +1,11 @@
 "use client";
 
-import { useId } from "react";
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { BarChart3 } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
+import { BarChart3, Download } from "lucide-react";
 
 import type { ChartData } from "@/server/actions/analytics.actions";
+import { downloadFile } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   ChartContainer,
   ChartTooltip,
@@ -27,6 +28,19 @@ export default function ResponsesOverTimeChart({
   const totalSubmissions = data.reduce((sum, point) => sum + point.submissions, 0);
   const hasSubmissions = totalSubmissions > 0;
 
+  function exportCsv() {
+    const csv = [
+      "Date,Submissions",
+      ...data.map((point) => `${point.date},${point.submissions}`),
+    ].join("\n");
+
+    downloadFile({
+      data: csv,
+      fileName: "submissions-over-time.csv",
+      mimeType: "text/csv",
+    });
+  }
+
   return (
     <section
       className="overflow-hidden rounded-xl border border-border/50 bg-card/40">
@@ -43,9 +57,15 @@ export default function ResponsesOverTimeChart({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
-          <span className="size-1.5 rounded-full bg-[var(--chart-1)]" />
-          <span>{new Intl.NumberFormat("en-US").format(totalSubmissions)} total</span>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-[var(--chart-1)]" />
+            <span>{new Intl.NumberFormat("en-US").format(totalSubmissions)} total</span>
+          </div>
+          <Button variant="outline" size="sm" onClick={exportCsv}>
+            <Download className="size-3.5" strokeWidth={1.75} />
+            Export CSV
+          </Button>
         </div>
       </div>
 
