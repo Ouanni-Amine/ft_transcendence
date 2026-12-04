@@ -61,14 +61,13 @@ function roleName(role: ShellOrganization["role"]) {
 
 function StatusDot({ status }: { status: FormStatus }) {
   if (status === "PUBLISHED") {
-    return <span aria-hidden className="size-2 rounded-full bg-success" />;
+    return <span className="size-2 rounded-full bg-success" />;
   }
   if (status === "CLOSED") {
-    return <span aria-hidden className="size-2 rounded-full bg-warning" />;
+    return <span className="size-2 rounded-full bg-warning" />;
   }
   return (
     <span
-      aria-hidden
       className="size-2 rounded-full border border-muted-foreground"
     />
   );
@@ -292,20 +291,15 @@ function SidebarContents({
         </DropdownMenu>
 
         {!collapsed && (
-           <Button
-          variant={"ghost"}
-          onClick={() => setTheme(resolvedTheme === "light" ? "dark" : "light")}
-        >
-          {resolvedTheme === "dark" ? (
-            <span className="flex fap-2 items-center">
-              <Sun />{" "}
-            </span>
-          ) : (
-            <span className="flex fap-2 items-center">
-              <Moon />
-            </span>
-          )}
-        </Button>
+          <Button
+            variant="ghost"
+            onClick={() =>
+              setTheme(resolvedTheme === "dark" ? "light" : "dark")
+            }
+          >
+            <Sun className="hidden dark:block" />
+            <Moon className="block dark:hidden" />
+          </Button>
         )}
       </div>
 

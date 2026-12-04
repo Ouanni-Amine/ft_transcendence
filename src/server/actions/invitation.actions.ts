@@ -10,7 +10,7 @@ import {
   OrganizationInvitationItem,
 } from "@/types/organization.types";
 import { randomBytes } from "crypto";
-import { Notify } from "./notification.actions";
+import { Notify } from "../services/notification.service";
 
 export type InvitationPreview = {
   organizationId: string;

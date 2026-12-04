@@ -11,23 +11,6 @@ export default function Home() {
       <section className="relative isolate flex w-full flex-col items-center justify-center overflow-hidden bg-background pt-20 md:pt-28 lg:pt-36">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-        >
-          <div className="absolute left-1/2 top-[-14rem] h-[38rem] w-[70rem] -translate-x-1/2 -rotate-12 bg-[radial-gradient(ellipse_50%_40%_at_50%_20%,rgba(255,255,255,0.07),transparent_70%)]" />
-          <div className="absolute right-[-10%] top-[-10%] h-[36rem] w-[28rem] -rotate-35 bg-gradient-to-b from-primary/12 via-foreground/[0.03] to-transparent blur-2xl" />
-          <div className="absolute left-[-10%] top-[5%] h-[30rem] w-[24rem] rotate-35 bg-gradient-to-b from-primary/10 via-transparent to-transparent blur-2xl" />
-          {/* <div
-            className="absolute inset-0 bg-[linear-gradient(to_right,var(--color-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-border)_1px,transparent_1px)] bg-[size:48px_48px] opacity-35"
-            style={{
-              maskImage:
-                "radial-gradient(ellipse 65% 45% at 50% 18%, #000 25%, transparent 80%)",
-              WebkitMaskImage:
-                "radial-gradient(ellipse 65% 45% at 50% 18%, #000 25%, transparent 80%)",
-            }}
-          /> */}
-        </div>
-        <div
-          aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 hidden w-full max-w-content -translate-x-1/2 border-x border-border/30 px-4 md:block md:px-6"
         />
         <div className="relative z-10 flex w-full max-w-content flex-col items-center px-4 text-center md:px-6">
@@ -59,27 +42,13 @@ export default function Home() {
           </div>
         </div>
         <div className="relative mt-16 w-full md:mt-20">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-border to-transparent"
-          />
-
           <div className="relative mx-auto max-w-content px-4 pt-6 md:px-6 md:pt-8">
             <div className="relative rounded-2xl border border-border/70 bg-secondary/20 p-1.5 shadow-2xl backdrop-blur-md sm:rounded-[20px] sm:p-2.5">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-12 -top-px h-px bg-gradient-to-r from-transparent via-primary/80 to-transparent"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-1/4 -top-px h-px bg-gradient-to-r from-transparent via-foreground/40 to-transparent"
-              />
-
               <div className="relative overflow-hidden rounded-xl border border-border/60 bg-background sm:rounded-[14px]">
                 <Image
                   width={1200}
                   height={700}
-                  src="/landing/hero.avif"
+                  src="/landing/hero.png"
                   alt="Transcendence Forms Dashboard Preview"
                   className="h-auto w-full object-cover object-top"
                   priority

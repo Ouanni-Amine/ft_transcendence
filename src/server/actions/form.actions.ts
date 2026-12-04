@@ -29,7 +29,7 @@ import {
   getRecipientUserIds,
   Notify,
   type NotifyInput,
-} from "./notification.actions";
+} from "../services/notification.service";
 
 type Access = { userId: string; role: OrganizationRole } | null;
 

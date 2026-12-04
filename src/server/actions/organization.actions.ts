@@ -14,7 +14,7 @@ import {
   MembershipResult,
   GetMembersData,
 } from "@/types/organization.types";
-import { Notify } from "./notification.actions";
+import { Notify } from "../services/notification.service";
 
 export async function handleCreateOrganization(
   input: OrganizationInput,
