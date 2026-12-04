@@ -13,6 +13,7 @@ import { getOrganizationInvitations } from "@/server/actions/invitation.actions"
 import InviteMember from "./invite-member";
 import MemberActions from "./member-actions";
 import RevokeInvitationButton from "./revoke-invitation-button";
+import LeaveOrganizationMenu from "./leave-organization-menu";
 
 export default async function MembersPage({
   params,
@@ -75,7 +76,7 @@ export default async function MembersPage({
                 }
                 action={
                   member.userId === membersRes.data.myUserId ? (
-                    <span className="text-xs text-muted-foreground">You</span>
+                    <LeaveOrganizationMenu organizationId={organizationId} />
                   ) : (
                     <MemberActions
                       organizationId={organizationId}
