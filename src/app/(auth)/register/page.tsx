@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,8 +12,6 @@ import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { registerSchema } from "@/schemas/auth.schema";
 
 export default function RegisterPage() {
-  const router = useRouter();
-
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,6 +19,7 @@ export default function RegisterPage() {
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [success, setSuccess] = useState("");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,10 +47,14 @@ export default function RegisterPage() {
     setIsLoading(false);
 
     if (res.success) {
-      router.push("/login");
-      router.refresh();
+      setSuccess(res.message);
+      setName("");
+      setEmail("");
+      setPassword("");
+      setConfirmPassword("");
+      setAgreed(false);
     } else {
-      setError(res.message || "Registration failed");
+      setError(res.message);
     }
   }
 
@@ -80,6 +82,12 @@ export default function RegisterPage() {
           {error && (
             <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-center text-xs text-destructive">
               {error}
+            </p>
+          )}
+
+          {success && (
+            <p className="rounded-md border border-primary/20 bg-primary/10 p-3 text-center text-xs text-primary">
+              {success}
             </p>
           )}
 
