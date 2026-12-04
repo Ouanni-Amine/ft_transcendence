@@ -8,6 +8,12 @@ import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { randomBytes } from "crypto";
+import { sendVerificationEmail } from "@/lib/email";
+import { ActionResult } from "@/types/organization.types";
+
+const DAY = 24 * 60 * 60 * 1000;
+const SESSION_MAX_AGE = 60 * 60 * 24;
+const STATE_MAX_AGE = 10 * 60;
 
 export async function handleRegister(input: RegisterInput) {
   const parsed = registerSchema.safeParse(input);
@@ -33,27 +39,40 @@ export async function handleRegister(input: RegisterInput) {
 
     const hashedPassword = await bcrypt.hash(data.password, salt);
 
+    const verificationToken = randomBytes(32).toString("hex");
+
     const user = await prisma.user.create({
       data: {
         email: data.email,
         name: data.name,
         passwordHash: hashedPassword,
+        verificationToken,
+        verificationExpires: new Date(Date.now() + DAY),
       },
       select: { id: true, name: true, email: true },
     });
 
+    const mailRes = await sendVerificationEmail({
+      to: user.email,
+      name: user.name,
+      token: verificationToken,
+    });
+
+    if (!mailRes.success) {
+      await prisma.user.delete({ where: { id: user.id } });
+      return { success: false, message: "Failed to send verification email" };
+    }
+
     return {
       success: true,
       data: user,
-      message: "User registered successfully",
+      message: "Check your email to verify your account",
     };
   } catch (error) {
     console.error("handleRegister :", error);
     return { success: false, message: "Internal server error" };
   }
 }
-
-const SESSION_MAX_AGE = 60 * 60 * 24;
 
 export async function handleLogin(input: LoginInput) {
   const parsed = loginSchema.safeParse(input);
@@ -69,7 +88,13 @@ export async function handleLogin(input: LoginInput) {
   try {
     const user = await prisma.user.findUnique({
       where: { email: data.email },
-      select: { id: true, name: true, email: true, passwordHash: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        passwordHash: true,
+        emailVerifiedAt: true,
+      },
     });
 
     if (!user || !user.passwordHash) {
@@ -83,6 +108,14 @@ export async function handleLogin(input: LoginInput) {
 
     if (!isValidPassword) {
       return { success: false, message: "Invalid email or password" };
+    }
+
+    if (!user.emailVerifiedAt) {
+      return {
+        success: false,
+        message:
+          "Please verify your email first. Check your inbox for the verification link.",
+      };
     }
 
     const token = jwt.sign(
@@ -110,6 +143,39 @@ export async function handleLogin(input: LoginInput) {
   }
 }
 
+export async function handleVerifyEmail(
+  token: string,
+): Promise<ActionResult<null>> {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { verificationToken: token },
+      select: { id: true, verificationExpires: true },
+    });
+
+    if (
+      !user ||
+      !user.verificationExpires ||
+      user.verificationExpires < new Date()
+    ) {
+      return { success: false, message: "Invalid or expired link" };
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        emailVerifiedAt: new Date(),
+        verificationToken: null,
+        verificationExpires: null,
+      },
+    });
+
+    return { success: true, data: null };
+  } catch (error) {
+    console.error("handleVerifyEmail:", error);
+    return { success: false, message: "Internal server error" };
+  }
+}
+
 export async function handleLogout() {
   try {
     const cookieStore = await cookies();
@@ -121,8 +187,6 @@ export async function handleLogout() {
   }
   redirect("/login");
 }
-
-const STATE_MAX_AGE = 10 * 60;
 
 export async function prepareGoogleLogin(): Promise<string> {
   const state = randomBytes(32).toString("hex");
