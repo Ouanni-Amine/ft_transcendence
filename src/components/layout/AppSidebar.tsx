@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
 import {
   Activity,
@@ -43,6 +42,7 @@ import type {
 import { Button } from "../ui/button";
 import { useTheme } from "next-themes";
 import { handleLogout } from "@/server/actions/auth.actions";
+
 type AppSidebarProps = {
   user: ShellUser;
   organizations: ShellOrganization[];
@@ -55,7 +55,7 @@ type AppSidebarProps = {
   onMobileOpenChange: (open: boolean) => void;
 };
 
-function roleName(role: ShellOrganization["role"]) {
+function roleName(role: "ADMIN" | "EDITOR") {
   return role === "ADMIN" ? "Admin" : "Editor";
 }
 
@@ -86,7 +86,6 @@ function NavItem({
   href,
   label,
   icon: Icon,
-  active,
   count,
   collapsed,
   onNavigate,
@@ -94,29 +93,25 @@ function NavItem({
   href: string;
   label: string;
   icon: ComponentType<{ className?: string; strokeWidth?: number }>;
-  active: boolean;
   count?: number;
   collapsed: boolean;
-  onNavigate: () => void;
+  onNavigate?: () => void;
 }) {
   return (
     <Link
       href={href}
-      data-active={active}
       onClick={onNavigate}
       className={cn(
-        "group relative flex h-[30px] items-center gap-2.5 rounded-md px-2 text-dense text-foreground-secondary transition-colors duration-fast ease-snap",
+        "group relative flex h-[30px] items-center gap-2.5 rounded-md px-2 text-dense text-foreground-secondary",
         "hover:bg-sidebar-accent/70 hover:text-foreground",
-        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-        "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground",
         collapsed && "justify-center px-0",
       )}
     >
       <Icon
         strokeWidth={1.75}
         className={cn(
-          "size-[15px] shrink-0 text-muted-foreground transition-colors duration-fast ease-snap",
-          "group-hover:text-foreground group-data-[active=true]:text-primary",
+          "size-[15px] shrink-0 text-muted-foreground",
+          "group-hover:text-foreground",
         )}
       />
       <span className={collapsed ? "hidden" : "truncate"}>{label}</span>
@@ -125,17 +120,7 @@ function NavItem({
   );
 }
 
-function SectionLabel({
-  label,
-  collapsed,
-}: {
-  label: string;
-  collapsed: boolean;
-  onNavigate?: () => void;
-}) {
-  if (collapsed) {
-    return <div className="my-2.5 h-px w-full bg-border/50" />;
-  }
+function SectionLabel({ label }: { label: string }) {
   return (
     <div className="mt-5 mb-1 flex items-center justify-between px-2">
       <span className="text-micro font-medium text-muted-foreground/80">
@@ -146,63 +131,59 @@ function SectionLabel({
 }
 
 function SidebarContents({
-  props,
+  user,
+  organizations,
+  activeOrganization,
+  activeForm,
+  recentForms = [],
+  unreadNotificationsCount,
   collapsed,
   onNavigate,
 }: {
-  props: AppSidebarProps;
+  user: ShellUser;
+  organizations: ShellOrganization[];
+  activeOrganization: ShellOrganization;
+  activeForm?: ShellActiveForm | null;
+  recentForms?: ShellActiveForm[];
+  unreadNotificationsCount?: number;
   collapsed: boolean;
-  onNavigate: () => void;
+  onNavigate?: () => void;
 }) {
-  const pathname = usePathname();
-  const {
-    activeOrganization,
-    organizations,
-    activeForm,
-    recentForms = [],
-    user,
-  } = props;
-
   const { resolvedTheme, setTheme } = useTheme();
 
   const [expandedFormId, setExpandedFormId] = useState<string | null>(
     activeForm?.id ?? recentForms[0]?.id ?? null,
   );
 
+  const dashboardHref = `/organizations/${activeOrganization.id}/dashboard`;
+  const formsHref = `/organizations/${activeOrganization.id}/forms`;
+  const notificationsHref = `/organizations/${activeOrganization.id}/notifications`;
+
   const mainLinks = [
     {
       label: "Dashboard",
-      href: `/organizations/${activeOrganization.id}/dashboard`,
+      href: dashboardHref,
       icon: LayoutDashboard,
-      active: pathname === "/dashboard",
     },
     {
       label: "Forms",
-      href: `/organizations/${activeOrganization.id}/forms`,
+      href: formsHref,
       icon: FileText,
-      active: pathname === "/forms" || pathname === "/forms/new",
     },
     {
       label: "Notifications",
-      href: `/organizations/${activeOrganization.id}/notifications`,
+      href: notificationsHref,
       icon: Bell,
-      active: pathname === "/notifications",
-      count: props.unreadNotificationsCount,
+      count: unreadNotificationsCount,
     },
-        {
+    {
       label: "Members",
       href: `/organizations/${activeOrganization.id}/members`,
       icon: Users,
-      active: pathname === `/organizations/${activeOrganization.id}/members`,
-    }
+    },
   ];
 
 
-  const formsList =
-    activeForm && !recentForms.some((f) => f.id === activeForm.id)
-      ? [activeForm, ...recentForms]
-      : recentForms;
-    
   return (
     <div className="flex h-full min-h-0 flex-col bg-background px-2.5 py-2.5 text-sidebar-foreground">
       <div
@@ -216,7 +197,7 @@ function SidebarContents({
             <button
               type="button"
               className={cn(
-                "group hover:bg-sidebar-accent flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
+                "group hover:bg-sidebar-accent flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 text-left ",
                 collapsed && "justify-center px-1",
               )}
             >
@@ -303,10 +284,7 @@ function SidebarContents({
         )}
       </div>
 
-      <nav
-        aria-label="Primary navigation"
-        className="min-h-0 flex-1 overflow-y-auto pr-0.5"
-      >
+      <nav className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         <ul className="space-y-0.5">
           {mainLinks.map((item) => (
             <li key={item.href}>
@@ -320,22 +298,21 @@ function SidebarContents({
         </ul>
 
         {!collapsed && (
-          <section aria-label="Your forms">
-            <SectionLabel label="Your forms" collapsed={collapsed} />
-            {formsList.length === 0 ? (
+          <section>
+            <SectionLabel label="Your forms" />
+            {recentForms.length === 0 ? (
               <Link
                 href={`/organizations/${activeOrganization.id}/forms`}
                 onClick={onNavigate}
-                className="flex h-[30px] items-center gap-2 rounded-md px-2 text-dense text-muted-foreground transition-colors hover:bg-sidebar-accent/70 hover:text-foreground"
+                className="flex h-[30px] items-center gap-2 rounded-md px-2 text-dense text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground"
               >
                 <Plus className="size-3.5" strokeWidth={1.75} />
                 <span>Create first form</span>
               </Link>
             ) : (
               <ul className="space-y-0.5">
-                {formsList.map((form) => {
-                  const isExpanded =
-                    expandedFormId === form.id || activeForm?.id === form.id;
+                {recentForms.map((form) => {
+                  const isExpanded = expandedFormId === form.id;
                   const subLinks = [
                     {
                       label: "Builder",
@@ -379,24 +356,18 @@ function SidebarContents({
                       {isExpanded && (
                         <ul className="mt-0.5 ml-2.5 space-y-0.5 border-l border-border/60 pl-2">
                           {subLinks.map((sub) => {
-                            const active =
-                              pathname === sub.href ||
-                              (sub.label === "Responses" &&
-                                pathname.startsWith(`${sub.href}/`));
-                            const SubIcon = sub.icon;
                             return (
                               <li key={sub.href}>
                                 <Link
                                   href={sub.href}
                                   onClick={onNavigate}
-                                  data-active={active}
                                   className={cn(
-                                    "group flex h-7 items-center gap-2 rounded-md px-2 text-dense text-muted-foreground transition-colors duration-fast",
+                                    "group flex h-7 items-center gap-2 rounded-md px-2 text-dense text-muted-foreground",
                                     "hover:bg-sidebar-accent/70 hover:text-foreground"
                                   )}
                                 >
-                                  <SubIcon
-                                    className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground group-data-[active=true]:text-primary"
+                                  <sub.icon
+                                    className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
                                     strokeWidth={1.75}
                                   />
                                   <span className="truncate">{sub.label}</span>
@@ -420,7 +391,6 @@ function SidebarContents({
           href="/status"
           label="System status"
           icon={Activity}
-          active={pathname === "/status"}
           collapsed={collapsed}
           onNavigate={onNavigate}
         />
@@ -428,7 +398,6 @@ function SidebarContents({
           href="/settings"
           label="Settings"
           icon={Settings}
-          active={pathname.startsWith("/settings/")}
           collapsed={collapsed}
           onNavigate={onNavigate}
         />
@@ -439,7 +408,7 @@ function SidebarContents({
               <button
                 type="button"
                 className={cn(
-                  "group hover:bg-sidebar-accent flex h-9 w-full items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-fast ease-snap",
+                  "group hover:bg-sidebar-accent flex h-9 w-full items-center gap-2 rounded-md px-1.5 text-left ",
                   collapsed && "justify-center px-0",
                 )}
               >
@@ -499,8 +468,6 @@ function SidebarContents({
 }
 
 export function AppSidebar(props: AppSidebarProps) {
-  const closeMobile = () => props.onMobileOpenChange(false);
-
   return (
     <>
       <aside
@@ -511,9 +478,13 @@ export function AppSidebar(props: AppSidebarProps) {
         )}
       >
         <SidebarContents
-          props={props}
+          user={props.user}
+          organizations={props.organizations}
+          activeOrganization={props.activeOrganization}
+          activeForm={props.activeForm}
+          recentForms={props.recentForms}
+          unreadNotificationsCount={props.unreadNotificationsCount}
           collapsed={props.collapsed}
-          onNavigate={() => undefined}
         />
       </aside>
 
@@ -525,9 +496,14 @@ export function AppSidebar(props: AppSidebarProps) {
         >
           <SheetTitle className="hidden">Navigation</SheetTitle>
           <SidebarContents
-            props={props}
+            user={props.user}
+            organizations={props.organizations}
+            activeOrganization={props.activeOrganization}
+            activeForm={props.activeForm}
+            recentForms={props.recentForms}
+            unreadNotificationsCount={props.unreadNotificationsCount}
             collapsed={false}
-            onNavigate={closeMobile}
+            onNavigate={() => props.onMobileOpenChange(false)}
           />
         </SheetContent>
       </Sheet>
