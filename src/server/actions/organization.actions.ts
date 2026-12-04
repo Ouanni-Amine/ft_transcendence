@@ -301,3 +301,49 @@ export async function handleChangeMemberRole(
     return { success: false, message: "Internal server error" };
   }
 }
+
+export async function handleLeaveOrganization(
+  organizationId: string,
+): Promise<ActionResult<null>> {
+  try {
+    const userId = await getCurrentUserId();
+    if (!userId) return { success: false, message: "Not authenticated" };
+
+    if (!organizationId) {
+      return { success: false, message: "Invalid organization" };
+    }
+
+    const membership = await prisma.orgMember.findUnique({
+      where: { userId_organizationId: { userId, organizationId } },
+      select: { role: true },
+    });
+    if (!membership) {
+      return {
+        success: false,
+        message: "You are not a member of this organization",
+      };
+    }
+
+    if (membership.role === "ADMIN") {
+      const adminCount = await prisma.orgMember.count({
+        where: { organizationId, role: "ADMIN" },
+      });
+      if (adminCount <= 1) {
+        return {
+          success: false,
+          message:
+            "You are the last admin. Assign another admin before leaving.",
+        };
+      }
+    }
+
+    await prisma.orgMember.delete({
+      where: { userId_organizationId: { userId, organizationId } },
+    });
+
+    return { success: true, data: null };
+  } catch (error) {
+    console.error("handleLeaveOrganization:", error);
+    return { success: false, message: "Internal server error" };
+  }
+}
