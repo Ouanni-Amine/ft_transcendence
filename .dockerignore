@@ -4,7 +4,3 @@ node_modules
 **/.env
 .vscode
 Devops/backup/files
-#to be removed by the team cause, i added them cause of npm build
-
-src/app/(dashboard)/organizations/page.tsx
-src/app/organizations/new/page.tsxDevops/backup/files
