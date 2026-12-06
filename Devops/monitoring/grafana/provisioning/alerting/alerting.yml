@@ -1,0 +1,138 @@
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: my-email
+    receivers:
+      - uid: my-email
+        type: email
+        settings:
+          addresses: ${ALERT_EMAIL}
+
+policies:
+  - orgId: 1
+    receiver: my-email
+
+groups:
+  - orgId: 1
+    name: alerts
+    folder: Transcendence
+    interval: 1m
+    rules:
+
+      - uid: target-down
+        title: TargetDown
+        condition: C
+        for: 1m
+        data:
+          - refId: A
+            relativeTimeRange: { from: 60, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: up }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [1] } } ] }
+
+      - uid: website-down
+        title: WebsiteDown
+        condition: C
+        for: 1m
+        data:
+          - refId: A
+            relativeTimeRange: { from: 60, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'probe_success{job="website"}' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [1] } } ] }
+
+      - uid: nginx-down
+        title: NginxDown
+        condition: C
+        for: 1m
+        data:
+          - refId: A
+            relativeTimeRange: { from: 60, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: nginx_up }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [1] } } ] }
+
+      - uid: postgres-down
+        title: PostgresDown
+        condition: C
+        for: 1m
+        data:
+          - refId: A
+            relativeTimeRange: { from: 60, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: pg_up }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [1] } } ] }
+
+      - uid: website-slow
+        title: WebsiteSlow
+        condition: C
+        for: 5m
+        data:
+          - refId: A
+            relativeTimeRange: { from: 60, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'probe_duration_seconds{job="website"}' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: gt, params: [3] } } ] }
+
+      - uid: certificate-expiring-soon
+        title: CertificateExpiringSoon
+        condition: C
+        for: 10m
+        data:
+          - refId: A
+            relativeTimeRange: { from: 60, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: '(probe_ssl_earliest_cert_expiry{job="website"} - time()) / 86400' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [7] } } ] }
+
+      - uid: host-high-memory
+        title: HostHighMemory
+        condition: C
+        for: 5m
+        data:
+          - refId: A
+            relativeTimeRange: { from: 60, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: '100 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100)' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: gt, params: [90] } } ] }
+
+      - uid: host-disk-almost-full
+        title: HostDiskAlmostFull
+        condition: C
+        for: 10m
+        data:
+          - refId: A
+            relativeTimeRange: { from: 60, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: '100 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} * 100)' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: gt, params: [85] } } ] }
+
+      - uid: container-high-memory
+        title: ContainerHighMemory
+        condition: C
+        for: 5m
+        data:
+          - refId: A
+            relativeTimeRange: { from: 60, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'container_memory_working_set_bytes{name!=""}' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: gt, params: [1073741824] } } ] }
