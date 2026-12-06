@@ -1,4 +1,5 @@
 FROM nginx:1.27-alpine
+ARG DOMAIN_NAME
 RUN apk add --no-cache openssl \
     && mkdir -p /etc/nginx/ssl \
     && openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
