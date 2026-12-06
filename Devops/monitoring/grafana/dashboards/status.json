@@ -11,7 +11,7 @@
       "title": "Website",
       "gridPos": { "x": 0, "y": 0, "w": 6, "h": 6 },
       "datasource": { "uid": "prometheus" },
-      "targets": [ { "refId": "A", "expr": "probe_success{job=\"website\"}" } ],
+      "targets": [ { "refId": "A", "expr": "(time() - max(container_last_seen{name=\"transcendence-nextjs\"})) < bool 60" } ],
       "fieldConfig": { "defaults": { "mappings": [ { "type": "value", "options": {
         "0": { "text": "DOWN", "color": "red" },
         "1": { "text": "UP", "color": "green" } } } ] } },

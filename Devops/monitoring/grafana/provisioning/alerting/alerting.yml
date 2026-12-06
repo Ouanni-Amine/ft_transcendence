@@ -41,11 +41,11 @@ groups:
           - refId: A
             relativeTimeRange: { from: 60, to: 0 }
             datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: 'probe_success{job="website"}' }
+            model: { refId: A, instant: true, expr: 'time() - max(container_last_seen{name="transcendence-nextjs"})' }
           - refId: C
             datasourceUid: __expr__
-            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [1] } } ] }
-
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: gt, params: [60] } } ] }
+      
       - uid: nginx-down
         title: NginxDown
         condition: C
@@ -71,32 +71,6 @@ groups:
           - refId: C
             datasourceUid: __expr__
             model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [1] } } ] }
-
-      - uid: website-slow
-        title: WebsiteSlow
-        condition: C
-        for: 5m
-        data:
-          - refId: A
-            relativeTimeRange: { from: 60, to: 0 }
-            datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: 'probe_duration_seconds{job="website"}' }
-          - refId: C
-            datasourceUid: __expr__
-            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: gt, params: [3] } } ] }
-
-      - uid: certificate-expiring-soon
-        title: CertificateExpiringSoon
-        condition: C
-        for: 10m
-        data:
-          - refId: A
-            relativeTimeRange: { from: 60, to: 0 }
-            datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: '(probe_ssl_earliest_cert_expiry{job="website"} - time()) / 86400' }
-          - refId: C
-            datasourceUid: __expr__
-            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [7] } } ] }
 
       - uid: host-high-memory
         title: HostHighMemory
