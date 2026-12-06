@@ -62,12 +62,14 @@ async function findOrCreateGoogleUser(
 
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
+  const appUrl = process.env.NEXT_PUBLIC_URL;
+
+  const redirectTo = (path: string) =>
+    NextResponse.redirect(new URL(path, appUrl));
 
   const code = url.searchParams.get("code");
 
-  if (!code) {
-    return NextResponse.redirect(new URL("/login", url.origin));
-  }
+  if (!code) return redirectTo("/login");
 
   const state = url.searchParams.get("state");
   const cookieStore = await cookies();
@@ -75,9 +77,8 @@ export async function GET(req: NextRequest) {
 
   cookieStore.delete("oauth_state");
 
-  if (!state || !savedState || state !== savedState) {
-    return NextResponse.redirect(new URL("/login", url.origin));
-  }
+  if (!state || !savedState || state !== savedState)
+    return redirectTo("/login");
 
   try {
     const body = new URLSearchParams({
@@ -96,9 +97,7 @@ export async function GET(req: NextRequest) {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
     });
 
-    if (!response.ok) {
-      return NextResponse.redirect(new URL("/login", url.origin));
-    }
+    if (!response.ok) return redirectTo("/login");
 
     const tokenData = await response.json();
 
@@ -107,21 +106,16 @@ export async function GET(req: NextRequest) {
       { headers: { Authorization: `Bearer ${tokenData.access_token}` } },
     );
 
-    if (!userResponse.ok) {
-      return NextResponse.redirect(new URL("/login", url.origin));
-    }
+    if (!userResponse.ok) return redirectTo("/login");
 
     const profile: GoogleProfile = await userResponse.json();
 
-    if (!profile.sub || !profile.email || !profile.email_verified) {
-      return NextResponse.redirect(new URL("/login", url.origin));
-    }
+    if (!profile.sub || !profile.email || !profile.email_verified)
+      return redirectTo("/login");
 
     const user = await findOrCreateGoogleUser(profile);
 
-    if (!user.success) {
-      return NextResponse.redirect(new URL("/login", url.origin));
-    }
+    if (!user.success) return redirectTo("/login");
 
     const payLoad = {
       userId: user.data.id,
@@ -143,9 +137,9 @@ export async function GET(req: NextRequest) {
       path: "/",
     });
 
-    return NextResponse.redirect(new URL("/organizations", url.origin));
+    return redirectTo("/organizations");
   } catch (error) {
     console.error("handleGoogle:", error);
-    return NextResponse.redirect(new URL("/login", url.origin));
+    return redirectTo("/login");
   }
 }
