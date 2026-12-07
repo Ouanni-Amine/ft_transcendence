@@ -52,6 +52,18 @@
         "0": { "text": "DOWN", "color": "red" },
         "1": { "text": "UP", "color": "green" } } } ] } },
       "options": { "colorMode": "background", "graphMode": "none" }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Backup",
+      "gridPos": { "x": 0, "y": 6, "w": 6, "h": 6 },
+      "datasource": { "uid": "prometheus" },
+      "targets": [ { "refId": "A", "expr": "((time() - max(container_last_seen{name=\"transcendence-backup\"})) < bool 60) or on() vector(0)" } ],
+      "fieldConfig": { "defaults": { "mappings": [ { "type": "value", "options": {
+        "0": { "text": "DOWN", "color": "red" },
+        "1": { "text": "UP", "color": "green" } } } ] } },
+      "options": { "colorMode": "background", "graphMode": "none" }
     }
   ]
 }

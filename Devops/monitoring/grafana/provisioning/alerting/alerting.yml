@@ -59,6 +59,21 @@ groups:
             datasourceUid: __expr__
             model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [1] } } ] }
 
+      - uid: backup-down
+        title: BackupDown
+        condition: C
+        for: 1m
+        annotations:
+          summary: The backup container (transcendence-backup) is down, so no new database backups are being made.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 60, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: '((time() - max(container_last_seen{name="transcendence-backup"})) < bool 60) or on() vector(0)' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [1] } } ] }
+
       - uid: postgres-down
         title: PostgresDown
         condition: C
