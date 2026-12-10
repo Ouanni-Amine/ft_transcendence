@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,9 +44,19 @@ export function QuestionTypeSelector({
   setOpen: (val: boolean) => void;
   onSelect: (type: QuestionType) => void;
 }) {
+  const picked = useRef<QuestionType | null>(null);
+
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        onCloseAutoFocus={(e) => {
+          if (!picked.current) return;
+          e.preventDefault();
+          onSelect(picked.current);
+          picked.current = null;
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Add a question</DialogTitle>
           <DialogDescription>
@@ -59,7 +70,7 @@ export function QuestionTypeSelector({
             return (
               <Button
                 onClick={() => {
-                  onSelect(type);
+                  picked.current = type;
                   setOpen(false);
                 }}
                 key={type}
