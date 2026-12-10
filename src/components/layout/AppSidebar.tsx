@@ -388,13 +388,6 @@ function SidebarContents({
 
       <div className="mt-auto space-y-0.5 pt-2">
         <NavItem
-          href="/status"
-          label="System status"
-          icon={Activity}
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-        />
-        <NavItem
           href="/settings"
           label="Settings"
           icon={Settings}

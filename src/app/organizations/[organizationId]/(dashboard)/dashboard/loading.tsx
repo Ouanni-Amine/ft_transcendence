@@ -1,9 +1,9 @@
-import React from 'react'
+import { Spinner } from "@/components/ui/spinner";
 
-const loading = () => {
+export default function DashboardLoading() {
   return (
-    <div>loading</div>
-  )
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <Spinner className="size-6" />
+    </div>
+  );
 }
-
-export default loading

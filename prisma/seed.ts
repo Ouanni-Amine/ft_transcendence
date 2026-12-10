@@ -1,20 +1,29 @@
-// Demo data for local development.
-// This seed replaces data for the demo organization only. Run it after
-// `npx prisma migrate reset`, or against a database whose schema already
-// matches prisma/schema.prisma.
+// Demo data for local development. This seed only replaces the demo
+// organization and its related data.
 
 import "dotenv/config";
+import { createHash } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import type { FormStatus, QuestionType } from "../src/generated/prisma/enums";
+import type {
+  FormStatus,
+  NotificationType,
+  QuestionType,
+} from "../src/generated/prisma/enums";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
 });
 
-// These IDs match the temporary dashboard layout and analytics test script.
 const ORGANIZATION_ID = "seed-analytics-org";
 const ADMIN_ID = "demo-user";
+
+type SeedUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: "ADMIN" | "EDITOR";
+};
 
 type SeedQuestion = {
   type: QuestionType;
@@ -30,6 +39,33 @@ type SeedForm = {
   submissions: number;
   questions: SeedQuestion[];
 };
+
+const users: SeedUser[] = [
+  {
+    id: ADMIN_ID,
+    name: "Ahmed Errami",
+    email: "ahmed@transcendence.local",
+    role: "ADMIN",
+  },
+  {
+    id: "demo-sara",
+    name: "Sara Bennani",
+    email: "sara@transcendence.local",
+    role: "EDITOR",
+  },
+  {
+    id: "demo-youssef",
+    name: "Youssef Alami",
+    email: "youssef@transcendence.local",
+    role: "EDITOR",
+  },
+  {
+    id: "demo-imane",
+    name: "Imane Tazi",
+    email: "imane@transcendence.local",
+    role: "EDITOR",
+  },
+];
 
 const forms: SeedForm[] = [
   {
@@ -215,10 +251,9 @@ function submissionDate(formIndex: number, submissionIndex: number, now: Date) {
 function answerFor(
   question: {
     type: QuestionType;
-    label: string;
     options: { label: string }[];
   },
-  index: number
+  index: number,
 ) {
   const person = people[index % people.length];
   const optionLabels = question.options.map((option) => option.label);
@@ -238,18 +273,55 @@ function answerFor(
     case "RADIO":
       return { value: optionLabels[index % optionLabels.length] };
     case "CHECKBOX":
-      return { valueJson: optionLabels.filter((_, position) => (position + index) % 2 === 0) };
+      return {
+        valueJson: optionLabels.filter((_, position) => (position + index) % 2 === 0),
+      };
   }
 }
 
-async function createDemoUsers() {
-  const users = [
-    { id: ADMIN_ID, name: "Ahmed Errami", email: "ahmed@transcendence.local", role: "ADMIN" as const },
-    { id: "demo-sara", name: "Sara Bennani", email: "sara@transcendence.local", role: "EDITOR" as const },
-    { id: "demo-youssef", name: "Youssef Alami", email: "youssef@transcendence.local", role: "EDITOR" as const },
-    { id: "demo-imane", name: "Imane Tazi", email: "imane@transcendence.local", role: "EDITOR" as const },
-  ];
+async function clearDemoOrganization() {
+  await prisma.$transaction(async (tx) => {
+    const formsInOrganization = await tx.form.findMany({
+      where: { organizationId: ORGANIZATION_ID },
+      select: { id: true },
+    });
+    const formIds = formsInOrganization.map((form) => form.id);
 
+    if (formIds.length > 0) {
+      const questions = await tx.question.findMany({
+        where: { formId: { in: formIds } },
+        select: { id: true },
+      });
+      const submissions = await tx.submission.findMany({
+        where: { formId: { in: formIds } },
+        select: { id: true },
+      });
+      const questionIds = questions.map((question) => question.id);
+      const submissionIds = submissions.map((submission) => submission.id);
+
+      await tx.answer.deleteMany({
+        where: {
+          OR: [
+            { questionId: { in: questionIds } },
+            { submissionId: { in: submissionIds } },
+          ],
+        },
+      });
+      await tx.submission.deleteMany({ where: { formId: { in: formIds } } });
+      await tx.question.deleteMany({ where: { formId: { in: formIds } } });
+      await tx.form.deleteMany({ where: { id: { in: formIds } } });
+    }
+
+    await tx.notification.deleteMany({ where: { organizationId: ORGANIZATION_ID } });
+    await tx.organizationInvitation.deleteMany({
+      where: { organizationId: ORGANIZATION_ID },
+    });
+    await tx.orgMember.deleteMany({ where: { organizationId: ORGANIZATION_ID } });
+    await tx.organization.deleteMany({ where: { id: ORGANIZATION_ID } });
+  });
+}
+
+async function createDemoUsers() {
   for (const user of users) {
     await prisma.user.upsert({
       where: { id: user.id },
@@ -257,34 +329,85 @@ async function createDemoUsers() {
       create: { id: user.id, name: user.name, email: user.email },
     });
   }
-
-  return users;
 }
 
-async function main() {
-  const now = new Date();
-  const users = await createDemoUsers();
-
-  // Re-running the seed replaces only this demo organization and its cascade-owned data.
-  const existingOrganization = await prisma.organization.findUnique({
-    where: { id: ORGANIZATION_ID },
-    select: { id: true },
-  });
-
-  if (existingOrganization) {
-    await prisma.organization.delete({ where: { id: ORGANIZATION_ID } });
-  }
-
+async function createDemoOrganization() {
   await prisma.organization.create({
     data: {
       id: ORGANIZATION_ID,
       name: "Transcendence Studio",
-      description: "Demo organization for analytics development.",
+      description: "Demo organization for analytics and UI development.",
       members: {
         create: users.map((user) => ({ userId: user.id, role: user.role })),
       },
     },
   });
+}
+
+async function createDemoInvitation(now: Date) {
+  const tokenHash = createHash("sha256")
+    .update("transcendence-demo-invitation")
+    .digest("hex");
+
+  await prisma.organizationInvitation.create({
+    data: {
+      organizationId: ORGANIZATION_ID,
+      email: "new-member@transcendence.local",
+      tokenHash,
+      role: "EDITOR",
+      status: "PENDING",
+      invitedById: ADMIN_ID,
+      expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
+    },
+  });
+}
+
+async function createDemoNotifications() {
+  const notifications: {
+    userId: string;
+    organizationId: string;
+    type: NotificationType;
+    title: string;
+    message: string;
+    href?: string;
+    isRead?: boolean;
+  }[] = [
+    {
+      userId: ADMIN_ID,
+      organizationId: ORGANIZATION_ID,
+      type: "SUBMISSION_RECEIVED",
+      title: "New submission received",
+      message: "A response was submitted to Event Registration.",
+      href: `/organizations/${ORGANIZATION_ID}/forms/event-registration/submissions`,
+    },
+    {
+      userId: "demo-sara",
+      organizationId: ORGANIZATION_ID,
+      type: "MEMBER_ROLE_CHANGED",
+      title: "Your role was updated",
+      message: "Your role in Transcendence Studio is now Editor.",
+      isRead: true,
+    },
+    {
+      userId: "demo-youssef",
+      organizationId: ORGANIZATION_ID,
+      type: "ORGANIZATION_UPDATED",
+      title: "Organization updated",
+      message: "Transcendence Studio settings were updated.",
+      href: `/organizations/${ORGANIZATION_ID}/settings`,
+    },
+  ];
+
+  await prisma.notification.createMany({ data: notifications });
+}
+
+async function main() {
+  const now = new Date();
+
+  await clearDemoOrganization();
+  await createDemoUsers();
+  await createDemoOrganization();
+  await createDemoInvitation(now);
 
   for (const [formIndex, form] of forms.entries()) {
     const createdForm = await prisma.form.create({
@@ -297,7 +420,8 @@ async function main() {
         createdById: ADMIN_ID,
         questions: {
           create: form.questions.map((question, position) => ({
-            ...question,
+            type: question.type,
+            label: question.label,
             required: question.required ?? false,
             position,
             options: question.options
@@ -319,36 +443,42 @@ async function main() {
       },
     });
 
-    const submissions = Array.from({ length: form.submissions }, (_, submissionIndex) => {
-      const submissionId = `seed-${form.id}-${submissionIndex}`;
-      const answers = createdForm.questions
-        .filter((question, questionIndex) => question.required || (submissionIndex + questionIndex) % 3 !== 0)
-        .map((question, questionIndex) => ({
-          id: `seed-answer-${form.id}-${submissionIndex}-${questionIndex}`,
-          submissionId,
-          questionId: question.id,
-          ...answerFor(question, submissionIndex + questionIndex),
-        }));
+    const seededSubmissions = Array.from(
+      { length: form.submissions },
+      (_, submissionIndex) => {
+        const submissionId = `seed-${form.id}-${submissionIndex}`;
+        const answers = createdForm.questions
+          .filter(
+            (question, questionIndex) =>
+              question.required || (submissionIndex + questionIndex) % 3 !== 0,
+          )
+          .map((question, questionIndex) => ({
+            id: `seed-answer-${form.id}-${submissionIndex}-${questionIndex}`,
+            submissionId,
+            questionId: question.id,
+            ...answerFor(question, submissionIndex + questionIndex),
+          }));
 
-      return {
-        id: submissionId,
-        formId: createdForm.id,
-        submittedAt: submissionDate(formIndex, submissionIndex, now),
-        answers,
-      };
-    });
+        return {
+          id: submissionId,
+          formId: createdForm.id,
+          submittedAt: submissionDate(formIndex, submissionIndex, now),
+          answers,
+        };
+      },
+    );
 
-    if (submissions.length > 0) {
+    if (seededSubmissions.length > 0) {
       await prisma.submission.createMany({
-        data: submissions.map((submission) => ({
-          id: submission.id,
-          formId: submission.formId,
-          submittedAt: submission.submittedAt,
+        data: seededSubmissions.map(({ id, formId, submittedAt }) => ({
+          id,
+          formId,
+          submittedAt,
         })),
       });
 
       await prisma.answer.createMany({
-        data: submissions.flatMap((submission) => submission.answers),
+        data: seededSubmissions.flatMap((submission) => submission.answers),
       });
     }
 
@@ -360,15 +490,18 @@ async function main() {
       },
     });
 
-    console.log(`✓ ${form.title}: ${form.submissions} submissions`);
+    console.log(`Seeded ${form.title}: ${form.submissions} submissions`);
   }
 
-  console.log(`\nSeeded ${forms.length} forms for ${ORGANIZATION_ID}.`);
+  await createDemoNotifications();
+  console.log(`Seeded ${forms.length} forms for ${ORGANIZATION_ID}.`);
 }
 
 main()
   .catch((error) => {
-    console.error(error);
-    process.exit(1);
+    console.error("Seed failed:", error);
+    process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

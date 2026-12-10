@@ -1,9 +1,5 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
-const navItems = [
-  { label: "Features", href: "#features" },
-  { label: "Status", href: "/status" },
-];
 
 async function Header() {
   const user = await getCurrentUser();
@@ -20,15 +16,12 @@ async function Header() {
 
         <div className="flex items-center gap-6">
           <nav className="hidden items-center gap-5 md:flex">
-            {navItems.map((item) => (
               <Link
-                key={item.href}
-                href={item.href}
+                href="#features"
                 className="text-dense text-muted-foreground hover:text-foreground"
               >
-                {item.label}
+                Features
               </Link>
-            ))}
           </nav>
 
           <div className="flex items-center gap-4">
