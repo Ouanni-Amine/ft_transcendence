@@ -486,7 +486,6 @@ async function main() {
       data: {
         formId: createdForm.id,
         visits: form.submissions * 3 + 40,
-        completed: form.submissions,
       },
     });
 
