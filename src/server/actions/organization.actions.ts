@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { organizationSchema } from "@/schemas/organization.schema";
 import type { OrganizationInput } from "@/schemas/organization.schema";
-import { getCurrentUserId } from "@/lib/auth";
+import { getCurrentUser, getCurrentUserId } from "@/lib/auth";
 import { requireAdmin } from "@/lib/permissions";
 import type { OrganizationRole } from "@/generated/prisma/enums";
 
@@ -373,8 +373,9 @@ export async function handleLeaveOrganization(
   organizationId: string,
 ): Promise<ActionResult<null>> {
   try {
-    const userId = await getCurrentUserId();
-    if (!userId) return { success: false, message: "Not authenticated" };
+    const user = await getCurrentUser();
+    if (!user) return { success: false, message: "Not authenticated" };
+    const userId = user.userId;
 
     if (!organizationId) {
       return { success: false, message: "Invalid organization" };
@@ -418,6 +419,24 @@ export async function handleLeaveOrganization(
     });
 
     if (!result.success) return { success: false, message: result.message };
+
+    try {
+      const recipientUserIds = await getRecipientUserIds(
+        organizationId,
+        userId,
+      );
+
+      await Notify({
+        type: "MEMBER_REMOVED",
+        organizationId,
+        recipientUserIds,
+        title: "Member left",
+        message: `${user.username ?? user.email} left the organization.`,
+        href: `/organizations/${organizationId}/members`,
+      });
+    } catch (error) {
+      console.error("Could not create member left notification:", error);
+    }
 
     return { success: true, data: null };
   } catch (error) {

@@ -152,19 +152,6 @@ export async function handleInviteMember(
       return { success: false, message: "Failed to send invitation email" };
     }
 
-    try {
-      await Notify({
-        type: "ORGANIZATION_INVITED",
-        organizationId,
-        recipientUserIds: [inviteCheck.data.userId],
-        title: "Organization invitation",
-        message: `${user.username ?? user.email} invited you to join ${organization.name}.`,
-        href: `/invitations/${token}`,
-      });
-    } catch (error) {
-      console.error("Could not create invitation notification:", error);
-    }
-
     return { success: true, data: null };
   } catch (error) {
     console.error("handleInviteMember:", error);
