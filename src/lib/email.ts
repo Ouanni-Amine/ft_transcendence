@@ -79,3 +79,27 @@ export async function sendVerificationEmail({
   `,
   });
 }
+
+export async function sendDataExportEmail(to: string) {
+  return sendEmail({
+    to,
+    subject: "Your data export",
+    html: `
+    <p>Hello,</p>
+    <p>You just downloaded a copy of your personal data.</p>
+    <p>If this was not you, contact us at amineouanni@gmail.com.</p>
+  `,
+  });
+}
+
+export async function sendAccountDeletedEmail(to: string) {
+  return sendEmail({
+    to,
+    subject: "Your account was deleted",
+    html: `
+    <p>Hello,</p>
+    <p>Your account and personal data have been deleted. However, copies of your personal data may remain in our backups for up to 10 days, after which they will be permanently deleted.</p>
+    <p>If this was not you, contact us at amineouanni@gmail.com.</p>
+  `,
+  });
+}
