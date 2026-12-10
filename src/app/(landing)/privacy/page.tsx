@@ -23,7 +23,7 @@ export default function page() {
             Privacy Policy
           </h1>
           <p className="font-mono text-micro text-muted-foreground/80">
-            Last updated: October 23, 2026
+            Last updated: December 10, 2026
           </p>
         </div>
 
@@ -304,7 +304,7 @@ export default function page() {
                 <tbody className="divide-y divide-border/40">
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Account data</td>
-                    <td className="py-3 align-top">Until you delete your account</td>
+                    <td className="py-3 align-top">Deleted from active systems when your account deletion is processed. Copies may remain in backups for up to 10 days.</td>
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Sessions</td>
@@ -336,7 +336,7 @@ export default function page() {
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Backups</td>
-                    <td className="py-3 align-top">30 days. Data you delete may remain in backups until they expire</td>
+                    <td className="py-3 align-top">Backups are retained for 7 days. Deleted personal data may remain in a backup until it expires, up to 10 days.</td>
                   </tr>
                 </tbody>
               </table>
@@ -388,7 +388,7 @@ export default function page() {
               What happens when you delete your account
             </h3>
             <ul className="list-disc space-y-2 pl-5 leading-relaxed">
-              <li>Your profile, sessions, friendships, notifications and memberships are deleted.</li>
+              <li>Your account data, sessions, friendships, notifications and memberships are deleted from active systems when account deletion is processed. We email you afterward to report that deletion; no email confirmation is required. Copies may remain in backups for up to 10 days.</li>
               <li>
                 Organizations where you are the only member are deleted, together with their
                 forms, responses and files.
