@@ -93,11 +93,11 @@ npm run dev                        # http://localhost:3000
 
 ### How AI was used
 
-We used AI assistants (Claude) as a helper, not as an author. Every change was read, tested and understood by the team member who owns that part.
+We used AI assistants (Claude) as a helper, not as an author.
 
 - **Explaining and learning**: understanding Next.js App Router concepts, Prisma relations, Docker networking and Prometheus queries.
 - **Debugging**: reading error messages (for example React hydration errors and dev-server issues) and suggesting where to look.
-- **Testing and review**: walking through the app in a browser to find bugs, console errors and edge cases, then listing them for us to fix.
+- **Review**: reviewing our code and changes to point out bugs and edge cases, which we then fixed ourselves.
 - **Documentation**: drafting this README and the project overview from our code and notes, then checked by the team.
 
 ## Team Information
