@@ -14,10 +14,7 @@ import {
   MembershipResult,
   GetMembersData,
 } from "@/types/organization.types";
-import {
-  getRecipientUserIds,
-  Notify,
-} from "../services/notification.service";
+import { getRecipientUserIds, Notify } from "../services/notification.service";
 
 export async function handleCreateOrganization(
   input: OrganizationInput,
@@ -93,7 +90,10 @@ export async function handleUpdateOrganization(
         href: `/organizations/${organizationId}/dashboard`,
       });
     } catch (error) {
-      console.error("Could not create organization update notifications:", error);
+      console.error(
+        "Could not create organization update notifications:",
+        error,
+      );
     }
 
     return {
@@ -231,28 +231,43 @@ export async function handleRemoveMember(
     const access = await requireAdmin(organizationId);
     if (!access.success) return { success: false, message: access.message };
 
-    const target = await prisma.orgMember.findUnique({
-      where: {
-        userId_organizationId: { userId: memberUserId, organizationId },
-      },
-      select: { role: true, user: { select: { name: true } } },
-    });
-    if (!target) return { success: false, message: "Member not found" };
-
-    if (target.role === "ADMIN") {
-      const adminCount = await prisma.orgMember.count({
-        where: { organizationId, role: "ADMIN" },
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.organization.update({
+        where: { id: organizationId },
+        data: { updatedAt: new Date() },
       });
-      if (adminCount <= 1) {
-        return { success: false, message: "Cannot remove the last admin" };
-      }
-    }
 
-    await prisma.orgMember.delete({
-      where: {
-        userId_organizationId: { userId: memberUserId, organizationId },
-      },
+      const target = await tx.orgMember.findUnique({
+        where: {
+          userId_organizationId: { userId: memberUserId, organizationId },
+        },
+        select: { role: true, user: { select: { name: true } } },
+      });
+      if (!target)
+        return { success: false as const, message: "Member not found" };
+
+      if (target.role === "ADMIN") {
+        const adminCount = await tx.orgMember.count({
+          where: { organizationId, role: "ADMIN" },
+        });
+        if (adminCount <= 1) {
+          return {
+            success: false as const,
+            message: "Cannot remove the last admin",
+          };
+        }
+      }
+
+      await tx.orgMember.delete({
+        where: {
+          userId_organizationId: { userId: memberUserId, organizationId },
+        },
+      });
+
+      return { success: true as const, removedUserName: target.user.name };
     });
+
+    if (!result.success) return { success: false, message: result.message };
 
     try {
       const recipientUserIds = await getRecipientUserIds(
@@ -264,7 +279,7 @@ export async function handleRemoveMember(
         organizationId,
         recipientUserIds,
         title: "Member removed",
-        message: `${target.user.name} was removed from the organization.`,
+        message: `${result.removedUserName} was removed from the organization.`,
         href: `/organizations/${organizationId}/members`,
       });
     } catch (error) {
@@ -291,32 +306,47 @@ export async function handleChangeMemberRole(
       return { success: false, message: "Invalid role" };
     }
 
-    const target = await prisma.orgMember.findUnique({
-      where: {
-        userId_organizationId: { userId: memberUserId, organizationId },
-      },
-      select: {
-        role: true,
-        user: { select: { email: true } },
-      },
-    });
-    if (!target) return { success: false, message: "Member not found" };
-
-    if (target.role === "ADMIN" && role === "EDITOR") {
-      const adminCount = await prisma.orgMember.count({
-        where: { organizationId, role: "ADMIN" },
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.organization.update({
+        where: { id: organizationId },
+        data: { updatedAt: new Date() },
       });
-      if (adminCount <= 1) {
-        return { success: false, message: "Cannot demote the last admin" };
-      }
-    }
 
-    await prisma.orgMember.update({
-      where: {
-        userId_organizationId: { userId: memberUserId, organizationId },
-      },
-      data: { role },
+      const target = await tx.orgMember.findUnique({
+        where: {
+          userId_organizationId: { userId: memberUserId, organizationId },
+        },
+        select: {
+          role: true,
+          user: { select: { email: true } },
+        },
+      });
+      if (!target)
+        return { success: false as const, message: "Member not found" };
+
+      if (target.role === "ADMIN" && role === "EDITOR") {
+        const adminCount = await tx.orgMember.count({
+          where: { organizationId, role: "ADMIN" },
+        });
+        if (adminCount <= 1) {
+          return {
+            success: false as const,
+            message: "Cannot demote the last admin",
+          };
+        }
+      }
+
+      await tx.orgMember.update({
+        where: {
+          userId_organizationId: { userId: memberUserId, organizationId },
+        },
+        data: { role },
+      });
+
+      return { success: true as const, email: target.user.email };
     });
+
+    if (!result.success) return { success: false, message: result.message };
 
     await Notify({
       type: "MEMBER_ROLE_CHANGED",
@@ -326,7 +356,7 @@ export async function handleChangeMemberRole(
       message: `Your role is now ${role === "ADMIN" ? "Admin" : "Editor"}.`,
       href: `/organizations/${organizationId}/members`,
       email: {
-        to: target.user.email,
+        to: result.email,
         subject: "Your organization role was updated",
         html: `<p>Your role is now ${role === "ADMIN" ? "Admin" : "Editor"}.</p>`,
       },
@@ -350,33 +380,44 @@ export async function handleLeaveOrganization(
       return { success: false, message: "Invalid organization" };
     }
 
-    const membership = await prisma.orgMember.findUnique({
-      where: { userId_organizationId: { userId, organizationId } },
-      select: { role: true },
-    });
-    if (!membership) {
-      return {
-        success: false,
-        message: "You are not a member of this organization",
-      };
-    }
-
-    if (membership.role === "ADMIN") {
-      const adminCount = await prisma.orgMember.count({
-        where: { organizationId, role: "ADMIN" },
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.organization.update({
+        where: { id: organizationId },
+        data: { updatedAt: new Date() },
       });
-      if (adminCount <= 1) {
+
+      const membership = await tx.orgMember.findUnique({
+        where: { userId_organizationId: { userId, organizationId } },
+        select: { role: true },
+      });
+      if (!membership) {
         return {
-          success: false,
-          message:
-            "You are the last admin. Assign another admin before leaving.",
+          success: false as const,
+          message: "You are not a member of this organization",
         };
       }
-    }
 
-    await prisma.orgMember.delete({
-      where: { userId_organizationId: { userId, organizationId } },
+      if (membership.role === "ADMIN") {
+        const adminCount = await tx.orgMember.count({
+          where: { organizationId, role: "ADMIN" },
+        });
+        if (adminCount <= 1) {
+          return {
+            success: false as const,
+            message:
+              "You are the last admin. Assign another admin before leaving.",
+          };
+        }
+      }
+
+      await tx.orgMember.delete({
+        where: { userId_organizationId: { userId, organizationId } },
+      });
+
+      return { success: true as const, data: null };
     });
+
+    if (!result.success) return { success: false, message: result.message };
 
     return { success: true, data: null };
   } catch (error) {
