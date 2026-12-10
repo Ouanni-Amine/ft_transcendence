@@ -16,7 +16,7 @@ Forms live inside an organization. Members see the organization's forms and resp
 - **Notifications**: members are notified when forms are created, updated or deleted, and when submissions arrive or are deleted.
 - **Analytics**: a dashboard with a responses chart, metric cards, top forms and the latest submissions, for the last 7, 30 or 90 days or a custom range. It refreshes live when a new response arrives.
 - **Data export and import**: export all or selected responses as CSV or JSON, and export a form as JSON or import one.
-- **Account and privacy**: sign in with email and password or with Google, change your name, download your data, and delete your account after confirming by email.
+- **Account and privacy**: sign in with email and password or with Google, change your name, download your data, and delete your account after typing your email to confirm.
 - **Monitoring**: Prometheus and Grafana dashboards with alerts, served at `/status`.
 
 ## Instructions
@@ -67,7 +67,8 @@ To stop everything: `docker compose down` (add `-v` to also delete the database 
 ```bash
 npm install
 cp Devops/.env.example .env        # point DATABASE_URL at a running PostgreSQL
-npx prisma migrate deploy          # create the tables
+npx prisma generate                # create the Prisma client code
+npx prisma db push                 # create the tables (same command as Docker)
 npx prisma db seed                 # optional demo data
 npm run dev                        # http://localhost:3000
 ```
@@ -193,7 +194,7 @@ Questions are soft-deleted, so answers given before a question was removed stay 
 | Google sign-in | OAuth 2.0 login with a Google account | aidouahm |
 | Organizations | Create organizations, invite members by email, accept or reject invitations, change roles | aidouahm |
 | Roles and permissions | Admin and Editor roles, admin-only actions checked on the server | aidouahm |
-| Account settings | Change name, download personal data, delete account with email confirmation | aidouahm, aouanni |
+| Account settings | Change name, download personal data as JSON, delete account after typing your email to confirm | aidouahm, aouanni |
 | Landing page and layout | Landing page, app shell, sidebar, light and dark themes | aherrami |
 | Privacy Policy and Terms | Accessible legal pages linked from the landing page | aherrami |
 | Analytics dashboard | Responses chart, metric cards, top forms, latest submissions, date ranges, live refresh | aherrami |
@@ -239,7 +240,7 @@ Major modules are worth 2 points and minor modules 1 point.
 - **OAuth 2.0 (Minor)**: Sign in with Google using the authorization-code flow. Google accounts are linked to users through the `Account` table.
 - **Analytics dashboard (Major)**: a responses-over-time chart, metric cards, top forms and the latest submissions, filtered by form and date range (7, 30, 90 days or custom). It refreshes live through server-sent events when a response arrives, and its data can be exported as CSV.
 - **Data export and import (Minor)**: export all or selected responses as CSV or JSON, export a form's structure as JSON, and import a form from JSON validated with Zod.
-- **GDPR (Minor)**: users can download a readable copy of their data and delete their account and personal data after confirming by email. Confirmation emails are sent for these data operations.
+- **GDPR (Minor)**: users can download a readable copy of their data (JSON) and delete their account and personal data after typing their email to confirm. A confirmation email is sent after each of these data operations.
 - **Prometheus and Grafana (Major)**: Prometheus scrapes the host (node-exporter), containers (cAdvisor), PostgreSQL and Nginx. Grafana shows dashboards, and alert rules send emails when something fails.
 - **Health check and status page (Minor)**: every core container has a Docker health check, alerts fire when the site, Nginx, PostgreSQL or backups are down, and the Grafana status dashboards are served at `/status`.
 
@@ -257,7 +258,7 @@ Major modules are worth 2 points and minor modules 1 point.
 - Implemented sign up, log in, JWT sessions and route protection in middleware.
 - Built organizations, invitations with hashed expiring tokens, member management and role changes.
 - Added Google sign-in with OAuth 2.0.
-- Built account settings, email verification and account deletion with email confirmation.
+- Built account settings, email verification and account deletion (confirmed by typing your email).
 - **Challenges**: making sure permission checks happen on the server for every action, solved with shared permission helpers.
 
 ### aherrami: Dashboard, notifications and interface
