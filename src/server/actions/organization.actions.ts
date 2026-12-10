@@ -14,7 +14,10 @@ import {
   MembershipResult,
   GetMembersData,
 } from "@/types/organization.types";
-import { Notify } from "../services/notification.service";
+import {
+  getRecipientUserIds,
+  Notify,
+} from "../services/notification.service";
 
 export async function handleCreateOrganization(
   input: OrganizationInput,
@@ -75,6 +78,23 @@ export async function handleUpdateOrganization(
       },
       select: { id: true, name: true, description: true },
     });
+
+    try {
+      const recipientUserIds = await getRecipientUserIds(
+        organizationId,
+        access.data.userId,
+      );
+      await Notify({
+        type: "ORGANIZATION_UPDATED",
+        organizationId,
+        recipientUserIds,
+        title: "Organization updated",
+        message: "The organization details were updated.",
+        href: `/organizations/${organizationId}/dashboard`,
+      });
+    } catch (error) {
+      console.error("Could not create organization update notifications:", error);
+    }
 
     return {
       success: true,
@@ -215,7 +235,7 @@ export async function handleRemoveMember(
       where: {
         userId_organizationId: { userId: memberUserId, organizationId },
       },
-      select: { role: true },
+      select: { role: true, user: { select: { name: true } } },
     });
     if (!target) return { success: false, message: "Member not found" };
 
@@ -233,6 +253,23 @@ export async function handleRemoveMember(
         userId_organizationId: { userId: memberUserId, organizationId },
       },
     });
+
+    try {
+      const recipientUserIds = await getRecipientUserIds(
+        organizationId,
+        access.data.userId,
+      );
+      await Notify({
+        type: "MEMBER_REMOVED",
+        organizationId,
+        recipientUserIds,
+        title: "Member removed",
+        message: `${target.user.name} was removed from the organization.`,
+        href: `/organizations/${organizationId}/members`,
+      });
+    } catch (error) {
+      console.error("Could not create member removal notifications:", error);
+    }
 
     return { success: true, data: null };
   } catch (error) {

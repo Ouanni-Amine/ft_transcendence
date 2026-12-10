@@ -56,6 +56,8 @@ enum NotificationType {
   FORM_UPDATED
   FORM_DELETED
   MEMBER_ROLE_CHANGED
+  MEMBER_REMOVED
+  ORGANIZATION_UPDATED
 }
 
 // ---------------------------------------------------------------------------
