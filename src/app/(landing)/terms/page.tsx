@@ -82,8 +82,8 @@ export default function page() {
               </li>
               <li>
                 <strong className="font-medium text-foreground">Authentication:</strong> You can
-                sign in with email and password or with your 42 account. Your use of 42 is also
-                covered by 42&apos;s own terms.
+                sign in with email and password or with your Google account. Your use of Google is also
+                covered by Google&apos;s own terms.
               </li>
             </ul>
           </section>

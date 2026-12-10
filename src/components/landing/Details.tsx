@@ -12,7 +12,7 @@ const details: DetailItem[] = [
   {
     title: "Sign in securely",
     description:
-      "Use email and password or 42. Passwords are securely hashed, and connections use HTTPS.",
+      "Use email and password or Google. Passwords are securely hashed, and connections use HTTPS.",
   },
   {
     title: "Stay in control",

@@ -91,9 +91,9 @@ export default function page() {
                     <td className="py-3 align-top">Registered users</td>
                   </tr>
                   <tr>
-                    <td className="py-3 pr-4 align-top font-medium text-foreground">Sign in with 42</td>
-                    <td className="py-3 pr-4 align-top">Your 42 account identifier, name and email address. We never see your 42 password</td>
-                    <td className="py-3 align-top">Users who sign in with 42</td>
+                    <td className="py-3 pr-4 align-top font-medium text-foreground">Google sign-in</td>
+                    <td className="py-3 pr-4 align-top">Your Google account identifier, name and email address. We never see your Google password</td>
+                    <td className="py-3 align-top">Users who sign in with Google</td>
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Organizations</td>
@@ -209,7 +209,7 @@ export default function page() {
                 and email delivery (our secure SMTP provider). They process data only to provide those services.
               </li>
               <li>
-                42, only for the sign-in flow if you choose "Sign in with 42".
+                Google, only for the sign-in flow if you choose "Sign in with Google".
               </li>
               <li>
                 Authorities, if we are legally required to disclose data.
@@ -276,7 +276,7 @@ export default function page() {
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Sign-in security cookie</td>
-                    <td className="py-3 pr-4 align-top">Protects the "Sign in with 42" flow against forgery</td>
+                    <td className="py-3 pr-4 align-top">Protects the Google sign-in flow against forgery</td>
                     <td className="py-3 align-top">A few minutes</td>
                   </tr>
                   <tr>
