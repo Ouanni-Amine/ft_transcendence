@@ -304,6 +304,13 @@ export const getFormById = async (
 
 export const updateFormInsight = async (formId: string) => {
   try {
+    const form = await prisma.form.findFirst({
+      where: { id: formId, status: "PUBLISHED" },
+      select: { id: true },
+    });
+
+    if (!form || (await isRateLimited(`insight-${formId}`))) return;
+
     await prisma.insights.upsert({
       where: {
         formId: formId,
