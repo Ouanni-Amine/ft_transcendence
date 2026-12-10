@@ -3,6 +3,7 @@
 
 import "dotenv/config";
 import { createHash } from "node:crypto";
+import bcrypt from "bcrypt";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import type {
@@ -17,6 +18,7 @@ const prisma = new PrismaClient({
 
 const ORGANIZATION_ID = "seed-analytics-org";
 const ADMIN_ID = "demo-user";
+const DEMO_PASSWORD = "Transcendence123!";
 
 type SeedUser = {
   id: string;
@@ -322,11 +324,24 @@ async function clearDemoOrganization() {
 }
 
 async function createDemoUsers() {
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
+
   for (const user of users) {
     await prisma.user.upsert({
       where: { id: user.id },
-      update: { name: user.name, email: user.email },
-      create: { id: user.id, name: user.name, email: user.email },
+      update: {
+        name: user.name,
+        email: user.email,
+        passwordHash,
+        emailVerifiedAt: new Date(),
+      },
+      create: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        passwordHash,
+        emailVerifiedAt: new Date(),
+      },
     });
   }
 }
