@@ -72,7 +72,7 @@ export default function FormFilter({
               className="flex h-8 w-full items-center rounded-md px-2 text-left text-sm hover:bg-accent"
               onClick={() => chooseForm(form.id)}
             >
-              <span className="truncate">{form.title}</span>
+              <span className="truncate">{form.title || "Untitled"}</span>
               {form.id === selectedFormId && (
                 <Check className="ml-auto size-4 shrink-0" />
               )}
