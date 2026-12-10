@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { handleGetMyOrganizations } from "@/server/actions/organization.actions";
 import PageHeader from "@/components/organization/page-header";
@@ -16,9 +16,17 @@ export default async function OrganizationsPage() {
 
   return (
     <div className="mx-auto w-full max-w-content px-4 pt-4 pb-8 md:px-6">
-      <div className="flex justify-end mb-2">
-        <LogoutButton />
-      </div>
+      <header className="mb-3 flex justify-end">
+        <nav className="flex items-center gap-2">
+          <Button size="sm" variant="ghost" asChild>
+            <Link href="/settings">
+              <Settings className="mr-1.5 h-4 w-4" />
+              Settings
+            </Link>
+          </Button>
+          <LogoutButton />
+        </nav>
+      </header>
 
       <div className="space-y-6">
         <PageHeader
