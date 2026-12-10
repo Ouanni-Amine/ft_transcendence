@@ -17,9 +17,11 @@ import {
   getSubmissionsSummary,
 } from "@/server/actions/analytics.actions";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import DateRangePicker from "@/components/analytics/DateRangePicker";
 import FormFilter from "@/components/analytics/FormFilter";
+import { getCurrentUserId, isOrganizationMember } from "@/lib/auth";
 
 type DashboardPageProps = {
   params: Promise<{
@@ -36,6 +38,13 @@ export default async function DashboardPage({
   const rawSearchParams = await searchParams;
 
   await connection();
+  const userId = await getCurrentUserId();
+
+  if (!userId) redirect("/login");
+  if (!(await isOrganizationMember(userId, organizationId))) {
+    redirect("/organizations");
+  }
+
   const parsedSearchParams = parseAnalyticsSearchParams(rawSearchParams);
   const resolvedFilters = resolveAnalyticsFilters(parsedSearchParams);
 

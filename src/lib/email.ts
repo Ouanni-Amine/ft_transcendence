@@ -16,6 +16,24 @@ type VerificationEmailParams = {
   token: string;
 };
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => {
+    const replacements: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+
+    return replacements[character];
+  });
+}
+
+function cleanSubject(value: string) {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
 export async function sendInvitationEmail({
   to,
   inviterName,
@@ -23,14 +41,16 @@ export async function sendInvitationEmail({
   role,
   token,
 }: InvitationEmailParams): Promise<ActionResult<null>> {
-  const inviteUrl = `${process.env.NEXT_PUBLIC_URL}/invitations/${token}`;
+  const inviteUrl = escapeHtml(
+    `${process.env.NEXT_PUBLIC_URL}/invitations/${encodeURIComponent(token)}`,
+  );
 
   return sendEmail({
     to,
-    subject: `Invitation to join ${organizationName}`,
+    subject: cleanSubject(`Invitation to join ${organizationName}`),
     html: `
     <p>Hello,</p>
-    <p>${inviterName} has invited you to join <strong>${organizationName}</strong> as ${role}.</p>
+    <p>${escapeHtml(inviterName)} has invited you to join <strong>${escapeHtml(organizationName)}</strong> as ${escapeHtml(role)}.</p>
     <p><a href="${inviteUrl}">View invitation</a></p>
     <p>This invitation expires in 7 days.</p>
     <p>If you did not expect this invitation, you can ignore this email.</p>
@@ -43,13 +63,15 @@ export async function sendVerificationEmail({
   name,
   token,
 }: VerificationEmailParams): Promise<ActionResult<null>> {
-  const verifyUrl = `${process.env.NEXT_PUBLIC_URL}/login?verify=${token}`;
+  const verifyUrl = escapeHtml(
+    `${process.env.NEXT_PUBLIC_URL}/login?verify=${encodeURIComponent(token)}`,
+  );
 
   return sendEmail({
     to,
     subject: "Verify your email",
     html: `
-    <p>Hello ${name},</p>
+    <p>Hello ${escapeHtml(name)},</p>
     <p>Please verify your email address by clicking the link below:</p>
     <p><a href="${verifyUrl}">Verify email</a></p>
     <p>This link expires in 24 hours.</p>

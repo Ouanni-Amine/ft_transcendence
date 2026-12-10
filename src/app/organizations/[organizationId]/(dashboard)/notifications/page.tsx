@@ -4,13 +4,14 @@ import PageHeader from "@/components/organization/page-header";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUserId } from "@/lib/auth";
+import { getCurrentUserId, isOrganizationMember } from "@/lib/auth";
 import { formatSubmittedAt } from "@/components/analytics/DashboardActivityTables";
 import Link from "next/link";
 import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "@/server/actions/notification.actions";
+import { redirect } from "next/navigation";
 
 
 export default async function NotificationsPage({
@@ -18,8 +19,14 @@ export default async function NotificationsPage({
 }: {
   params: Promise<{ organizationId: string }>;
 }) {
-    const userId = await getCurrentUserId();
     const { organizationId } = await params;
+
+    const userId = await getCurrentUserId();
+    if (!userId) redirect("/login");
+
+    const isMember = await isOrganizationMember(userId, organizationId);
+    if (!isMember) redirect("/organizations");
+
     const notifications = await prisma.notification.findMany({
         where: { userId, organizationId },
         orderBy: { createdAt: "desc" },
