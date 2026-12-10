@@ -65,20 +65,20 @@ enum NotificationType {
 // ---------------------------------------------------------------------------
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  name         String
-  passwordHash String?
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  name                String
+  passwordHash        String?
   emailVerifiedAt     DateTime?
   verificationToken   String?   @unique
   verificationExpires DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
-  accounts          Account[]
-  memberships       OrgMember[]
-  forms             Form[]
-  notifications     Notification[]
+  accounts      Account[]
+  memberships   OrgMember[]
+  forms         Form[]
+  notifications Notification[]
 }
 
 model Account {
@@ -148,7 +148,6 @@ model Form {
   createdById    String?
   title          String
   status         FormStatus @default(DRAFT)
-  version        Int        @default(1)
   publishedAt    DateTime?
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
@@ -169,7 +168,6 @@ model Question {
   helpText    String?
   required    Boolean      @default(false)
   position    Int
-  validation  Json?
   deletedAt   DateTime?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -226,7 +224,6 @@ model Insights {
   id        String   @id @default(cuid())
   formId    String   @unique
   visits    Int      @default(0)
-  completed Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -248,6 +245,6 @@ model Notification {
   isRead         Boolean          @default(false)
   createdAt      DateTime         @default(now())
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }

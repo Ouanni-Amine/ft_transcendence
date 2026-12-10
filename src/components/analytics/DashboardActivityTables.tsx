@@ -83,7 +83,7 @@ export function DashboardActivityTables({
                           href={`/organizations/${organizationId}/forms/${form.id}/submissions`}
                           className="block truncate font-medium text-foreground hover:text-primary"
                         >
-                          {form.title}
+                          {form.title || "Untitled"}
                         </Link>
                       </td>
                       <td className="px-5 py-3.5 text-right font-mono text-xs text-foreground">
@@ -129,7 +129,7 @@ export function DashboardActivityTables({
                     className="border-b border-border/40 last:border-0 hover:bg-muted/30"
                   >
                     <td className="min-w-45 px-5 py-3.5 font-medium text-foreground">
-                      {submission.formTitle}
+                      {submission.formTitle || "Untitled"}
                     </td>
                     <td className="px-5 py-3.5 text-right font-mono text-xs text-muted-foreground">
                       {formatSubmittedAt(submission.submittedAt)}

@@ -95,7 +95,7 @@ export const SubmissionsTab = ({
       </div>
 
       <div className="flex  items-center justify-between gap-2">
-        <div className="flex gap-2 items-center">
+        <div className="flex flex-1 min-w-0 gap-2 items-center">
           <InputCustom
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -137,9 +137,12 @@ export const SubmissionsTab = ({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline">
+              <Button
+                variant="outline"
+                disabled={selecting && !Object.values(selectedIds).some(Boolean)}
+              >
                 <Download className="mr-2 h-4 w-4" />
-                Export {selecting && "slected"}
+                Export {selecting && "selected"}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>

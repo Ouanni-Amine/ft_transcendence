@@ -127,11 +127,13 @@ export const TopBarFormActions = () => {
     );
   }
 
+  const busy = actions.saving || actions.publishing;
+
   const saveButton = (
     <Button
       size={"sm"}
       onClick={() => actions.onSave()}
-      disabled={actions.saving}
+      disabled={busy}
       className="font-semibold"
     >
       {actions.saving ? <Spinner /> : <></>}
@@ -145,7 +147,7 @@ export const TopBarFormActions = () => {
         size={"sm"}
         variant={"ghost"}
         onClick={() => actions.onUnpublish()}
-        disabled={actions.publishing}
+        disabled={busy}
         className="font-semibold"
       >
         {actions.publishing ? <Spinner /> : ""}
@@ -155,7 +157,7 @@ export const TopBarFormActions = () => {
       <Button
         variant={"ghost"}
         onClick={() => actions.onPublish()}
-        disabled={actions.publishing}
+        disabled={busy}
         className="font-semibold"
       >
         {actions.publishing ? <Spinner /> : ""}
@@ -193,14 +195,14 @@ export const TopBarFormActions = () => {
               {actions.status == "PUBLISHED" ? (
                 <DropdownMenuItem
                   onClick={actions.onUnpublish}
-                  disabled={actions.publishing}
+                  disabled={busy}
                 >
                   Unpublish
                 </DropdownMenuItem>
               ) : (
                 <DropdownMenuItem
                   onClick={actions.onPublish}
-                  disabled={actions.publishing}
+                  disabled={busy}
                 >
                   Publish
                 </DropdownMenuItem>
