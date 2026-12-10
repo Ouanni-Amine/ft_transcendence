@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Download, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { downloadFile } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +18,7 @@ import {
   handleGetAccount,
   handleUpdateName,
   handleDeleteAccount,
+  handleExportMyData,
 } from "@/server/actions/account.actions";
 
 export default function SettingsPage() {
@@ -33,7 +36,20 @@ export default function SettingsPage() {
       } else setError(result.message);
     });
   }, []);
+  async function exportMyData() {
+    const result = await handleExportMyData();
 
+    if (!result.success) {
+      toast.error(result.message);
+      return;
+    }
+
+    downloadFile({
+      data: result.data,
+      fileName: "my-data.json",
+      mimeType: "application/json",
+    });
+  }
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-12 md:px-6">
       <header>
@@ -104,7 +120,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button type="button" variant="outline">
+            <Button type="button" variant="outline"  onClick={exportMyData}>
               <Download className="size-3.5" strokeWidth={1.75} />
               Download my data
             </Button>

@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { sendAccountDeletedEmail, sendDataExportEmail } from "@/lib/email";
 import type { ActionResult } from "@/types/organization.types";
 import {
   deleteAccountSchema,
@@ -10,6 +11,40 @@ import {
   updateNameSchema,
 } from "@/schemas/account.schema";
 import { getCurrentUser, getCurrentUserId } from "@/lib/auth";
+
+export async function handleExportMyData(): Promise<ActionResult<string>> {
+  try {
+    const userId = await getCurrentUserId();
+    if (!userId) return { success: false, message: "Not authenticated" };
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        name: true,
+        email: true,
+        createdAt: true,
+        memberships: {
+          select: { role: true, organization: { select: { name: true } } },
+        },
+        forms: {
+          select: { title: true, status: true, createdAt: true },
+        },
+        notifications: {
+          select: { title: true, message: true, createdAt: true },
+        },
+      },
+    });
+
+    if (!user) return { success: false, message: "User not found" };
+
+    await sendDataExportEmail(user.email);
+
+    return { success: true, data: JSON.stringify(user, null, 2) };
+  } catch (error) {
+    console.error("handleExportMyData:", error);
+    return { success: false, message: "Internal server error" };
+  }
+}
 
 export async function handleGetAccount(): Promise<
   ActionResult<{ name: string; email: string }>
@@ -73,7 +108,26 @@ export async function handleDeleteAccount(
       return { success: false, message: "Email confirmation does not match" };
 
     const userId = user.userId;
+    const myAdminOrgs = await prisma.orgMember.findMany({
+      where: { userId, role: "ADMIN" },
+      select: { organizationId: true },
+    });
 
+    for (const org of myAdminOrgs) {
+      const adminCount = await prisma.orgMember.count({
+        where: { organizationId: org.organizationId, role: "ADMIN" },
+      });
+      const memberCount = await prisma.orgMember.count({
+        where: { organizationId: org.organizationId },
+      });
+
+      if (adminCount === 1 && memberCount > 1) {
+        return {
+          success: false,
+          message: "You are the last admin of an organization. Make another member admin first.",
+        };
+      }
+    }
     await prisma.$transaction(
       async (tx) => {
         const adminMemberships = await tx.orgMember.findMany({
@@ -105,6 +159,9 @@ export async function handleDeleteAccount(
             });
           }
         }
+        await tx.organizationInvitation.deleteMany({
+          where: { email: user.email },
+        });
 
         await tx.user.delete({
           where: { id: userId },
@@ -115,6 +172,7 @@ export async function handleDeleteAccount(
 
     const cookieStore = await cookies();
     cookieStore.delete("token");
+    await sendAccountDeletedEmail(user.email);
   } catch (error) {
     console.error("handleDeleteAccount:", error);
     return { success: false, message: "Internal server error" };
