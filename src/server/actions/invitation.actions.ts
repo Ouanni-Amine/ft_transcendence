@@ -10,7 +10,10 @@ import {
   OrganizationInvitationItem,
 } from "@/types/organization.types";
 import { randomBytes } from "crypto";
-import { Notify } from "../services/notification.service";
+import {
+  getRecipientUserIds,
+  Notify,
+} from "../services/notification.service";
 
 export type InvitationPreview = {
   organizationId: string;
@@ -193,19 +196,21 @@ export async function handleAcceptInvitation(
       }),
     ]);
 
-    if (invitation.invitedById) {
-      try {
-        await Notify({
-          type: "INVITATION_ACCEPTED",
-          organizationId: invitation.organizationId,
-          recipientUserIds: [invitation.invitedById],
-          title: "Invitation accepted",
-          message: `${user.username ?? user.email} accepted your organization invitation.`,
-          href: `/organizations/${invitation.organizationId}/members`,
-        });
-      } catch (error) {
-        console.error("Could not create invitation notification:", error);
-      }
+    try {
+      const recipientUserIds = await getRecipientUserIds(
+        invitation.organizationId,
+        user.userId,
+      );
+      await Notify({
+        type: "INVITATION_ACCEPTED",
+        organizationId: invitation.organizationId,
+        recipientUserIds,
+        title: "New organization member",
+        message: `${user.username ?? user.email} joined the organization.`,
+        href: `/organizations/${invitation.organizationId}/members`,
+      });
+    } catch (error) {
+      console.error("Could not create invitation notification:", error);
     }
 
     return { success: true, data: null };
@@ -240,19 +245,20 @@ export async function handleRejectInvitation(
       data: { status: "REJECTED" },
     });
 
-    if (invitation.invitedById) {
-      try {
-        await Notify({
-          type: "INVITATION_REJECTED",
-          organizationId: invitation.organizationId,
-          recipientUserIds: [invitation.invitedById],
-          title: "Invitation declined",
-          message: `${user.username ?? user.email} declined your organization invitation.`,
-          href: `/organizations/${invitation.organizationId}/members`,
-        });
-      } catch (error) {
-        console.error("Could not create invitation notification:", error);
-      }
+    try {
+      const recipientUserIds = await getRecipientUserIds(
+        invitation.organizationId,
+      );
+      await Notify({
+        type: "INVITATION_REJECTED",
+        organizationId: invitation.organizationId,
+        recipientUserIds,
+        title: "Invitation declined",
+        message: `${user.username ?? user.email} declined the organization invitation.`,
+        href: `/organizations/${invitation.organizationId}/members`,
+      });
+    } catch (error) {
+      console.error("Could not create invitation notification:", error);
     }
 
     return { success: true, data: null };
