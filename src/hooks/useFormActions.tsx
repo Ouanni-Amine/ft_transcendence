@@ -2,11 +2,18 @@ import type { FormWithQuestions } from "@/types/forms.types";
 import { useForm } from "@/contexts/FormActionsContext";
 import { FormStatus, QuestionType } from "@/generated/prisma/enums";
 import { createQuestion, validateQuestion } from "@/lib/utils";
-import { getFormById, saveForm, updateFormStatus } from "@/server/actions/form.actions";
+import {
+  getFormById,
+  saveForm,
+  updateFormStatus,
+} from "@/server/actions/form.actions";
 import { EditableQuestion } from "@/schemas/form.schema";
 import { MAX_QUESTIONS } from "@/types/forms.types";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+
+const contentOf = (f: FormWithQuestions) =>
+  JSON.stringify({ title: f.title, questions: f.questions });
 
 export const useFormActions = ({
   form,
@@ -27,6 +34,7 @@ export const useFormActions = ({
   const [questionId, setQuestionId] = useState<string | null>(null);
   const [formStatus, setFormStatus] = useState<FormStatus>(form.status);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const lastKnownFormSnapshot = useRef(contentOf(form));
   const [savedSnapshot, setSavedSnapshot] = useState(
     JSON.stringify({ title, questions: questions }),
   );
@@ -53,14 +61,19 @@ export const useFormActions = ({
       return true;
     };
 
-
-
     const saveChanges = async () => {
       if (!validQuestions()) return false;
 
       const recentForm = await getFormById(form.id);
-      if (JSON.stringify(recentForm) !== JSON.stringify(form)) {
-        toast.error("Someone else has changed the form, ");
+      if (!recentForm) {
+        toast.error("Could not load the form, please try again");
+        return false;
+      }
+
+      if (contentOf(recentForm) !== lastKnownFormSnapshot.current) {
+        toast.error(
+          "The form has been updated elsewhere, please refresh the page",
+        );
         return false;
       }
 
@@ -88,6 +101,7 @@ export const useFormActions = ({
       setSavedSnapshot(JSON.stringify({ title, questions: freshQuestions }));
       setQuestionId(null);
       setOption(null);
+      lastKnownFormSnapshot.current = contentOf(data);
       return true;
     };
 
