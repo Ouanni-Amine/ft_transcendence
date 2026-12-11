@@ -578,6 +578,7 @@ export const getFormResponses = async (formId: string, filterDate: string) => {
         include: {
           questions: {
             orderBy: { position: "asc" },
+            where: { OR: [{ deletedAt: null }, { answers: { some: {} } }] },
             select: {
               id: true,
               label: true,
