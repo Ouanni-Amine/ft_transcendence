@@ -51,11 +51,6 @@ export default function Footer() {
                     Terms of Service
                   </Link>
                 </li>
-                <li>
-                  <Link href="/status" className="text-xs text-muted-foreground transition-colors duration-fast ease-snap hover:text-foreground">
-                    Status
-                  </Link>
-                </li>
               </ul>
             </div>
           </div>
