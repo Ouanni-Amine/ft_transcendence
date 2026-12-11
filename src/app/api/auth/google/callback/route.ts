@@ -33,20 +33,38 @@ async function findOrCreateGoogleUser(
     const existingUser = await prisma.user.findUnique({ where: { email } });
 
     if (existingUser) {
-      await prisma.account.create({
-        data: {
-          provider: "google",
-          providerAccountId: profile.sub,
-          userId: existingUser.id,
-        },
+      const isEmailVerified = existingUser.emailVerifiedAt !== null;
+
+      const linkedUser = await prisma.$transaction(async (tx) => {
+        const updatedUser = await tx.user.update({
+          where: { id: existingUser.id },
+          data: isEmailVerified
+            ? {}
+            : {
+                passwordHash: null,
+                emailVerifiedAt: new Date(),
+              },
+        });
+
+        await tx.account.create({
+          data: {
+            provider: "google",
+            providerAccountId: profile.sub,
+            userId: existingUser.id,
+          },
+        });
+
+        return updatedUser;
       });
-      return { success: true, data: existingUser };
+
+      return { success: true, data: linkedUser };
     }
 
     const user = await prisma.user.create({
       data: {
         email,
         name: profile.name ?? email.split("@")[0],
+        emailVerifiedAt: new Date(),
         accounts: {
           create: { provider: "google", providerAccountId: profile.sub },
         },
