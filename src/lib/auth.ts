@@ -13,7 +13,18 @@ export async function getCurrentUser() {
     if (typeof payload === "string" || typeof payload.userId !== "string")
       return null;
 
-    return payload;
+    const dbUser = await prisma.user.findUnique({
+      where: { id: payload.userId },
+      select: { id: true, name: true, email: true },
+    });
+
+    if (!dbUser) return null;
+
+    return {
+      userId: dbUser.id,
+      username: dbUser.name,
+      email: dbUser.email,
+    };
   } catch {
     return null;
   }
@@ -26,10 +37,10 @@ export async function getCurrentUserId() {
 }
 
 export async function isOrganizationMember(
-userId: string,
-organizationId: string,
+  userId: string,
+  organizationId: string,
 ) {
-const membership = await prisma.orgMember.findFirst({
+  const membership = await prisma.orgMember.findFirst({
     where: { userId, organizationId },
     select: { id: true },
   });
