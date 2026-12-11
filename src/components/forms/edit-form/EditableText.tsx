@@ -13,7 +13,7 @@ export const EditableText = ({
   const fieldClasses = cn(
     "w-full resize-none rounded-md bg-transparent py-1 pr-8  outline-none transition-colors",
     "field-sizing-content",
-    "placeholder:text-muted-foreground/30",
+    "placeholder:text-muted-foreground/60",
     className,
   );
 
@@ -21,7 +21,8 @@ export const EditableText = ({
     <div className="">
       <input
         value={value}
-        placeholder={"Form title"}
+        placeholder={"Untitled form"}
+        aria-label="Form title"
         maxLength={100}
         autoFocus
         className={fieldClasses}
