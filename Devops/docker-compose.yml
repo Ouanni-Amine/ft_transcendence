@@ -63,7 +63,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-  
+      start_period: 120s
+
   prometheus:
     image: prom/prometheus:v3.13.3
     container_name: transcendence-prometheus
@@ -95,9 +96,10 @@ services:
       - "--housekeeping_interval=15s"
     volumes:
       - /:/rootfs:ro
-      - /var/run:/var/run:ro
       - /sys:/sys:ro
-      - /var/lib/docker/:/var/lib/docker:ro
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro
+      - ${CONTAINERD_SOCKET:-/run/containerd/containerd.sock}:/run/containerd/containerd.sock:ro
+      - ${DOCKER_DATA_ROOT:-/var/lib/docker}:${DOCKER_DATA_ROOT:-/var/lib/docker}:ro
     networks:
       - transcendence
 
