@@ -106,7 +106,7 @@ The script stops the app, loads the backup in a single transaction and starts th
 
 ### How AI was used
 
-We used AI assistants (Claude) as a helper, not as an author.
+We used AI in the follwing fields:
 
 - **Explaining and learning**: understanding Next.js App Router concepts, Prisma relations, Docker networking and Prometheus queries.
 - **Debugging**: reading error messages (for example React hydration errors and dev-server issues) and suggesting where to look.
