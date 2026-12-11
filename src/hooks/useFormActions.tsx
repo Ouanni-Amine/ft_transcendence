@@ -2,7 +2,7 @@ import type { FormWithQuestions } from "@/types/forms.types";
 import { useForm } from "@/contexts/FormActionsContext";
 import { FormStatus, QuestionType } from "@/generated/prisma/enums";
 import { createQuestion, validateQuestion } from "@/lib/utils";
-import { saveForm, updateFormStatus } from "@/server/actions/form.actions";
+import { getFormById, saveForm, updateFormStatus } from "@/server/actions/form.actions";
 import { EditableQuestion } from "@/schemas/form.schema";
 import { MAX_QUESTIONS } from "@/types/forms.types";
 import { useEffect, useState } from "react";
@@ -53,8 +53,16 @@ export const useFormActions = ({
       return true;
     };
 
+
+
     const saveChanges = async () => {
       if (!validQuestions()) return false;
+
+      const recentForm = await getFormById(form.id);
+      if (JSON.stringify(recentForm) !== JSON.stringify(form)) {
+        toast.error("Someone else has changed the form, ");
+        return false;
+      }
 
       const freshForm = await saveForm({
         formId: form.id,
