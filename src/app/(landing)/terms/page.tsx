@@ -260,7 +260,7 @@ export default function page() {
               <li>
                 <strong className="font-medium text-foreground">Availability:</strong> We try to
                 keep the service running, but we do not promise it will always be available or
-                error-free. The status page shows the current state of the service.
+                error-free.
               </li>
               <li>
                 <strong className="font-medium text-foreground">Limits:</strong> We apply limits

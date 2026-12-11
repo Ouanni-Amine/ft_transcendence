@@ -111,13 +111,8 @@ export default function page() {
                     <td className="py-3 align-top">People who fill in a form</td>
                   </tr>
                   <tr>
-                    <td className="py-3 pr-4 align-top font-medium text-foreground">Friends and activity</td>
-                    <td className="py-3 pr-4 align-top">Friend requests, your friends list, and a "last active" time used to show online status</td>
-                    <td className="py-3 align-top">Registered users</td>
-                  </tr>
-                  <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Notifications</td>
-                    <td className="py-3 pr-4 align-top">The notifications we send you and your notification preferences</td>
+                    <td className="py-3 pr-4 align-top">In-app notifications about activity in your organizations</td>
                     <td className="py-3 align-top">Registered users</td>
                   </tr>
                   <tr>
@@ -160,14 +155,9 @@ export default function page() {
                     <td className="py-3 align-top">Legitimate interests (protecting the service and its users)</td>
                   </tr>
                   <tr>
-                    <td className="py-3 pr-4 align-top">Send service emails: password reset, invitations, and notifications you enabled</td>
-                    <td className="py-3 pr-4 align-top">Name, email address, notification data</td>
+                    <td className="py-3 pr-4 align-top">Send important service emails, such as organization invitations and account-related confirmations</td>
+                    <td className="py-3 pr-4 align-top">Email address and relevant account or organization data</td>
                     <td className="py-3 align-top">Performing our contract / legitimate interests</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 align-top">Show your online status to your friends</td>
-                    <td className="py-3 pr-4 align-top">"Last active" time</td>
-                    <td className="py-3 align-top">Performing our contract (it is a feature you use)</td>
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top">Measure performance and reliability using aggregate metrics (request counts, response times)</td>
@@ -196,10 +186,6 @@ export default function page() {
               <li>
                 Members of your organization can see the organization's forms, the
                 responses to those forms, and the names and avatars of other members.
-              </li>
-              <li>
-                Other registered users can find you by name and see your name and avatar.
-                Your friends can see your online status.
               </li>
               <li>
                 Respondents do not need an account and cannot see other people's answers.
@@ -311,10 +297,6 @@ export default function page() {
                     <td className="py-3 align-top">Until you sign out or they expire (30 days)</td>
                   </tr>
                   <tr>
-                    <td className="py-3 pr-4 align-top font-medium text-foreground">Password reset links</td>
-                    <td className="py-3 align-top">Single use, expire after 1 hour</td>
-                  </tr>
-                  <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Invitations</td>
                     <td className="py-3 align-top">Expire after 7 days</td>
                   </tr>
@@ -388,7 +370,7 @@ export default function page() {
               What happens when you delete your account
             </h3>
             <ul className="list-disc space-y-2 pl-5 leading-relaxed">
-              <li>Your account data, sessions, friendships, notifications and memberships are deleted from active systems when account deletion is processed. We email you afterward to report that deletion; no email confirmation is required. Copies may remain in backups for up to 10 days.</li>
+              <li>Your account data, sessions, notifications and memberships are deleted from active systems when account deletion is processed. We email you afterward to report that deletion; no email confirmation is required. Copies may remain in backups for up to 10 days.</li>
               <li>
                 Organizations where you are the only member are deleted, together with their
                 forms, responses and files.
