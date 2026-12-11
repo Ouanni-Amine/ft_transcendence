@@ -87,8 +87,6 @@ sh backup/conf/restore.sh backup/files/<backup file>.sql
 
 The script stops the app, loads the backup in a single transaction and starts the app again. If anything fails, the database is left untouched. If the database volume is gone, run `docker compose up -d` first, then restore.
 
-If `nextjs` keeps restarting after a restore, the backup is older than the current schema. Run `docker compose run --rm nextjs npx prisma db push --accept-data-loss` once, then `docker compose up -d`.
-
 ## Resources
 
 ### References
