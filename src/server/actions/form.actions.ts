@@ -135,7 +135,7 @@ export const getFormsByOrg = async ({
       status: form.status,
       responses: form._count.submissions,
       createdBy: form.createdBy?.name ?? "Unknown",
-      updatedAt: form.updatedAt.toISOString(),
+      createdAt: form.createdAt.toISOString(),
       totalPages,
       totalForms,
     }));
@@ -442,14 +442,14 @@ export const saveSubmission = async (
   const duration = Number(answers_[OPENED_AT]);
   if (!duration || duration < 1000) return { ok: true };
 
-  const blocked = await isRateLimited(formId);
-  if (blocked)
-    return { ok: false, error: "Too many attempts, please try again later" };
-
   const result = submissionSchema.safeParse({ answers: answers_ });
   if (!result.success) {
     return { ok: false, error: "Some of your responses are wrong" };
   }
+
+  const blocked = await isRateLimited(formId);
+  if (blocked)
+    return { ok: false, error: "Too many attempts, please try again later" };
 
   const answers = result.data.answers;
 
