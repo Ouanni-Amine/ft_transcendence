@@ -75,6 +75,20 @@ npm run dev                        # http://localhost:3000
 
 `/status` only works behind Nginx in the Docker setup. In local development it returns 404.
 
+### Backups and restore
+
+The `backup` container dumps the database once a day into `Devops/backup/files/` and keeps the last 7 days. If a dump fails, it retries every minute, and Grafana emails us if the container goes down. Worst case, we lose the last 24 hours.
+
+To restore, run this from `Devops/`:
+
+```sh
+sh backup/conf/restore.sh backup/files/<backup file>.sql
+```
+
+The script stops the app, loads the backup in a single transaction and starts the app again. If anything fails, the database is left untouched. If the database volume is gone, run `docker compose up -d` first, then restore.
+
+If `nextjs` keeps restarting after a restore, the backup is older than the current schema. Run `docker compose run --rm nextjs npx prisma db push --accept-data-loss` once, then `docker compose up -d`.
+
 ## Resources
 
 ### References
