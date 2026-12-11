@@ -164,7 +164,6 @@ model Question {
   type        QuestionType
   label       String
   placeholder String?
-  helpText    String?
   required    Boolean      @default(false)
   position    Int
   deletedAt   DateTime?
