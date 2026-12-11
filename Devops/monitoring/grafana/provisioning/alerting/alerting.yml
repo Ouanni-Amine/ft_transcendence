@@ -41,11 +41,10 @@ groups:
           - refId: A
             relativeTimeRange: { from: 60, to: 0 }
             datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: 'time() - max(container_last_seen{name="transcendence-nextjs"})' }
+            model: { refId: A, instant: true, expr: 'up{job="nextjs"}' }
           - refId: C
             datasourceUid: __expr__
-            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: gt, params: [60] } } ] }
-      
+            model: { refId: C, type: threshold, expression: A, conditions: [ { evaluator: { type: lt, params: [1] } } ] }
       - uid: nginx-down
         title: NginxDown
         condition: C

@@ -22,7 +22,11 @@ export async function handleExportMyData(): Promise<ActionResult<string>> {
       select: {
         name: true,
         email: true,
+        emailVerifiedAt: true,
         createdAt: true,
+        accounts: {
+          select: { provider: true, providerAccountId: true, createdAt: true },
+        },
         memberships: {
           select: { role: true, organization: { select: { name: true } } },
         },
@@ -37,15 +41,26 @@ export async function handleExportMyData(): Promise<ActionResult<string>> {
 
     if (!user) return { success: false, message: "User not found" };
 
+    const invitations = await prisma.organizationInvitation.findMany({
+      where: { email: user.email },
+      select: {
+        role: true,
+        status: true,
+        createdAt: true,
+        expiresAt: true,
+        organization: { select: { name: true } },
+      },
+    });
+
     await sendDataExportEmail(user.email);
 
-    return { success: true, data: JSON.stringify(user, null, 2) };
+    const myData = { ...user, invitations };
+    return { success: true, data: JSON.stringify(myData, null, 2) };
   } catch (error) {
     console.error("handleExportMyData:", error);
     return { success: false, message: "Internal server error" };
   }
 }
-
 export async function handleGetAccount(): Promise<
   ActionResult<{ name: string; email: string }>
 > {
@@ -108,68 +123,52 @@ export async function handleDeleteAccount(
       return { success: false, message: "Email confirmation does not match" };
 
     const userId = user.userId;
-    const myAdminOrgs = await prisma.orgMember.findMany({
-      where: { userId, role: "ADMIN" },
-      select: { organizationId: true },
-    });
+    let lastAdmin = false;
 
-    for (const org of myAdminOrgs) {
-      const adminCount = await prisma.orgMember.count({
-        where: { organizationId: org.organizationId, role: "ADMIN" },
-      });
-      const memberCount = await prisma.orgMember.count({
-        where: { organizationId: org.organizationId },
-      });
-
-      if (adminCount === 1 && memberCount > 1) {
-        return {
-          success: false,
-          message: "You are the last admin of an organization. Make another member admin first.",
-        };
-      }
-    }
     await prisma.$transaction(
       async (tx) => {
-        const adminMemberships = await tx.orgMember.findMany({
+        const adminOrgs = await tx.orgMember.findMany({
           where: { userId, role: "ADMIN" },
-          select: { organizationId: true },
         });
 
-        const adminOrgIds = adminMemberships.map((m) => m.organizationId);
+        const orgsToDelete: string[] = [];
 
-        if (adminOrgIds.length > 0) {
-          const orgs = await tx.organization.findMany({
-            where: { id: { in: adminOrgIds } },
-            select: {
-              id: true,
-              members: {
-                where: { role: "ADMIN" },
-                select: { userId: true },
-              },
-            },
+        for (const org of adminOrgs) {
+          await tx.organization.update({
+            where: { id: org.organizationId },
+            data: { updatedAt: new Date() },
           });
 
-          const soleAdminOrgIds = orgs
-            .filter((org) => org.members.length === 1)
-            .map((org) => org.id);
+          const admins = await tx.orgMember.count({
+            where: { organizationId: org.organizationId, role: "ADMIN" },
+          });
+          const members = await tx.orgMember.count({
+            where: { organizationId: org.organizationId },
+          });
 
-          if (soleAdminOrgIds.length > 0) {
-            await tx.organization.deleteMany({
-              where: { id: { in: soleAdminOrgIds } },
-            });
+          if (admins === 1 && members > 1) {
+            lastAdmin = true;
+            return;
+          }
+
+          if (members === 1) {
+            orgsToDelete.push(org.organizationId);
           }
         }
-        await tx.organizationInvitation.deleteMany({
-          where: { email: user.email },
-        });
 
-        await tx.user.delete({
-          where: { id: userId },
-        });
+        await tx.organization.deleteMany({ where: { id: { in: orgsToDelete } } });
+        await tx.organizationInvitation.deleteMany({ where: { email: user.email } });
+        await tx.user.delete({ where: { id: userId } });
       },
       { timeout: 20000 },
     );
 
+    if (lastAdmin) {
+      return {
+        success: false,
+        message: "You are the last admin of an organization. Make another member admin first.",
+      };
+    }
     const cookieStore = await cookies();
     cookieStore.delete("token");
     await sendAccountDeletedEmail(user.email);

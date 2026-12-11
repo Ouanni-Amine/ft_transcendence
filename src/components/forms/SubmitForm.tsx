@@ -159,11 +159,6 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
                 </span>
               )}
             </span>
-            {question.helpText && (
-              <span className="text-sm text-muted-foreground">
-                {question.helpText}
-              </span>
-            )}
             <div className="flex flex-col gap-1.5">
               <FieldElement
                 question={question}

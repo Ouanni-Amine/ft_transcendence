@@ -1,6 +1,10 @@
 import type { FormItem } from "@/types/forms.types";
 import { FormStatus } from "@/generated/prisma/enums";
-import { deleteForm, getFormById, updateFormStatus } from "@/server/actions/form.actions";
+import {
+  deleteForm,
+  getFormById,
+  updateFormStatus,
+} from "@/server/actions/form.actions";
 import { cn, downloadFile, timeAgo } from "@/lib/utils";
 import {
   ArrowUp,
@@ -90,7 +94,7 @@ const FormCard = ({
     });
   };
 
-  const age = timeAgo(new Date(form.updatedAt));
+  const age = timeAgo(new Date(form.createdAt));
 
   const statusText =
     form.status === "DRAFT" ? (

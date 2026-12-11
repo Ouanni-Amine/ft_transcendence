@@ -73,17 +73,17 @@ export const useSubmission = ({
     const submissions = toExport.map((submission) => {
       const answers: Record<string, string | number | string[] | null> = {};
 
-      for (const question of form.questions) {
+      for (const [i, question] of form.questions.entries()) {
         const answer = submission.answers.find(
           (a) => a.questionId === question.id,
         );
+        let key = question.label + (question.deletedAt ? " (Deleted)" : "");
+        if (key in answers) key += ` (${i + 1})`;
 
-        if (!answer) answers[question.label] = null;
-        else if (answer.valueJson)
-          answers[question.label] = answer.valueJson as string[];
-        else if (answer.valueNumber !== null)
-          answers[question.label] = answer.valueNumber;
-        else answers[question.label] = answer.value;
+        if (!answer) answers[key] = null;
+        else if (answer.valueJson) answers[key] = answer.valueJson as string[];
+        else if (answer.valueNumber !== null) answers[key] = answer.valueNumber;
+        else answers[key] = answer.value;
       }
 
       return { submittedAt: submission.submittedAt, answers };
@@ -96,9 +96,10 @@ export const useSubmission = ({
       submissions,
     };
 
-    const csvData: string = await json2csv(submissions, {
+    const csvData: string = json2csv(submissions, {
       excelBOM: true,
       emptyFieldValue: "",
+      preventCsvInjection: true,
     });
 
     if (type == "json")

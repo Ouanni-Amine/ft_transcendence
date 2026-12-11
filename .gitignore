@@ -22,9 +22,14 @@
 
 # docs
 discussion-resume.md
+code-review-report.md
 
 #design
 /.design
+
+#dev
+/.claude
+/.vscode
 
 # misc
 .DS_Store

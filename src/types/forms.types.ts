@@ -14,7 +14,7 @@ export type FormsStatusWithAll = FormStatus | "ALL";
 export type FormItem = Pick<Form, "id" | "title" | "status"> & {
   responses: number;
   createdBy: string;
-  updatedAt: string;
+  createdAt: string;
   totalPages: number;
   totalForms: number;
 };

@@ -15,6 +15,9 @@ export const isRateLimited = async (formId: string) => {
   const key = `${await getIp()}:${formId}`;
   const now = Date.now();
 
+  for (const k in records)
+    if (now - records[k].at(-1)! >= WINDOW_MS) delete records[k];
+
   const recent = (records[key] ?? []).filter((t) => now - t < WINDOW_MS);
 
   if (recent.length >= MAX_PER_MINUTE) {
