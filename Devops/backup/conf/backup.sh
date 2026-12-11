@@ -6,14 +6,13 @@ while true; do
   if pg_dump --clean --if-exists --no-owner --no-privileges > /backups/in_progress.tmp; then
     mv /backups/in_progress.tmp "$FILE"
     echo "Backup OK: $FILE"
+    find /backups -name "backup_*.sql" -mtime +7 -delete
     WAIT=86400
   else
     rm -f /backups/in_progress.tmp
     echo "Backup FAILED, trying again in 1 minute"
     WAIT=60
   fi
-
-  find /backups -name "backup_*.sql" -mtime +7 -delete
 
   sleep "$WAIT"
 done
