@@ -43,7 +43,6 @@ file.tldr
 
 # vercel
 .vercel
-/ignore
 
 # typescript
 *.tsbuildinfo

@@ -641,6 +641,7 @@ export const deleteSubmission = async (submissionId: string) => {
       "/organizations/[organizationId]/(dashboard)/forms/[id]/submissions",
       "page",
     );
+    publishSubmissionCreated(submission.form.organizationId);
     await notifyOrganization(
       submission.form.organizationId,
       "SUBMISSION_DELETED",
