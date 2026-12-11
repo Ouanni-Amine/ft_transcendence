@@ -111,6 +111,10 @@ export async function handleInviteMember(
 
     const cleanEmail = parsed.data.email;
 
+    if (role !== "ADMIN" && role !== "EDITOR") {
+      return { success: false, message: "Invalid role" };
+    }
+
     const organization = await prisma.organization.findUnique({
       where: { id: organizationId },
       select: { name: true },
