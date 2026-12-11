@@ -120,36 +120,28 @@ const FormCard = ({
       label: "Close form",
       next: "CLOSED",
       action: (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant={"ghost"}
-              size="icon"
-              onClick={() => handleUpdateStatus("CLOSED")}
-            >
-              <CircleX />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Close form</TooltipContent>
-        </Tooltip>
+        <Button
+          variant={"ghost"}
+          size="sm"
+          className="gap-1.5"
+          onClick={() => handleUpdateStatus("CLOSED")}
+        >
+          <CircleX /> Close
+        </Button>
       ),
     },
     CLOSED: {
       label: "Republish",
       next: "PUBLISHED",
       action: (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant={"ghost"}
-              size="icon"
-              onClick={() => handleUpdateStatus("PUBLISHED")}
-            >
-              <ArrowUp />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Republish form</TooltipContent>
-        </Tooltip>
+        <Button
+          variant={"ghost"}
+          size="sm"
+          className="gap-1.5"
+          onClick={() => handleUpdateStatus("PUBLISHED")}
+        >
+          <ArrowUp /> Publish
+        </Button>
       ),
     },
   };
@@ -171,11 +163,13 @@ const FormCard = ({
           </Link>
         </span>
         <div className="ml-auto hidden md:block">
-          <div className="gap-1 items-center text-muted-foreground hidden group-hover:flex group-focus-within:flex">
+          <div className="gap-2 items-center text-muted-foreground hidden group-hover:flex group-focus-within:flex">
             {isAdmin && (
               <>
                 <Button
                   variant={"ghost"}
+                  size="sm"
+                  className="gap-1.5"
                   onClick={() =>
                     router.push(`/organizations/${orgId}/forms/${form.id}/edit`)
                   }
@@ -197,14 +191,14 @@ const FormCard = ({
                 </Tooltip>
               </>
             )}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant={"ghost"} size="icon" onClick={handleExport}>
-                  <Share />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Export form as JSON</TooltipContent>
-            </Tooltip>
+            <Button
+              variant={"ghost"}
+              size="sm"
+              className="gap-1.5"
+              onClick={handleExport}
+            >
+              <Share /> Export
+            </Button>
             {form.status === "PUBLISHED" && (
               <Tooltip>
                 <TooltipTrigger asChild>
