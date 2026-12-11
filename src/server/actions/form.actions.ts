@@ -77,7 +77,7 @@ async function notifyOrganization(
       type,
       organizationId,
       recipientUserIds,
-      title,
+      title: title || "Untitled",
       message,
       href,
     });

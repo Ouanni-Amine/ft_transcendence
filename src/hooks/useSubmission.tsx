@@ -96,9 +96,10 @@ export const useSubmission = ({
       submissions,
     };
 
-    const csvData: string = await json2csv(submissions, {
+    const csvData: string = json2csv(submissions, {
       excelBOM: true,
       emptyFieldValue: "",
+      preventCsvInjection: true,
     });
 
     if (type == "json")
