@@ -150,7 +150,7 @@ export default function page() {
                     <td className="py-3 align-top">Performing our contract with you</td>
                   </tr>
                   <tr>
-                    <td className="py-3 pr-4 align-top">Keep the service secure and prevent abuse (rate limiting, spam protection, logs)</td>
+                    <td className="py-3 pr-4 align-top">Keep the service secure and prevent abuse (logs)</td>
                     <td className="py-3 pr-4 align-top">Technical data</td>
                     <td className="py-3 align-top">Legitimate interests (protecting the service and its users)</td>
                   </tr>
@@ -316,7 +316,6 @@ export default function page() {
               <li>In the configured deployment, browser connections use HTTPS.</li>
               <li>Passwords are stored as salted hashes.</li>
               <li>Access to organization data is limited by membership and role.</li>
-              <li>We rate-limit requests and use spam protection on public forms.</li>
               <li>We make regular backups.</li>
             </ul>
             <p className="mt-4 leading-relaxed">

@@ -219,7 +219,7 @@ export default function page() {
                 </li>
                 <li>
                   <strong className="font-medium text-foreground">Abuse:</strong> Overload the
-                  service, bypass rate limits or spam protections, or send automated spam through
+                  service, bypass usage limits, or send automated spam through
                   public forms.
                 </li>
                 <li>
@@ -242,7 +242,7 @@ export default function page() {
               </li>
               <li>
                 <strong className="font-medium text-foreground">Limits:</strong> We apply limits
-                (for example rate limits) to protect the service. They may change.
+                (for example on answer length) to protect the service. They may change.
               </li>
               <li>
                 <strong className="font-medium text-foreground">Changes:</strong> We may change,

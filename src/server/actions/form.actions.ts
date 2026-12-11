@@ -22,8 +22,6 @@ import {
 } from "@/schemas/form.schema";
 import { getCurrentUserId, isOrganizationMember } from "@/lib/auth";
 import { requireAdmin } from "@/lib/permissions";
-import { H_POT, OPENED_AT } from "@/lib/constants";
-import { isRateLimited } from "../rate-limit/rateLimiter";
 import { publishSubmissionCreated } from "../events/submission.events";
 import {
   getRecipientUserIds,
@@ -309,7 +307,7 @@ export const updateFormInsight = async (formId: string) => {
       select: { id: true },
     });
 
-    if (!form || (await isRateLimited(`insight-${formId}`))) return;
+    if (!form) return;
 
     await prisma.insights.upsert({
       where: {
@@ -445,18 +443,10 @@ export const saveSubmission = async (
   formId: string,
   answers_: Record<string, string | string[]>,
 ) => {
-  if (answers_[H_POT]) return { ok: true };
-  const duration = Number(answers_[OPENED_AT]);
-  if (!duration || duration < 1000) return { ok: true };
-
   const result = submissionSchema.safeParse({ answers: answers_ });
   if (!result.success) {
     return { ok: false, error: "Some of your responses are wrong" };
   }
-
-  const blocked = await isRateLimited(formId);
-  if (blocked)
-    return { ok: false, error: "Too many attempts, please try again later" };
 
   const answers = result.data.answers;
 

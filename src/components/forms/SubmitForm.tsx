@@ -14,11 +14,9 @@ import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { toast } from "sonner";
 import { FieldElement } from "./responses/FieldElement";
-import { H_POT, OPENED_AT } from "@/lib/constants";
 
 const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
   const countRef = useRef<boolean>(false);
-  const timeRef = useRef(0);
   const qRef = useRef<Record<string, HTMLDivElement | null>>({});
   const searchParams = useSearchParams();
   const preview = searchParams.get("preview");
@@ -26,7 +24,6 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [fName, setFname] = useState("");
   const setAnswer = (questionId: string, value: string | string[]) => {
     setErrors((prev) => {
       const copy = { ...prev };
@@ -78,10 +75,7 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
     }
     setIsSubmitting(true);
 
-    const submitedAnswers = { ...answers };
-    if (fName.length > 0) submitedAnswers[H_POT] = fName;
-    submitedAnswers[OPENED_AT] = String(Date.now() - timeRef.current);
-    const { ok, error } = await saveSubmission(form.id, submitedAnswers);
+    const { ok, error } = await saveSubmission(form.id, answers);
     if (!ok) {
       toast.error(error);
     } else {
@@ -93,10 +87,6 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
     }
     setIsSubmitting(false);
   };
-
-  useEffect(() => {
-    timeRef.current = Date.now();
-  }, []);
 
   useEffect(() => {
     const updateInsight = async () => {
@@ -126,15 +116,6 @@ const SubmitForm = ({ form }: { form: FormWithQuestions }) => {
         </span>
       </div>
       <div className="flex flex-col gap-8">
-        <div aria-hidden="true" className="hidden">
-          <input
-            name="website"
-            autoComplete="off"
-            tabIndex={-1}
-            value={fName}
-            onChange={(e) => setFname(e.target.value)}
-          />
-        </div>
         {questions.map((question) => (
           <div
             key={question.id}

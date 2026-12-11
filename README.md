@@ -31,7 +31,7 @@ Forms live inside an organization. Members see the organization's forms and resp
 
 1. Clone the repository:
    ```bash
-   git clone git@github.com:7madDev/ft_transcendence.git
+   git clone git@vogsphere-v2.1337.ma:vogsphere/intra-uuid-1ed241e3-c6d7-4519-bfdc-c94660c0d4b6-7799149-jel-yous ft_transcendence
    cd ft_transcendence/Devops
    ```
 2. Create the environment file from the example and fill in the values:
@@ -211,7 +211,6 @@ Questions are soft-deleted, so answers given before a question was removed stay 
 | Form builder | Add, edit, reorder and delete questions of 8 types, required fields, options for choice questions | jel-yous |
 | Publish, unpublish, preview | Change a form's status, preview it before publishing, copy its public link | jel-yous |
 | Public forms | Answer a published form without an account, with client and server validation | jel-yous |
-| Spam protection | Rate limiting, honeypot field and minimum fill time on public forms | jel-yous |
 | Forms list | Server-rendered list with search, status filters, sorting and pagination kept in the URL | jel-yous |
 | Submissions page | Table of responses, answer search, details panel, delete, completion stats | jel-yous |
 | Export and import | Export all or selected responses as CSV or JSON, export or import a form as JSON | aouanni (services), jel-yous (buttons and pages) |
@@ -240,17 +239,16 @@ Major modules are worth 2 points and minor modules 1 point.
 | 2 | Use an ORM (Prisma) | Web | Minor | 1 | aherrami |
 | 3 | Server-side rendering (SSR) | Web | Minor | 1 | jel-yous |
 | 4 | Notification system | Web | Minor | 1 | aherrami |
-| 5 | Spam protection (module of choice) | Web | Minor | 1 | jel-yous |
-| 6 | Advanced search with filters, sorting and pagination | Web | Minor | 1 | jel-yous |
-| 7 | Advanced permissions (roles) | User Management | Major | 2 | aidouahm |
-| 8 | Organization system | User Management | Major | 2 | aidouahm |
-| 9 | Remote authentication with OAuth 2.0 (Google) | User Management | Minor | 1 | aidouahm |
-| 10 | Advanced analytics dashboard with data visualization | Analytics | Major | 2 | aherrami |
-| 11 | Data export and import | Data | Minor | 1 | aouanni, jel-yous |
-| 12 | GDPR compliance features | Data | Minor | 1 | aidouahm, aouanni |
-| 13 | Monitoring with Prometheus and Grafana | DevOps | Major | 2 | aouanni |
-| 14 | Health check and status page | DevOps | Minor | 1 | aouanni |
-| | **Total: 5 major + 9 minor** | | | **19** | |
+| 5 | Advanced search with filters, sorting and pagination | Web | Minor | 1 | jel-yous |
+| 6 | Advanced permissions (roles) | User Management | Major | 2 | aidouahm |
+| 7 | Organization system | User Management | Major | 2 | aidouahm |
+| 8 | Remote authentication with OAuth 2.0 (Google) | User Management | Minor | 1 | aidouahm |
+| 9 | Advanced analytics dashboard with data visualization | Analytics | Major | 2 | aherrami |
+| 10 | Data export and import | Data | Minor | 1 | aouanni, jel-yous |
+| 11 | GDPR compliance features | Data | Minor | 1 | aidouahm, aouanni |
+| 12 | Monitoring with Prometheus and Grafana | DevOps | Major | 2 | aouanni |
+| 13 | Health check and status page | DevOps | Minor | 1 | aouanni |
+| | **Total: 5 major + 8 minor** | | | **18** | |
 
 ### Justification and implementation
 
@@ -258,7 +256,6 @@ Major modules are worth 2 points and minor modules 1 point.
 - **Prisma (Minor)**: every database access goes through Prisma, with a single schema and migrations. Multi-step writes, such as saving a form and its questions, run in a transaction.
 - **SSR (Minor)**: forms lists, the dashboard and the submissions page are rendered on the server and read the database directly, so pages arrive with their data.
 - **Notification system (Minor)**: form and submission events create a notification for every member of the organization. The notifications page shows them, and the sidebar shows an unread count.
-- **Spam protection (Minor, module of choice)**: public forms accept answers from anyone, which makes them a spam target. We check three things on the server before saving: a rate limit per form, a hidden honeypot field that only bots fill in, and a minimum time between opening and submitting. Suspicious submissions are dropped silently, so bots get no signal. It adds real value because a public form without protection quickly fills with junk, and it goes beyond a trivial feature because each check runs on the server and a bot cannot bypass it from the browser.
 - **Pagination (Minor)**: the forms list is paginated on the server, with search, status filters and sorting kept in the URL so views can be shared and bookmarked.
 - **Advanced permissions (Major)**: Admin and Editor roles per organization. Admin-only actions (editing forms, deleting submissions, managing members) are checked in shared server helpers, not only hidden in the UI.
 - **Organization system (Major)**: users create organizations, invite members by email with expiring hashed tokens, accept or reject invitations, change roles and leave. All forms and data belong to an organization.
@@ -274,7 +271,6 @@ Major modules are worth 2 points and minor modules 1 point.
 ### jel-yous (Developer): Forms and public submission
 - Built the form builder: question types, options, reordering, required fields, client and server validation, save and publish.
 - Built public forms and the submission flow, with server-side validation of every answer type.
-- Implemented spam protection: rate limiting, honeypot field and minimum fill time.
 - Built the forms list (SSR, search, filters, sorting, pagination).
 - Added the export and import buttons and pages that call the export and import services.
 - Owned the Next.js conventions: routing, Server Actions and API route structure.
