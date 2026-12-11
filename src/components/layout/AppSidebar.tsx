@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import type { ComponentType } from "react";
 import {
-  Activity,
   Bell,
   Building2,
   Check,

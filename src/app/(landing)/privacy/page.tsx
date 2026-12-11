@@ -51,7 +51,7 @@ export default function page() {
             </h2>
             <div className="space-y-4 leading-relaxed">
               <p>
-                Transcendence Forms is operated by team l4afla ("we", "us"). You can
+                Transcendence Forms is operated by team l4afla (&ldquo;we&rdquo;, &ldquo;us&rdquo;). You can
                 contact us at <a href="mailto:aerrami588@gmail.com" className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground">aerrami588@gmail.com</a>.
               </p>
               <p>Two roles matter here:</p>
@@ -188,14 +188,14 @@ export default function page() {
                 the names and email addresses shown on the members page.
               </li>
               <li>
-                Respondents do not need an account and cannot see other people's answers.
+                Respondents do not need an account and cannot see other people&rsquo;s answers.
               </li>
               <li>
                 Service providers that help run the service, including our hosting provider
                 and Resend for email delivery. They process data to provide those services.
               </li>
               <li>
-                Google, only for the sign-in flow if you choose "Sign in with Google".
+                Google, only for the sign-in flow if you choose &ldquo;Sign in with Google&rdquo;.
               </li>
               <li>
                 Authorities, if we are legally required to disclose data.
@@ -214,13 +214,13 @@ export default function page() {
             </h2>
             <div className="space-y-4 leading-relaxed">
               <p>
-                When you fill in a form, the form's owner (the organization that created it)
+                When you fill in a form, the form&rsquo;s owner (the organization that created it)
                 decides what questions to ask and what to do with your answers. We store the
                 answers for them and do not use them for our own purposes.
               </p>
               <p>
                 If you are a respondent and want to see, correct or delete your answers,
-                contact the form's owner first. You can also contact us at{" "}
+                contact the form&rsquo;s owner first. You can also contact us at{" "}
                 <a href="mailto:aerrami588@gmail.com" className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground">aerrami588@gmail.com</a>{" "}
                 and we will help pass your request on.
               </p>

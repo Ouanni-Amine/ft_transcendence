@@ -125,7 +125,7 @@ export default function page() {
             </h2>
             <div className="space-y-4 leading-relaxed">
               <p>
-                "Your content" means the forms, questions and responses you or your
+                &ldquo;Your content&rdquo; means the forms, questions and responses you or your
                 organization create or collect through the service.
               </p>
               <ul className="list-disc space-y-2 pl-5">
@@ -330,7 +330,7 @@ export default function page() {
               13. Disclaimers
             </h2>
             <p className="leading-relaxed">
-              The service is provided "as is" and "as available". To the extent the law allows, we
+              The service is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo;. To the extent the law allows, we
               do not give any warranties, including about availability, accuracy, security, or
               fitness for a particular purpose.
             </p>

@@ -4,8 +4,6 @@ import { CHOICE_TYPE } from "@/types/forms.types";
 import { z } from "zod";
 import { EditableQuestion } from "@/schemas/form.schema";
 import { Answer } from "@/generated/prisma/client";
-import { JSX } from "react/jsx-runtime";
-import { TYPE_INFO } from "@/components/forms/edit-form/QuestionTypeSelector";
 
 export function initials(name: string) {
   if (!name) return "";
