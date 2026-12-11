@@ -56,10 +56,10 @@ async function canInvite(
 ): Promise<ActionResult<{ userId: string }>> {
   const invite = await prisma.user.findUnique({
     where: { email },
-    select: { id: true },
+    select: { id: true, emailVerifiedAt: true },
   });
 
-  if (!invite) {
+  if (!invite || !invite.emailVerifiedAt) {
     return {
       success: false,
       message: "No user with this email",
