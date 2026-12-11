@@ -87,6 +87,21 @@ sh backup/conf/restore.sh backup/files/<backup file>.sql
 
 The script stops the app, loads the backup in a single transaction and starts the app again. If anything fails, the database is left untouched. If the database volume is gone, run `docker compose up -d` first, then restore.
 
+#### App not starting after a restore or a schema change?
+
+This usually happens when you restore an older backup, or when someone removes or renames a field in the schema.
+
+To fix it, run this from `Devops/`:
+
+```sh
+# 1. See what Prisma wants to delete
+docker compose logs --tail=30 nextjs
+
+# 2. If that data can go, apply the change and restart the app
+docker compose run --rm nextjs npx prisma db push --accept-data-loss
+docker compose restart nextjs
+```
+
 ## Resources
 
 ### References
