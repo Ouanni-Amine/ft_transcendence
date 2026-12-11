@@ -23,7 +23,7 @@ export default function page() {
             Privacy Policy
           </h1>
           <p className="font-mono text-micro text-muted-foreground/80">
-            Last updated: December 10, 2026
+            Last updated: December 11, 2026
           </p>
         </div>
 
@@ -52,7 +52,7 @@ export default function page() {
             <div className="space-y-4 leading-relaxed">
               <p>
                 Transcendence Forms is operated by team l4afla ("we", "us"). You can
-                contact us at <a href="mailto:privacy@transcendence.local" className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground">privacy@transcendence.local</a>.
+                contact us at <a href="mailto:aerrami588@gmail.com" className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground">aerrami588@gmail.com</a>.
               </p>
               <p>Two roles matter here:</p>
               <ul className="list-disc space-y-2 pl-5">
@@ -87,7 +87,7 @@ export default function page() {
                 <tbody className="divide-y divide-border/40">
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Account</td>
-                    <td className="py-3 pr-4 align-top">Name, email address, password (stored only as a salted hash, never in readable form), optional avatar</td>
+                    <td className="py-3 pr-4 align-top">Name, email address, and password hash for users who register with a password</td>
                     <td className="py-3 align-top">Registered users</td>
                   </tr>
                   <tr>
@@ -102,12 +102,12 @@ export default function page() {
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Forms</td>
-                    <td className="py-3 pr-4 align-top">Titles, descriptions, questions, settings and publishing status</td>
+                    <td className="py-3 pr-4 align-top">Form titles, questions, and publishing status</td>
                     <td className="py-3 align-top">Registered users</td>
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Form responses</td>
-                    <td className="py-3 pr-4 align-top">The answers submitted, any files uploaded, and the time of submission</td>
+                    <td className="py-3 pr-4 align-top">The answers submitted and the time of submission</td>
                     <td className="py-3 align-top">People who fill in a form</td>
                   </tr>
                   <tr>
@@ -117,14 +117,14 @@ export default function page() {
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Technical data</td>
-                    <td className="py-3 pr-4 align-top">IP address, browser and device information, request times, a session identifier</td>
+                    <td className="py-3 pr-4 align-top">IP address and request information may appear in server and reverse-proxy logs</td>
                     <td className="py-3 align-top">Everyone who visits</td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <p className="leading-relaxed">
-              Form owners choose what their forms ask. Our Terms of Service forbid using
+              Form creators choose what their forms ask. Our Terms of Service forbid using
               forms to collect highly sensitive data such as passwords, payment card numbers
               or government ID numbers.
             </p>
@@ -145,7 +145,7 @@ export default function page() {
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   <tr>
-                    <td className="py-3 pr-4 align-top">Provide the service: accounts, organizations, forms, responses, files</td>
+                    <td className="py-3 pr-4 align-top">Provide the service: accounts, organizations, forms and responses</td>
                     <td className="py-3 pr-4 align-top">Account, organization, form, response data</td>
                     <td className="py-3 align-top">Performing our contract with you</td>
                   </tr>
@@ -160,8 +160,8 @@ export default function page() {
                     <td className="py-3 align-top">Performing our contract / legitimate interests</td>
                   </tr>
                   <tr>
-                    <td className="py-3 pr-4 align-top">Measure performance and reliability using aggregate metrics (request counts, response times)</td>
-                    <td className="py-3 pr-4 align-top">Technical data, not linked to you personally</td>
+                    <td className="py-3 pr-4 align-top">Monitor service and infrastructure health</td>
+                    <td className="py-3 pr-4 align-top">Aggregate operational metrics</td>
                     <td className="py-3 align-top">Legitimate interests</td>
                   </tr>
                   <tr>
@@ -184,15 +184,15 @@ export default function page() {
             </h2>
             <ul className="list-disc space-y-2 pl-5 leading-relaxed">
               <li>
-                Members of your organization can see the organization's forms, the
-                responses to those forms, and the names and avatars of other members.
+                Members of your organization can see its forms and responses, as well as
+                the names and email addresses shown on the members page.
               </li>
               <li>
                 Respondents do not need an account and cannot see other people's answers.
               </li>
               <li>
-                Service providers that help us run the service: hosting (our secure servers in Khouribga, Morocco)
-                and email delivery (our secure SMTP provider). They process data only to provide those services.
+                Service providers that help run the service, including our hosting provider
+                and Resend for email delivery. They process data to provide those services.
               </li>
               <li>
                 Google, only for the sign-in flow if you choose "Sign in with Google".
@@ -221,7 +221,7 @@ export default function page() {
               <p>
                 If you are a respondent and want to see, correct or delete your answers,
                 contact the form's owner first. You can also contact us at{" "}
-                <a href="mailto:privacy@transcendence.local" className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground">privacy@transcendence.local</a>{" "}
+                <a href="mailto:aerrami588@gmail.com" className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground">aerrami588@gmail.com</a>{" "}
                 and we will help pass your request on.
               </p>
               <p>
@@ -251,19 +251,14 @@ export default function page() {
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   <tr>
-                    <td className="py-3 pr-4 align-top font-medium text-foreground">Session cookie</td>
+                    <td className="py-3 pr-4 align-top font-medium text-foreground">Sign-in cookie</td>
                     <td className="py-3 pr-4 align-top">Keeps you signed in</td>
-                    <td className="py-3 align-top">Until you sign out or it expires (30 days)</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 align-top font-medium text-foreground">Active organization cookie</td>
-                    <td className="py-3 pr-4 align-top">Remembers which organization you are viewing</td>
-                    <td className="py-3 align-top">Same as the session</td>
+                    <td className="py-3 align-top">Until you sign out or it expires (24 hours)</td>
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Sign-in security cookie</td>
                     <td className="py-3 pr-4 align-top">Protects the Google sign-in flow against forgery</td>
-                    <td className="py-3 align-top">A few minutes</td>
+                    <td className="py-3 align-top">10 minutes</td>
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Theme preference (local storage)</td>
@@ -290,11 +285,11 @@ export default function page() {
                 <tbody className="divide-y divide-border/40">
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Account data</td>
-                    <td className="py-3 align-top">Deleted from active systems when your account deletion is processed. Copies may remain in backups for up to 10 days.</td>
+                    <td className="py-3 align-top">Deleted from active systems when your account deletion is processed. Copies may remain in backups for up to 7 days.</td>
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Sessions</td>
-                    <td className="py-3 align-top">Until you sign out or they expire (30 days)</td>
+                    <td className="py-3 align-top">Until you sign out or they expire (24 hours)</td>
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Invitations</td>
@@ -302,23 +297,11 @@ export default function page() {
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Forms and responses</td>
-                    <td className="py-3 align-top">Until the owner or an Admin deletes them, or the organization is deleted</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 align-top font-medium text-foreground">Uploaded files</td>
-                    <td className="py-3 align-top">Stored with the response they belong to. Files that were uploaded but never submitted are deleted after 24 hours</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 align-top font-medium text-foreground">Notifications</td>
-                    <td className="py-3 align-top">90 days</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3 pr-4 align-top font-medium text-foreground">Server logs</td>
-                    <td className="py-3 align-top">30 days</td>
+                    <td className="py-3 align-top">Until an Admin deletes them or the organization is deleted</td>
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 align-top font-medium text-foreground">Backups</td>
-                    <td className="py-3 align-top">Backups are retained for 7 days. Deleted personal data may remain in a backup until it expires, up to 10 days.</td>
+                    <td className="py-3 align-top">Backups are retained for 7 days. Deleted personal data may remain in a backup until it expires.</td>
                   </tr>
                 </tbody>
               </table>
@@ -330,12 +313,9 @@ export default function page() {
               8. Security
             </h2>
             <ul className="list-disc space-y-2 pl-5 leading-relaxed">
-              <li>All connections to the service use HTTPS.</li>
+              <li>In the configured deployment, browser connections use HTTPS.</li>
               <li>Passwords are stored as salted hashes.</li>
-              <li>
-                Access is limited by organization and role. Uploaded files are stored
-                privately and only served to people allowed to see them.
-              </li>
+              <li>Access to organization data is limited by membership and role.</li>
               <li>We rate-limit requests and use spam protection on public forms.</li>
               <li>We make regular backups.</li>
             </ul>
@@ -357,12 +337,12 @@ export default function page() {
             <p className="mb-4 leading-relaxed">You can do most of this yourself:</p>
             <ul className="mb-4 list-disc space-y-2 pl-5 leading-relaxed">
               <li><strong>Edit your information:</strong> Settings &gt; Profile.</li>
-              <li><strong>Download your data:</strong> Settings &gt; Privacy &gt; "Export my data".</li>
-              <li><strong>Delete your account:</strong> Settings &gt; Privacy &gt; "Delete account".</li>
+              <li><strong>Download your data:</strong> Settings &gt; Your data.</li>
+              <li><strong>Delete your account:</strong> Settings &gt; Delete account.</li>
             </ul>
             <p className="mb-4 leading-relaxed">
-              For anything else, email <a href="mailto:privacy@transcendence.local" className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground">privacy@transcendence.local</a>. We aim to
-              answer within 30 days. You can also complain to your local data protection
+              For anything else, email <a href="mailto:aerrami588@gmail.com" className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground">aerrami588@gmail.com</a>. We aim to
+              respond as soon as we reasonably can. You can also complain to your local data protection
               authority (such as the CNDP in Morocco).
             </p>
             
@@ -370,10 +350,10 @@ export default function page() {
               What happens when you delete your account
             </h3>
             <ul className="list-disc space-y-2 pl-5 leading-relaxed">
-              <li>Your account data, sessions, notifications and memberships are deleted from active systems when account deletion is processed. We email you afterward to report that deletion; no email confirmation is required. Copies may remain in backups for up to 10 days.</li>
+              <li>Your account data, sessions, notifications and memberships are deleted from active systems when account deletion is processed. We email you afterward to report that deletion. Copies may remain in backups for up to 7 days.</li>
               <li>
                 Organizations where you are the only member are deleted, together with their
-                forms, responses and files.
+                forms and responses.
               </li>
               <li>
                 If you are the only Admin of an organization that has other members, you must
@@ -414,8 +394,8 @@ export default function page() {
             </h2>
             <p className="leading-relaxed">
               Questions about this policy or your data:{" "}
-              <a href="mailto:privacy@transcendence.local" className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground">
-                privacy@transcendence.local
+              <a href="mailto:aerrami588@gmail.com" className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground">
+                aerrami588@gmail.com
               </a>.
             </p>
           </section>

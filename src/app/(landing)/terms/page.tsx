@@ -22,7 +22,7 @@ export default function page() {
             Terms of Service
           </h1>
           <p className="font-mono text-micro text-muted-foreground/80">
-            Last updated: October 23, 2026
+            Last updated: December 11, 2026
           </p>
         </div>
 
@@ -46,7 +46,7 @@ export default function page() {
               <p>
                 Transcendence Forms was created by team l4afla as a student project at 1337
                 (42 Network). It is an educational project, not a commercial product. See section
-                11 for what that means for you.
+                10 for what that means for you.
               </p>
             </div>
           </section>
@@ -99,8 +99,8 @@ export default function page() {
               </li>
               <li>
                 <strong className="font-medium text-foreground">Permissions:</strong> Admins can
-                invite and remove members, change roles, manage organization settings, and delete
-                the organization. Editors can create and edit forms and view responses.
+                invite and remove members, change roles, manage organization settings, manage
+                forms, and delete the organization. Editors can view organization forms and responses.
               </li>
               <li>
                 <strong className="font-medium text-foreground">Ownership:</strong> Forms and
@@ -114,7 +114,7 @@ export default function page() {
               </li>
               <li>
                 <strong className="font-medium text-foreground">Data deletion:</strong> Deleting
-                an organization permanently deletes its forms, responses and files.
+                an organization permanently deletes its forms and responses.
               </li>
             </ul>
           </section>
@@ -125,7 +125,7 @@ export default function page() {
             </h2>
             <div className="space-y-4 leading-relaxed">
               <p>
-                "Your content" means the forms, questions, responses and files you or your
+                "Your content" means the forms, questions and responses you or your
                 organization create or collect through the service.
               </p>
               <ul className="list-disc space-y-2 pl-5">
@@ -206,8 +206,8 @@ export default function page() {
                   Collect data about people without telling them or without a valid reason.
                 </li>
                 <li>
-                  <strong className="font-medium text-foreground">Malware:</strong> Upload malware
-                  or anything meant to harm other systems or users.
+                  <strong className="font-medium text-foreground">Malware:</strong> Introduce
+                  malware or anything meant to harm other systems or users.
                 </li>
                 <li>
                   <strong className="font-medium text-foreground">Harassment:</strong> Harass,
@@ -232,29 +232,7 @@ export default function page() {
 
           <section>
             <h2 className="mb-4 text-base font-medium text-foreground">
-              8. Files
-            </h2>
-            <ul className="list-disc space-y-2 pl-5 leading-relaxed">
-              <li>
-                <strong className="font-medium text-foreground">Rights:</strong> Upload only files
-                you have the right to share.
-              </li>
-              <li>
-                <strong className="font-medium text-foreground">Limits:</strong> Uploads are
-                limited by type and size (up to 5 MB per file). We may reject or remove files that
-                break these terms.
-              </li>
-              <li>
-                <strong className="font-medium text-foreground">Privacy:</strong> Files are stored
-                privately and are visible only to people who are allowed to see the response they
-                belong to.
-              </li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="mb-4 text-base font-medium text-foreground">
-              9. Service availability and limits
+              8. Service availability and limits
             </h2>
             <ul className="list-disc space-y-2 pl-5 leading-relaxed">
               <li>
@@ -264,7 +242,7 @@ export default function page() {
               </li>
               <li>
                 <strong className="font-medium text-foreground">Limits:</strong> We apply limits
-                (for example rate limits and file limits) to protect the service. They may change.
+                (for example rate limits) to protect the service. They may change.
               </li>
               <li>
                 <strong className="font-medium text-foreground">Changes:</strong> We may change,
@@ -276,7 +254,7 @@ export default function page() {
 
           <section>
             <h2 className="mb-4 text-base font-medium text-foreground">
-              10. Privacy
+              9. Privacy
             </h2>
             <p className="leading-relaxed">
               Our{" "}
@@ -289,7 +267,7 @@ export default function page() {
 
           <section>
             <h2 className="mb-4 text-base font-medium text-foreground">
-              11. This is a student project
+              10. This is a student project
             </h2>
             <div className="space-y-4 leading-relaxed">
               <p>
@@ -315,7 +293,7 @@ export default function page() {
 
           <section>
             <h2 className="mb-4 text-base font-medium text-foreground">
-              12. Our software and branding
+              11. Our software and branding
             </h2>
             <p className="leading-relaxed">
               The Transcendence Forms software, name and design belong to team l4afla, except for
@@ -327,12 +305,12 @@ export default function page() {
 
           <section>
             <h2 className="mb-4 text-base font-medium text-foreground">
-              13. Suspension and termination
+              12. Suspension and termination
             </h2>
             <ul className="list-disc space-y-2 pl-5 leading-relaxed">
               <li>
                 <strong className="font-medium text-foreground">Leaving:</strong> You can stop
-                using the service and delete your account at any time in Settings &gt; Privacy.
+                using the service and delete your account at any time in Settings.
               </li>
               <li>
                 <strong className="font-medium text-foreground">Suspension:</strong> We may
@@ -349,7 +327,7 @@ export default function page() {
 
           <section>
             <h2 className="mb-4 text-base font-medium text-foreground">
-              14. Disclaimers
+              13. Disclaimers
             </h2>
             <p className="leading-relaxed">
               The service is provided "as is" and "as available". To the extent the law allows, we
@@ -360,7 +338,7 @@ export default function page() {
 
           <section>
             <h2 className="mb-4 text-base font-medium text-foreground">
-              15. Limitation of liability
+              14. Limitation of liability
             </h2>
             <p className="leading-relaxed">
               To the extent the law allows, we are not liable for indirect or consequential losses,
@@ -371,18 +349,17 @@ export default function page() {
 
           <section>
             <h2 className="mb-4 text-base font-medium text-foreground">
-              16. Changes to these terms
+              15. Changes to these terms
             </h2>
             <p className="leading-relaxed">
-              If we change these terms in an important way, we will update the date at the top and
-              notify signed-in users in the app. Using the service after a change means you accept
-              the new terms.
+              If we change these terms, we will update the date at the top of this page. Please
+              review them when you use the service.
             </p>
           </section>
 
           <section>
             <h2 className="mb-4 text-base font-medium text-foreground">
-              17. Governing law
+              16. Governing law
             </h2>
             <p className="leading-relaxed">
               These terms are governed by the laws of Morocco. Disputes will be handled by the
@@ -393,7 +370,7 @@ export default function page() {
 
           <section>
             <h2 className="mb-4 text-base font-medium text-foreground">
-              18. Contact
+              17. Contact
             </h2>
             <p className="leading-relaxed">
               Questions about these terms:{" "}
