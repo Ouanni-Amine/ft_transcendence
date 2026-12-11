@@ -177,18 +177,14 @@ const FormCard = ({
                   <PenBoxIcon /> Edit
                 </Button>
                 {STATUS_ACTION[form.status].action}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant={"ghost"}
-                      size="icon"
-                      onClick={() => handleDelete(form.id)}
-                    >
-                      <Trash />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Delete form</TooltipContent>
-                </Tooltip>
+                <Button
+                  variant={"ghost"}
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => handleDelete(form.id)}
+                >
+                  <Trash /> Delete
+                </Button>
               </>
             )}
             <Button
