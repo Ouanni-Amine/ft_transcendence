@@ -98,7 +98,6 @@ The script stops the app, loads the backup in a single transaction and starts th
 - [Zod](https://zod.dev) and [shadcn/ui](https://ui.shadcn.com)
 - [Tailwind CSS](https://tailwindcss.com/docs) and [Recharts](https://recharts.org)
 - [Google OAuth 2.0 for web server apps](https://developers.google.com/identity/protocols/oauth2/web-server)
-- [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org): authentication, sessions, input validation
 - [Prometheus](https://prometheus.io/docs) and [Grafana](https://grafana.com/docs) documentation
 - [Docker Compose documentation](https://docs.docker.com/compose/)
 - [GDPR overview (gdpr.eu)](https://gdpr.eu)
@@ -111,26 +110,25 @@ We used AI in the follwing fields:
 - **Explaining and learning**: understanding Next.js App Router concepts, Prisma relations, Docker networking and Prometheus queries.
 - **Debugging**: reading error messages (for example React hydration errors and dev-server issues) and suggesting where to look.
 - **Review**: reviewing our code and changes to point out bugs and edge cases, which we then fixed ourselves.
-- **Documentation**: drafting this README and the project overview from our code and notes, then checked by the team.
+
 
 ## Team Information
 
-| Login | Role(s) | Responsibilities |
-| --- | --- | --- |
-| **jel-yous** | Developer (Forms and responses) | Form builder and editor, publishing and preview, public forms and submissions, form list, submissions page, spam protection, data export and import |
-| **aidouahm** | Developer (Users, organizations and security) | Sign up, log in, sessions and route protection, organizations, invitations and members, account settings and deletion, Google sign-in, GDPR |
-| **aherrami** | Developer (Dashboard, notifications and interface) | Landing page, app layout and sidebar, analytics dashboard, notifications page and unread badge, Privacy Policy and Terms of Service |
-| **aouanni** | Developer (DevOps and infrastructure) | Docker images and Compose, Nginx with HTTPS, Prometheus, exporters, Grafana dashboards and alerts, database backups, GDPR |
-
-> TODO before submission: add the PO, PM / Scrum Master and Tech Lead roles to the table above (the subject requires them).
+| Login | Role(s) | Area | Responsibilities |
+| --- | --- | --- | --- |
+| **aherrami** (Ahmed) | Product Owner, Project Manager, UI/UX designer, Developer | Foundation, design system and insights | Prisma schema ownership and merging schema changes; design system on shadcn/ui, shared components, responsive layouts and the dashboard shell (header, sidebar, navigation); legal pages and accessibility QA; task board and team rituals; notification service, bell and notification center; responses viewer (list, details, search, filters, sorting, pagination); analytics dashboard |
+| **aouanni** (Amin) | Tech Lead, DevOps engineer, Developer | Infrastructure and observability | Docker Compose with one-command startup; Nginx reverse proxy and HTTPS; `.env` and secrets handling; test strategy and setup; health checks, status page, automated backups and disaster recovery; Prometheus metrics and exporters, Grafana dashboards, alert rules and secured Grafana access; export and import services for the data export/import module |
+| **aidouahm** (Ayoub) | Developer | Identity, access and organizations | Email/password authentication, OAuth sign-in with account linking, sessions (JWT) and route guards; organization CRUD, invitations, roles and organization switching; profile and settings; privacy settings (account deletion and personal data export); authorization enforcement on the server |
+| **jel-yous** (Jawad) | Developer | Forms and public submission | Form builder: CRUD, question management and reordering, field types, per-field settings, publish and close, preview, per-form access control; public form rendering, validation and transactional submission; export and import buttons and pages; owner of the Next.js conventions (routing, Server Actions and API structure) |
 
 ## Project Management
 
-- **Work split**: each member owned one area of the product (see the table above) and the modules that belong to it. The Next.js and Prisma modules are shared, since everyone builds on them.
+- **Work split**: each member owned one area of the product (see the table above) and the modules that belong to it. Everyone builds on Next.js and Prisma, but each has an owner: jel-yous sets the Next.js conventions and aherrami owns the Prisma schema and merges schema changes.
 - **Shared foundations**: one Prisma schema, one design system (shadcn/ui), and shared server helpers for permission checks, so every feature follows the same rules.
 - **Git workflow**: one branch per feature, merged into `main` through GitHub pull requests.
-- **Tools**: GitHub (repository, branches, pull requests).
-- **Communication**: TODO: add the channel the team used (for example Discord) and how often you met.
+- **Roles**: aherrami is Product Owner and Project Manager (task board and team rituals), and aouanni is Tech Lead.
+- **Tools**: Notion for the task board and planning (tasks, owners, progress), and GitHub for the repository, branches and pull requests.
+- **Communication**: Discord for daily messages, questions and team calls.
 
 ## Technical Stack
 
@@ -201,7 +199,7 @@ Questions are soft-deleted, so answers given before a question was removed stay 
 | Spam protection | Rate limiting, honeypot field and minimum fill time on public forms | jel-yous |
 | Forms list | Server-rendered list with search, status filters, sorting and pagination kept in the URL | jel-yous |
 | Submissions page | Table of responses, answer search, details panel, delete, completion stats | jel-yous |
-| Export and import | Export all or selected responses as CSV or JSON, export or import a form as JSON | jel-yous |
+| Export and import | Export all or selected responses as CSV or JSON, export or import a form as JSON | aouanni (services), jel-yous (buttons and pages) |
 | Authentication | Sign up, log in, email verification, sessions with JWT cookies, route protection | aidouahm |
 | Google sign-in | OAuth 2.0 login with a Google account | aidouahm |
 | Organizations | Create organizations, invite members by email, accept or reject invitations, change roles | aidouahm |
@@ -223,17 +221,17 @@ Major modules are worth 2 points and minor modules 1 point.
 
 | # | Module | Category | Type | Points | Owner(s) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Use a framework for frontend and backend (Next.js) | Web | Major | 2 | Shared |
-| 2 | Use an ORM (Prisma) | Web | Minor | 1 | Shared |
+| 1 | Use a framework for frontend and backend (Next.js) | Web | Major | 2 | jel-yous |
+| 2 | Use an ORM (Prisma) | Web | Minor | 1 | aherrami |
 | 3 | Server-side rendering (SSR) | Web | Minor | 1 | jel-yous |
 | 4 | Notification system | Web | Minor | 1 | aherrami |
 | 5 | Spam protection (module of choice) | Web | Minor | 1 | jel-yous |
-| 6 | Pagination | User Management | Minor | 1 | jel-yous |
+| 6 | Advanced search with filters, sorting and pagination | Web | Minor | 1 | jel-yous |
 | 7 | Advanced permissions (roles) | User Management | Major | 2 | aidouahm |
 | 8 | Organization system | User Management | Major | 2 | aidouahm |
 | 9 | Remote authentication with OAuth 2.0 (Google) | User Management | Minor | 1 | aidouahm |
 | 10 | Advanced analytics dashboard with data visualization | Analytics | Major | 2 | aherrami |
-| 11 | Data export and import | Data | Minor | 1 | jel-yous |
+| 11 | Data export and import | Data | Minor | 1 | aouanni, jel-yous |
 | 12 | GDPR compliance features | Data | Minor | 1 | aidouahm, aouanni |
 | 13 | Monitoring with Prometheus and Grafana | DevOps | Major | 2 | aouanni |
 | 14 | Health check and status page | DevOps | Minor | 1 | aouanni |
@@ -258,37 +256,43 @@ Major modules are worth 2 points and minor modules 1 point.
 
 ## Individual Contributions
 
-### jel-yous: Forms and responses
+### jel-yous (Developer): Forms and public submission
 - Built the form builder: question types, options, reordering, required fields, client and server validation, save and publish.
 - Built public forms and the submission flow, with server-side validation of every answer type.
 - Implemented spam protection: rate limiting, honeypot field and minimum fill time.
-- Built the forms list (SSR, search, filters, sorting, pagination) and the submissions page (table, search, details, delete).
-- Implemented export (CSV and JSON, all or selected) and form import and export.
+- Built the forms list (SSR, search, filters, sorting, pagination).
+- Added the export and import buttons and pages that call the export and import services.
+- Owned the Next.js conventions: routing, Server Actions and API route structure.
 - **Challenges**: keeping old answers readable after a question is edited or deleted, solved with soft deletes. Preventing overlapping Save and Publish requests, solved by disabling the actions while one is running.
 
-### aidouahm: Users, organizations and security
+### aidouahm (Developer): Identity, access and organizations
 - Implemented sign up, log in, JWT sessions and route protection in middleware.
 - Built organizations, invitations with hashed expiring tokens, member management and role changes.
 - Added Google sign-in with OAuth 2.0.
 - Built account settings, email verification and account deletion (confirmed by typing your email).
 - **Challenges**: making sure permission checks happen on the server for every action, solved with shared permission helpers.
 
-### aherrami: Dashboard, notifications and interface
-- Built the landing page, app layout, sidebar and light and dark themes.
+### aherrami (Product Owner, Project Manager, UI/UX, Developer): Foundation, design system and insights
+- As PO and PM: kept the task board, ran the team rituals, and prioritized and validated features.
+- Owned the Prisma schema and merged everyone's schema changes.
+- Built the design system on shadcn/ui, the shared components and the responsive dashboard shell (header, sidebar, navigation), and did accessibility QA.
+- Built the responses viewer: list, details, search, filters, sorting and pagination.
+- Built the landing page and the light and dark themes.
 - Built the analytics dashboard with charts, metric cards, date ranges and live refresh through server-sent events.
-- Built the notifications page and unread badge.
+- Built the notification service, the unread badge and the notification center.
 - Wrote the Privacy Policy and Terms of Service pages.
 - **Challenges**: refreshing the dashboard in real time without polling, solved with server-sent events.
 
-### aouanni: DevOps and infrastructure
+### aouanni (Tech Lead, DevOps engineer, Developer): Infrastructure and observability
+- As Tech Lead: oversaw the architecture and the test strategy and setup.
 - Wrote the Docker images and the Docker Compose setup that starts every service with one command.
-- Set up Nginx as a reverse proxy with HTTPS.
+- Set up Nginx as a reverse proxy with HTTPS, and the `.env` and secrets handling.
 - Set up Prometheus, exporters, Grafana dashboards and email alerts, and the `/status` page.
-- Added scheduled database backups with monitoring and alerts.
+- Added scheduled database backups with monitoring and alerts, and the restore (disaster recovery) procedure.
+- Built the export and import services (responses as CSV or JSON, form import with validation).
 - Worked on the GDPR module.
 - **Challenges**: passing build-time variables (such as the public URL and Google client ID) into the Next.js image, solved with build arguments in Compose.
 
 ## Known Limitations
 
 - The TLS certificate is self-signed, so browsers show a warning on first visit.
-- `/status` is only available through Nginx in the Docker setup.
