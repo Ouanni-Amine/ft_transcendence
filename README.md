@@ -46,7 +46,7 @@ Forms live inside an organization. Members see the organization's forms and resp
    | `DATABASE_URL` | Prisma connection string to the `postgres` service |
    | `RUN_SEED` | Set to `true` to load demo data on start |
    | `JWT_SECRET` | Secret used to sign session cookies |
-   | `NEXT_PUBLIC_URL` | Public URL of the app (for example `https://localhost`) |
+   | `NEXT_PUBLIC_URL` | Public URL of the app (for example `https://localhost:8443`) |
    | `CLIENT_ID`, `CLIENT_SECRET`, `REDIRECT_GOOGLE_URI` | Google OAuth 2.0 credentials |
    | `NEXT_PUBLIC_CLIENT_ID`, `NEXT_PUBLIC_REDIRECT_GOOGLE_URI` | Same Google values, exposed to the browser at build time |
    | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails (verification, invitations, data confirmations) |
@@ -57,8 +57,8 @@ Forms live inside an organization. Members see the organization's forms and resp
    ```bash
    docker compose up --build -d
    ```
-4. Open **https://localhost** in Google Chrome. The certificate is self-signed, so accept the browser warning once.
-5. Grafana is at **https://localhost/status**.
+4. Open **https://localhost:8443** in Google Chrome. The certificate is self-signed, so accept the browser warning once.
+5. Grafana is at **https://localhost/status:8443**.
 
 To stop everything: `docker compose down` (add `-v` to also delete the database volume).
 
