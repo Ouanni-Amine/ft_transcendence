@@ -36,6 +36,7 @@ export async function Notify(input: NotifyInput) {
   let count = 0;
 
   if (input.recipientUserIds?.length) {
+  try {
     const result = await prisma.notification.createMany({
       data: input.recipientUserIds.map((userId) => ({
         userId,
@@ -48,7 +49,10 @@ export async function Notify(input: NotifyInput) {
     });
 
     count = result.count;
+  } catch (error) {
+    console.error("Could not create notifications:", error);
   }
+}
 
   if (input.email) {
     try {
