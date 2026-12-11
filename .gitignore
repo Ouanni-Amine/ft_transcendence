@@ -27,6 +27,10 @@ code-review-report.md
 #design
 /.design
 
+#dev
+/.claude
+/.vscode
+
 # misc
 .DS_Store
 *.pem
