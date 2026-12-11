@@ -56,10 +56,10 @@ async function canInvite(
 ): Promise<ActionResult<{ userId: string }>> {
   const invite = await prisma.user.findUnique({
     where: { email },
-    select: { id: true },
+    select: { id: true, emailVerifiedAt: true },
   });
 
-  if (!invite) {
+  if (!invite || !invite.emailVerifiedAt) {
     return {
       success: false,
       message: "No user with this email",
@@ -110,6 +110,10 @@ export async function handleInviteMember(
     }
 
     const cleanEmail = parsed.data.email;
+
+    if (role !== "ADMIN" && role !== "EDITOR") {
+      return { success: false, message: "Invalid role" };
+    }
 
     const organization = await prisma.organization.findUnique({
       where: { id: organizationId },
