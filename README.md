@@ -58,7 +58,7 @@ Forms live inside an organization. Members see the organization's forms and resp
    docker compose up --build -d
    ```
 4. Open **https://localhost:8443** in Google Chrome. The certificate is self-signed, so accept the browser warning once.
-5. Grafana is at **https://localhost/status:8443**.
+5. Grafana is at **https://localhost:8443/status**.
 
 To stop everything: `docker compose down` (add `-v` to also delete the database volume).
 
