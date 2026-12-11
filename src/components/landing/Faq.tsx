@@ -30,19 +30,6 @@ const faqs: FaqItem[] = [
     answer:
       "Yes. Export responses as CSV, JSON, or XML, and export or delete your personal data from your settings.",
   },
-  {
-    question: "Is this ready for production use?",
-    answer: (
-      <>
-        Transcendence Forms is a student project built at 1337, so do not rely
-        on it for anything critical. See our{" "}
-        <Link href="/terms" className="text-link underline underline-offset-4 hover:text-foreground">
-          Terms of Service
-        </Link>
-        .
-      </>
-    ),
-  },
 ];
 
 export default function Faq() {
