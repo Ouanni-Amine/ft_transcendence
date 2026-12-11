@@ -9,11 +9,8 @@ import {
   ActionResult,
   OrganizationInvitationItem,
 } from "@/types/organization.types";
-import { randomBytes } from "crypto";
-import {
-  getRecipientUserIds,
-  Notify,
-} from "../services/notification.service";
+import { createHash, randomBytes } from "crypto";
+import { getRecipientUserIds, Notify } from "../services/notification.service";
 
 export type InvitationPreview = {
   organizationId: string;
@@ -127,12 +124,13 @@ export async function handleInviteMember(
     if (!inviteCheck.success) return inviteCheck;
 
     const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
 
     const invitation = await prisma.organizationInvitation.create({
       data: {
         organizationId,
         email: cleanEmail,
-        tokenHash: token,
+        tokenHash,
         role,
         invitedById: user.userId,
         expiresAt: new Date(Date.now() + WEEK),
@@ -163,11 +161,13 @@ export async function handleInviteMember(
 }
 
 export async function handleAcceptInvitation(
-  tokenHash: string,
+  token: string,
 ): Promise<ActionResult<null>> {
   try {
     const user = await getCurrentUser();
     if (!user) return { success: false, message: "Not authenticated" };
+
+    const tokenHash = createHash("sha256").update(token).digest("hex");
 
     const invitation = await prisma.organizationInvitation.findUnique({
       where: { tokenHash },
@@ -182,19 +182,30 @@ export async function handleAcceptInvitation(
       return { success: false, message: "Invalid invitation" };
     }
 
-    await prisma.$transaction([
-      prisma.orgMember.create({
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.organizationInvitation.updateMany({
+        where: { id: invitation.id, status: "PENDING" },
+        data: { status: "ACCEPTED", acceptedAt: new Date() },
+      });
+
+      if (updated.count !== 1) {
+        return { success: false as const, message: "Invitation already used" };
+      }
+
+      await tx.orgMember.create({
         data: {
           userId: user.userId,
           organizationId: invitation.organizationId,
           role: invitation.role,
         },
-      }),
-      prisma.organizationInvitation.update({
-        where: { id: invitation.id },
-        data: { status: "ACCEPTED", acceptedAt: new Date() },
-      }),
-    ]);
+      });
+
+      return { success: true as const };
+    });
+
+    if (!result.success) {
+      return { success: false, message: result.message };
+    }
 
     try {
       const recipientUserIds = await getRecipientUserIds(
@@ -227,8 +238,10 @@ export async function handleRejectInvitation(
     const user = await getCurrentUser();
     if (!user) return { success: false, message: "Not authenticated" };
 
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+
     const invitation = await prisma.organizationInvitation.findUnique({
-      where: { tokenHash: token },
+      where: { tokenHash },
     });
 
     if (
@@ -240,10 +253,22 @@ export async function handleRejectInvitation(
       return { success: false, message: "Invalid invitation" };
     }
 
-    await prisma.organizationInvitation.update({
-      where: { id: invitation.id },
-      data: { status: "REJECTED" },
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.organizationInvitation.updateMany({
+        where: { id: invitation.id, status: "PENDING" },
+        data: { status: "REJECTED" },
+      });
+
+      if (updated.count !== 1) {
+        return { success: false as const, message: "Invalid invitation" };
+      }
+
+      return { success: true as const };
     });
+
+    if (!result.success) {
+      return { success: false, message: result.message };
+    }
 
     try {
       const recipientUserIds = await getRecipientUserIds(
@@ -275,8 +300,10 @@ export async function getInvitationPreview(
     const user = await getCurrentUser();
     if (!user) return { success: false, message: "Not authenticated" };
 
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+
     const invitation = await prisma.organizationInvitation.findUnique({
-      where: { tokenHash: token },
+      where: { tokenHash },
       select: {
         id: true,
         email: true,
@@ -291,18 +318,12 @@ export async function getInvitationPreview(
     if (
       !invitation ||
       invitation.status !== "PENDING" ||
-      invitation.expiresAt < new Date()
+      invitation.expiresAt < new Date() ||
+      invitation.email !== user.email
     ) {
       return {
         success: false,
         message: "This invitation is invalid or has expired.",
-      };
-    }
-
-    if (invitation.email !== user.email) {
-      return {
-        success: false,
-        message: "This invitation was sent to another email.",
       };
     }
 
