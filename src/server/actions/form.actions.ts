@@ -231,7 +231,7 @@ export const updateFormStatus = async (
       `/organizations/${f.organizationId}/forms/${f.id}/edit`,
       (await getCurrentUserId()) ?? undefined,
     );
-    return true;
+    return f.updatedAt;
   } catch (error) {
     console.log(error);
     return false;
@@ -331,9 +331,11 @@ export const updateFormInsight = async (formId: string) => {
 export const saveForm = async ({
   formId,
   data,
+  expectedUpdatedAt,
 }: {
   formId: string;
   data: { title: string; questions: EditableQuestion[] };
+  expectedUpdatedAt?: Date;
 }) => {
   if (!(await isFormAdmin(formId)))
     return { ok: false, error: "Only admins can edit forms" };
@@ -366,7 +368,7 @@ export const saveForm = async ({
     const [form] = await prisma.$transaction(
       [
         prisma.form.update({
-          where: { id: formId },
+          where: { id: formId, updatedAt: expectedUpdatedAt },
           data: {
             title: data.title,
           },
@@ -429,6 +431,11 @@ export const saveForm = async ({
     );
     return { ok: true, data: await getFormById(formId) };
   } catch (error) {
+    if ((error as { code?: string }).code === "P2025")
+      return {
+        ok: false,
+        error: "Another admin changed this form. Refresh to see their changes.",
+      };
     console.log(error);
     return { ok: false, error: "Could not save your form" };
   }

@@ -2,18 +2,11 @@ import type { FormWithQuestions } from "@/types/forms.types";
 import { useForm } from "@/contexts/FormActionsContext";
 import { FormStatus, QuestionType } from "@/generated/prisma/enums";
 import { createQuestion, validateQuestion } from "@/lib/utils";
-import {
-  getFormById,
-  saveForm,
-  updateFormStatus,
-} from "@/server/actions/form.actions";
+import { saveForm, updateFormStatus } from "@/server/actions/form.actions";
 import { EditableQuestion } from "@/schemas/form.schema";
 import { MAX_QUESTIONS } from "@/types/forms.types";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-
-const contentOf = (f: FormWithQuestions) =>
-  JSON.stringify({ title: f.title, questions: f.questions });
 
 export const useFormActions = ({
   form,
@@ -34,7 +27,7 @@ export const useFormActions = ({
   const [questionId, setQuestionId] = useState<string | null>(null);
   const [formStatus, setFormStatus] = useState<FormStatus>(form.status);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const lastKnownFormSnapshot = useRef(contentOf(form));
+  const lastUpdatedAt = useRef(form.updatedAt);
   const [savedSnapshot, setSavedSnapshot] = useState(
     JSON.stringify({ title, questions: questions }),
   );
@@ -64,22 +57,10 @@ export const useFormActions = ({
     const saveChanges = async () => {
       if (!validQuestions()) return false;
 
-      const recentForm = await getFormById(form.id);
-      if (!recentForm) {
-        toast.error("Could not load the form, please try again");
-        return false;
-      }
-
-      if (contentOf(recentForm) !== lastKnownFormSnapshot.current) {
-        toast.error(
-          "The form has been updated elsewhere, please refresh the page",
-        );
-        return false;
-      }
-
       const freshForm = await saveForm({
         formId: form.id,
         data: { title, questions },
+        expectedUpdatedAt: lastUpdatedAt.current,
       });
       if (!freshForm.ok) {
         toast.error(freshForm.error);
@@ -101,7 +82,7 @@ export const useFormActions = ({
       setSavedSnapshot(JSON.stringify({ title, questions: freshQuestions }));
       setQuestionId(null);
       setOption(null);
-      lastKnownFormSnapshot.current = contentOf(data);
+      lastUpdatedAt.current = data.updatedAt;
       return true;
     };
 
@@ -120,6 +101,7 @@ export const useFormActions = ({
       try {
         const status = await updateFormStatus(form.id, "DRAFT");
         if (status) {
+          lastUpdatedAt.current = status;
           toast.success("Unpublished");
           setFormStatus("DRAFT");
         } else toast.error("Could not unpublish the form");
@@ -139,6 +121,7 @@ export const useFormActions = ({
       if (await saveChanges()) {
         const updated = await updateFormStatus(form.id, "PUBLISHED");
         if (updated) {
+          lastUpdatedAt.current = updated;
           setFormStatus("PUBLISHED");
           toast.success("Published");
         } else toast.error("Could not publish the form");
