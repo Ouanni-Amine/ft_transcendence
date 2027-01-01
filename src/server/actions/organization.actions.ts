@@ -92,7 +92,10 @@ export async function handleDeleteOrganization(
     const access = await requireAdmin(organizationId);
     if (!access.success) return { success: false, message: access.message };
 
-    await prisma.organization.delete({ where: { id: organizationId } });
+    await prisma.$transaction([
+      prisma.answer.deleteMany({ where: { submission: { form: { organizationId } } } }),
+      prisma.organization.delete({ where: { id: organizationId } }),
+    ]);
 
     return { success: true, data: null };
   } catch (error) {
