@@ -155,7 +155,9 @@ export async function handleDeleteAccount(
             orgsToDelete.push(org.organizationId);
           }
         }
-
+        await tx.answer.deleteMany({
+          where: { submission: { form: { organizationId: { in: orgsToDelete } } } },
+        });
         await tx.organization.deleteMany({ where: { id: { in: orgsToDelete } } });
         await tx.organizationInvitation.deleteMany({ where: { email: user.email } });
         await tx.user.delete({ where: { id: userId } });
